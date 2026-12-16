@@ -9,7 +9,11 @@
 
 基于 **Patch（`blendi`）** 原作开源项目 [**Small Magic**](https://patch.gg/games/blendi/small-magic) 进行二次开发与扩建的 3D 魔法草地沙盒世界：在原作 11 种基础法术与程序化草甸框架之上，扩展至 29 种高燃法术、地图扩建、Blender 原创角色与武器模型、动态结印手势，以及一键平滑切换的白昼与星河夜空。
 
-![魔法世界](docs/rune-circles.jpg)
+![魔法世界 — 星河夜空与次元斩·绝](docs/cover.jpg)
+
+| 日轮断界 · 黑日拔刀 | 原子 · 蓝紫核光穹顶 | 开放花甸与星盘权杖 |
+| :---: | :---: | :---: |
+| ![日轮断界](docs/shot-solar.jpg) | ![原子](docs/shot-atomic.jpg) | ![花甸与权杖](docs/shot-meadow.jpg) |
 
 </div>
 

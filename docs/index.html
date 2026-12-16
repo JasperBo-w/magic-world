@@ -131,9 +131,9 @@
     .hero-bg {
       position: absolute;
       inset: 0;
-      background: url('cover.webp') center / cover no-repeat;
-      transform: scale(1.03);
-      filter: saturate(1.08) brightness(0.76);
+      background: url('cover.jpg') center / cover no-repeat;
+      transform: scale(1.02);
+      filter: saturate(1.06) brightness(0.84);
     }
     .hero-shade {
       position: absolute;
@@ -329,36 +329,39 @@
     }
     .card p { margin: 0; color: var(--muted); font-size: 0.94rem; }
 
-    .showcase-banner {
-      margin-top: 20px;
+    .gallery-grid {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .shot-card {
+      margin: 0;
       border-radius: var(--radius);
       overflow: hidden;
       border: 1px solid var(--line);
       background: var(--bg-card);
-      display: grid;
-      grid-template-columns: 1.25fr 1fr;
+      transition: border-color 0.2s ease, transform 0.2s ease;
     }
-    .showcase-banner img {
+    .shot-card:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+    .shot-card img {
       width: 100%;
-      height: 100%;
-      min-height: 240px;
+      aspect-ratio: 16 / 9;
       object-fit: cover;
       display: block;
     }
-    .showcase-copy {
-      padding: 28px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 10px;
+    .shot-card figcaption {
+      padding: 13px 16px;
+      font-size: 0.88rem;
+      color: var(--muted);
     }
-    .showcase-copy h3 {
-      margin: 0;
+    .shot-card figcaption strong {
+      display: block;
       font-family: var(--serif);
-      font-size: 1.35rem;
+      font-size: 1rem;
       color: var(--gold-bright);
+      margin-bottom: 3px;
     }
-    .showcase-copy p { margin: 0; color: var(--muted); font-size: 0.95rem; }
 
     /* Grimoire / Spells */
     .filters {
@@ -510,7 +513,7 @@
 
     @media (max-width: 920px) {
       .spell-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .showcase-banner { grid-template-columns: 1fr; }
+      .gallery-grid { grid-template-columns: 1fr; }
       .two-col, .feature-grid { grid-template-columns: 1fr; }
       .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .nav-links { display: none; }
@@ -619,15 +622,28 @@
         </article>
       </div>
 
-      <div class="showcase-banner">
-        <img src="rune-circles.jpg" alt="Magic World spell runes over the meadow keep" loading="lazy" />
-        <div class="showcase-copy">
-          <span class="card-tag" data-i18n="bannerTag">OPEN MEADOW SANDBOX</span>
-          <h3 data-i18n="bannerTitle">随心施法，无拘无束的魔法实验场</h3>
-          <p data-i18n="bannerBody">
-            支持空中无限跳与连按冲刺，可从高空俯瞰整座村落与观景山脊，随时切换第一或第三人称视角体验每一次结印、蓄力与崩解瞬间。
-          </p>
-        </div>
+      <div class="gallery-grid">
+        <figure class="shot-card">
+          <img src="shot-solar.jpg" alt="Solar Blade black sun spell in sunlit meadow" loading="lazy" />
+          <figcaption>
+            <strong data-i18n="g1Title">日轮断界 · 黑日拔刀</strong>
+            <span data-i18n="g1Desc">双手拔刀凝聚烈焰黑日，松手沿地表一路斩裂推进。</span>
+          </figcaption>
+        </figure>
+        <figure class="shot-card">
+          <img src="shot-atomic.jpg" alt="I Am Atomic violet dome engulfing the night village" loading="lazy" />
+          <figcaption>
+            <strong data-i18n="g2Title">原子 · 蓝紫核光穹顶</strong>
+            <span data-i18n="g2Desc">立体魔圈与真空静默后绽放 78 米穹顶与贯天光柱。</span>
+          </figcaption>
+        </figure>
+        <figure class="shot-card">
+          <img src="shot-meadow.jpg" alt="Sunlit painted meadow village and custom Vesper staff" loading="lazy" />
+          <figcaption>
+            <strong data-i18n="g3Title">开放花甸与星盘权杖</strong>
+            <span data-i18n="g3Desc">原创 Blender 角色、星盘权杖与白昼/星河夜空村落。</span>
+          </figcaption>
+        </figure>
       </div>
     </section>
 
@@ -749,9 +765,12 @@ npm run serve</pre>
         f4Tag: 'ATMOSPHERE & AUDIO',
         f4Title: '星河夜空与程序化合成音效',
         f4Body: '按 L 键可在白昼草甸、暖霞黄昏与月光星河夜空之间流畅过渡；新增法术均配有独立 Web Audio 合成音效，开箱即享。',
-        bannerTag: 'OPEN MEADOW SANDBOX',
-        bannerTitle: '随心施法，无拘无束的魔法实验场',
-        bannerBody: '支持空中无限跳与连按冲刺，可从高空俯瞰整座村落与观景山脊，随时切换第一或第三人称视角体验每一次结印、蓄力与崩解瞬间。',
+        g1Title: '日轮断界 · 黑日拔刀',
+        g1Desc: '双手拔刀凝聚烈焰黑日，松手沿地表一路斩裂推进。',
+        g2Title: '原子 · 蓝紫核光穹顶',
+        g2Desc: '立体魔圈与真空静默后绽放 78 米穹顶与贯天光柱。',
+        g3Title: '开放花甸与星盘权杖',
+        g3Desc: '原创 Blender 角色、星盘权杖与白昼/星河夜空村落。',
         grimTitle: '29 种法术图鉴',
         grimDesc: '键位与游戏内实时同步；按对应快捷键或滚动鼠标滚轮即可切换。',
         catAll: '全部 (29)',
@@ -813,9 +832,12 @@ npm run serve</pre>
         f4Tag: 'ATMOSPHERE & AUDIO',
         f4Title: 'Starry Night Sky & Procedural Audio',
         f4Body: 'Press L anytime to glide between sunlit meadow, warm dusk, and moonlit starry sky. Built-in Web Audio synthesis works cleanly out of the box.',
-        bannerTag: 'OPEN MEADOW SANDBOX',
-        bannerTitle: 'An Unbounded Playground for Arcane Experiments',
-        bannerBody: 'Chain air jumps and wind dashes high above the hamlet and ridge, swapping effortlessly between first-person casting and third-person stances.',
+        g1Title: 'Solar Blade · Dark Sun Draw',
+        g1Desc: 'Draw the katana to gather a blazing dark sun, then cleave across the meadow.',
+        g2Title: 'I Am Atomic · Violet Dome',
+        g2Desc: 'A 78m blue-violet dome and sky-piercing beam engulfing the night town.',
+        g3Title: 'Open Meadow & Vesper Staff',
+        g3Desc: 'Custom Blender character and astrolabe staff in the destructible hamlet.',
         grimTitle: '29-Spell Grimoire',
         grimDesc: 'Hotkeys match the live codebase. Tap any key below or scroll the mouse wheel to switch spells.',
         catAll: 'All (29)',

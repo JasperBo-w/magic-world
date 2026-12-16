@@ -9,7 +9,11 @@
 
 A 3D painted-meadow magic sandbox remix built with **Three.js** and **three-avbd**, based on [**Small Magic**](https://patch.gg/games/blendi/small-magic) by **Patch (`blendi`)**. It expands the original 11-spell sandbox to 29 playable spells, destructible villages and terrain, custom Blender characters and weapons, dynamic hand casting, and seamless day-to-starry-night transitions.
 
-![Magic World](docs/rune-circles.jpg)
+![Magic World — Judgment Cut End under Starry Night](docs/cover.jpg)
+
+| Solar Blade (日轮断界) | I Am Atomic (原子) | Meadow & Vesper Staff |
+| :---: | :---: | :---: |
+| ![Solar Blade](docs/shot-solar.jpg) | ![I Am Atomic](docs/shot-atomic.jpg) | ![Meadow & Staff](docs/shot-meadow.jpg) |
 
 </div>
 
