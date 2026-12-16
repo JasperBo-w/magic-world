@@ -1,0 +1,28 @@
+node_modules
+dist
+shots
+# recordings that may not be passed on as files (MISSING_ASSETS.md)
+public/audio/*.ogg
+public/audio/manifest.json
+# the recordings themselves, as fetched (tools/sounds.mjs fetch)
+sonniss/
+.build.log
+
+# the wizard and his recorded moves: in the game, never passed on as files (MISSING_ASSETS.md)
+mixamo/
+public/people/wizard*
+
+# online play on this PC (tools/rig.mjs): a copy of dist/ for the game host
+.rig/
+
+# local caches, deploy state, large promo media, and auto-generated evidence
+.wrangler/
+.bloom-build/
+.singularity-preview/
+.workbuddy/
+.codex-attachments/
+promo/
+AI_HANDOFF/evidence/
+AI_HANDOFF/logs/
+senbon-build.log
+*.blend1

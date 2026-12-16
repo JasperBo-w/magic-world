@@ -1,0 +1,41 @@
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',args:['--enable-unsafe-swiftshader','--disable-background-timer-throttling']});
+const p=await browser.newPage({viewport:{width:1280,height:720}});
+const errors=[], out='AI_HANDOFF/evidence/ui/';
+p.on('pageerror',e=>{errors.push(e.message);console.log('ERROR',e.message)});
+p.setDefaultTimeout(12000);
+const snap=async name=>{await p.waitForTimeout(520);await p.screenshot({path:out+name+'.jpg',quality:91});console.log(name)};
+const click=action=>p.locator('[data-do="'+action+'"]').click();
+const press=k=>p.keyboard.press(k);
+const page=()=>p.evaluate(()=>window.lab.menu.page);
+const url='http://127.0.0.1:'+(process.argv[2]||5551)+'/';
+const load=async()=>{await p.goto(url+'?sandbox&slow');await p.waitForSelector('#begin',{timeout:90000})};
+try{
+await load();
+await snap('title');
+await p.click('#options');await snap('options');
+await click('quality'); await click('aim'); await click('hud');
+await p.locator('[data-do=shake] .bar').click({position:{x:2,y:12}});
+assert.equal(await p.evaluate(()=>lab.quality.mode),'low');
+await click('back');await p.click('#begin');await p.waitForTimeout(1500);await snap('compact');
+await press('p');await snap('pause');
+await click('settings');await snap('settings');
+await click('defaults');await click('back');await click('controls');await snap('controls');
+await press('Escape');await click('resume');await press('q');await snap('play');
+await press('Tab');await snap('book');await press('c');assert.equal(await p.evaluate(()=>lab.spells.selected),24);
+assert.equal(await p.locator('[data-do=equip] .spell:visible').count(),27);
+await p.locator('[data-do=equip]').nth(17).click();await snap('domain');
+assert.equal(await p.evaluate(()=>lab.spells.selected),17);
+await press('Tab');await press('ArrowRight');await press('Enter');
+assert.equal(await p.evaluate(()=>lab.spells.selected),18);
+await press('p');await click('settings');await click('quality');await click('hud');await click('aim');
+await p.setViewportSize({width:640,height:480});await snap('small-settings');
+await click('back');await click('book');await snap('small-book');assert.equal(await p.locator('[data-do=equip] .spell:visible').count(),27);
+await load();assert.equal(await p.evaluate(()=>lab.quality.mode),'low');assert.equal(await p.evaluate(()=>document.body.dataset.hud),'compact');
+await p.click('#options');await click('defaults');await click('back');
+await p.setViewportSize({width:1280,height:720});console.log('duel');await p.goto(url+'?slow',{waitUntil:'domcontentloaded'});await p.waitForSelector('#lobby[data-page=main], #begin:not([hidden])',{timeout:60000});await p.waitForTimeout(1550);await snap('main');console.log(await p.locator('#note').textContent());
+assert.deepEqual(errors,[]);fs.writeFileSync(out+'result.json',JSON.stringify({url,errors,book:27,click:17,keyboard:18,reload:true,script:await p.locator('script[type=module]').getAttribute('src')},null,2));
+} catch(e){await snap('failure');throw e}finally{await browser.close()}
+

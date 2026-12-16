@@ -1,0 +1,1533 @@
+import { createWinter } from './winter.js';
+import { createElements } from './elements.js';
+import { createGrowth, createRestoration } from './growth.js';
+// The spells, and casting them.
+//
+// The staff holds one spell at a time (1 to 4, or the wheel). The left button casts it: some are thrown when the
+// button is let go, and are bigger the longer it was held; some pour for as long as it is held.
+//   Fire    thrown. A bolt that bursts where it lands and sets light to what will burn. Held: a ball of it.
+//   Frost   poured. Cold that whitens the grass, puts out fire, freezes water hard enough to walk on, rimes a tree.
+//   Wind    thrown. A gust that lays the grass flat ahead, strips leaves, and drives fire on. Held: a longer, wider one.
+//   Growth  poured. What was burnt or frozen comes back, and more: long grass, and flowers where there were none.
+//   Tornado  called down over a place (twister.js), then led about by where the staff points for as long as the button is down.
+//   Singularity  one click starts the full sky sequence, including automatic collapse.
+//   Explosion  gathered: held for some seconds until it goes by itself (blast.js). Let go sooner and it comes to nothing.
+//   Gather  held: a dark bead goes up before the sun, and for as long as the button is down the meadow goes up to it and is
+//           made into a ball (gather.js); let go, the ball falls.
+//   Zenith  held: a sun grows over the staff, then whoever cast it is carried into the sky and it swells over them
+//           (zenith.js); let go, it is thrown at where they look.
+//   Cleave  drawn: held while the staff is swept across what is to be cut, let go to cut it (cleave.js): a line, a
+//           frozen instant, and everything it crossed comes apart along it.
+// Every spell is a light, and where a poured one works it draws its seal on the ground.
+import * as THREE from 'three';
+import { AIR, CELLS } from './air.js';
+import { SIGIL } from './sigil.js';
+import { createPurple } from './purple.js';
+import { createGojo } from './gojo.js';
+import { createDomain } from './domain.js';
+import { createSolar } from './solar.js';
+import { createBloom } from './bloom.js';
+import { createQuake } from './quake.js';
+import { createTheWorld } from './theworld.js';
+import { createAtomic } from './atomic.js';
+import { createSkyJudgment } from './skyJudgment.js';
+import { createBlue } from './blue.js';
+import { createRed } from './red.js';
+import { createKirin } from './kirin.js';
+import { createShinra } from './shinra.js';
+import { createSenbon } from './senbon.js';
+import { createBabylon } from './babylon.js';
+import { createJce } from './jce.js';
+import { createSusanoo } from './susanoo.js';
+import { createChibaku } from './chibaku.js';
+
+/** The Colossus is not finished: he is in the game only when the address says ?colossus. */
+export const COLOSSUS = new URLSearchParams(location.search).has('colossus');
+export const SPELLS = [
+  { key: 'fire', name: '火焰', colour: '#ff7a1c', pour: false, sides: 3 },
+  { key: 'frost', name: '冰河时代', colour: '#9fe6ff', pour: true, sides: 6 },
+  { key: 'wind', name: '风', colour: '#dffff0', pour: false, sides: 4 },
+  { key: 'growth', name: '生长', colour: '#7dff5a', pour: true, sides: 5 },
+  { key: 'explosion', name: '爆炸', colour: '#ff4a1c', pour: false, sides: 8 },
+  { key: 'singularity', name: '奇点', colour: '#a06bff', pour: false, sides: 7 },
+  { key: 'tornado', name: '龙卷风', colour: '#8fe0e4', pour: false, sides: 9 },
+  { key: 'time', name: '时间', colour: '#ffd98a', pour: false, sides: 12 },
+  { key: 'cleave', name: '斩击', colour: '#fff1c9', pour: false, sides: 2 },
+  { key: 'gather', name: '聚日', colour: '#f1e6c8', pour: false, sides: 11, sandbox: true },
+  { key: 'zenith', name: '天顶', colour: '#ffb42a', pour: false, sides: 6, sandbox: true },
+  // 二改：陨石。蓄力越久砸下来的越大，落点就在准星上（spells.js 里 throwMeteor）
+  { key: 'meteor', name: '陨石', colour: '#ff5a1a', pour: false, sides: 5 },
+  // 二改：天空审判。按住逐层绘制天空法阵，成形后松手，能量垂直轰落（skyJudgment.js）
+  { key: 'sigil', name: '符阵', colour: '#ffe08a', pour: false, sides: 3 },
+  // 二改：原子。按住把光收进杖里，松手整片抹掉（spells.js 的 castAtomic）
+  { key: 'atomic', name: '原子', colour: '#eae8ff', pour: false, sides: 1 },
+  // 二改：pmar 法术 —— 虚式茈 / 蓝 / 红
+  { key: 'purple', name: '虚式茈', colour: '#b46bff', pour: false, sides: 6 },
+  { key: 'blue', name: '苍', colour: '#4f8dff', pour: false, sides: 7 },
+  { key: 'red', name: '赫', colour: '#ff3b2f', pour: false, sides: 9 },
+  // 领域展开：按住进入选择态，默认经典形态，蓄力中按单引号改为神社形态
+  { key: 'domain', name: '领域展开', colour: '#ff2020', pour: false, sides: 12 },
+  // 替身·世界：左键开启/结束时停，时停期间右键由替身连续出拳
+  { key: 'theworld', name: '替身·世界', colour: '#ffd35a', pour: false, sides: 12 },
+  // 雷遁·麒麟：佐助天象雷遁大招，长按引动雷云凝聚麒麟，松手天降雷龙轰碎大片建筑与地形
+  { key: 'kirin', name: '麒麟', colour: '#5ce6ff', pour: false, sides: 8 },
+  // 神罗天征：佩恩轮回眼斥力，点按瞬发周身斥力波，长按浮空升天释放「超·神罗天征」夷平大片村庄与地形
+  { key: 'shinra', name: '神罗天征', colour: '#b4a2ff', pour: false, sides: 6 },
+  // 王之财宝：吉尔伽美什金色空间传送门群，左键按住万剑弹幕暴雨轰炸，右键蓄力释放乖离剑·Ea
+  { key: 'babylon', name: '王之财宝', colour: '#ffd154', pour: false, sides: 8 },
+  // 次元斩·绝：维吉尔阎魔刀，短按次元斩，长按展开满屏银蓝空间斩网，收刀「咔哒」后延迟集体崩解
+  { key: 'jce', name: '次元斩·绝', colour: '#72d4ff', pour: false, sides: 10 },
+  // 须佐能乎：佐助完全体紫色巨铠武神，左键开启并挥砍紫炎巨刃波，右键蓄力射出「因陀罗之矢」
+  { key: 'susanoo', name: '须佐能乎', colour: '#b46eff', pour: false, sides: 8 },
+  { key:'quake', name:'空震', colour:'#90f2ff', pour:false, sides:8 },
+  { key:'bloom', name:'绯晶花葬', colour:'#ff7393', pour:false, sides:6 },
+  { key:'chibaku', name:'地爆天星', colour:'#9b6bff', pour:false, sides:10 },
+  // 卍解·千本樱景严：朽木白哉落刀卍解，两列巨刃升起碎为亿万樱花刀刃，按住环绕护身，松手洪流冲向准星卷成樱花漩涡
+  { key:'senbon', name:'千本樱景严', colour:'#ff8ab8', pour:false, sides:5 },
+  { key:'solar', name:'日轮断界', colour:'#ffb34a', pour:false, sides:9 },
+].filter((s) => s.key !== 'colossus' || COLOSSUS);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, hole, twister, time, cleave, giant, gather, zenith, camera, walker, dom, onSelect, scene, handAt, purple: purpleM, gojo: gojoM, domain: domainM, lattice: gridM, isThird, npc }) {
+  const U = air.uniforms, rnd = fx.rnd, cols = SPELLS.map((s) => new THREE.Color(s.colour));
+  const dir = V(0, 0, -1), tip = V(0, 0, 0), tmp = V(0, 0, 0), flat = V(0, 0, 0), blueAim = V(0, 0, 0), redAim = V(0, 0, 0), purpleAim = V(0, 0, 0), kirinHand = V(0, 0, 0);
+  const bolts = [], gusts = [], flash = { x: 0, y: -999, z: 0, power: 0, r: 1, c: [1, 1, 1] }, shock = { x: 0, z: 0, r: 1, power: 0 };
+  let aimed = null, origin = null;
+  let selected = 0, down = false, hold = 0, sealPower = 0, cooldown = 0, kick = 0, beamPower = 0, beamKind = 'frost', channel = false, tether = false, leash = false, moon = false, noon = false;
+  let domainHoldT = 0;
+  let tremor = 0; // 陨石落地前，地一下一下地抖
+  let lastAreaHit = null;
+  let atomicDone = false; // 落地之后，要松开按键才能再蓄
+  let atomicPhase = null, atomicFallT = 0, atomicSparkMesh = null; // 蓄满之后：光弹坠向落点的演出
+  let rmb = false; // 右键（格网斩 / 替身出拳用）
+  let gridEdge = false; // 右键格网斩：按住一次只发一道
+  let standWorldOn = false, standClick = false, susanooEdge = false;
+  const gridUp = V(0, 1, 0);
+  const standWorld = createTheWorld({ scene, world, ruin, fx, camera, heard: (w, o) => { try { heard?.(w, o); } catch (e) {} } });
+  const atomic = createAtomic({ scene, world, fx, ruin, isThird });
+  const skySigil = createSkyJudgment({ scene, world, fx, ruin, isThird });
+  const blue = createBlue({ scene, world, fx, ruin, camera, handAt, isThird, onAreaHit: areaHit, say: (what, o) => { try { heard?.(what, o); } catch (e) {} } });
+  const red = createRed({ scene, world, fx, ruin, camera, handAt, isThird, onAreaHit: areaHit, onImpact: orbImpact, say: (what, o) => { try { heard?.(what, o); } catch (e) {} } });
+  const kirin = createKirin({
+    scene,
+    world,
+    fx,
+    fire,
+    ruin,
+    isThird,
+    onAreaHit: areaHit,
+    onOrbHit: (point, radius, strength) => strikeOrb(point, radius, strength, V(0, -1, 0), 'kirin'),
+  });
+  const shinra = createShinra({
+    scene,
+    world,
+    fx,
+    fire,
+    ruin,
+    walker,
+    onAreaHit: areaHit,
+    onOrbHit: (point, radius, strength) => strikeOrb(point, radius, strength, V(0, 0.3, 0), 'shinra'),
+  });
+  const senbon = createSenbon({ scene, world, fx, ruin, onAreaHit: areaHit });
+  const babylon = createBabylon({
+    scene,
+    world,
+    fx,
+    fire,
+    ruin,
+    onAreaHit: areaHit,
+    onOrbHit: (point, radius, strength) => strikeOrb(point, radius, strength, dir, 'babylon'),
+  });
+  const jce = createJce({
+    scene,
+    world,
+    fx,
+    fire,
+    ruin,
+    onAreaHit: areaHit,
+    onOrbHit: (point, radius, strength) => strikeOrb(point, radius, strength, V(0, 0.1, 0), 'jce'),
+  });
+  const susanoo = createSusanoo({
+    scene,
+    world,
+    fx,
+    fire,
+    ruin,
+    onAreaHit: areaHit,
+    onOrbHit: (point, radius, strength) => strikeOrb(point, radius, strength, dir, 'susanoo'),
+  });
+  purpleM?.setHandlers?.({
+    onAreaHit: areaHit,
+    onOrbHit: (point, radius, strength, direction) => strikeOrb(point, radius, strength, direction, 'purple'),
+  });
+  // 原子：蓄了多久、收在哪儿、天暗到什么程度
+  let atomicOn = false, atomicT = 0, atomicAt = null, atomicDim = 0;
+  const sunCol0 = U.uSunCol.value.clone();
+  const pending = [];
+  const beamTo = V(0, 0, -1);
+  // Latch a tap even when both edges arrive between simulation ticks.
+  let skyTap=false;
+  function pressCast() {
+    if(!down && SPELLS[selected].key==='singularity' && !hole.busy && cooldown<=0) skyTap=true;
+    if (!down && SPELLS[selected].key==='growth' && !hole.busy && cooldown<=0) { winter.clear(); restoration.begin(walker.feet); }
+    if (!down && SPELLS[selected].key==='frost' && !hole.busy && cooldown<=0) winter.begin(walker.feet);
+    down=true;
+  }
+  const select = (i) => {
+    skyTap=false;
+    if (quake.phase === 'pull' || atomic.active || skySigil.blocking || kirin.blocking || shinra.blocking || babylon.blocking || jce.blocking || susanoo.blocking || chibaku.blocking) return;
+    const next = ((i % SPELLS.length) + SPELLS.length) % SPELLS.length;
+    // (领域选种类时，把当前法术键交给领域形态选择；此时仍留在领域上)
+    if (domainM?.phase === 'choose' && SPELLS[next]?.key !== 'domain') { domainM.choose(SPELLS[next]?.key); return; }
+    if (SPELLS[next]?.key !== 'theworld') {
+      standWorldOn = false;
+      time?.look?.(false, walker.feet, tip);
+    }
+    if (time && time.phase !== 'idle' && next !== selected) time.end();
+    if (channel) { channel = false; blast.cancel(); }
+    if (tether) { tether = false; hole.release(); }
+    if (leash) { leash = false; twister.release(); }
+    if (moon) { moon = false; gather.release(); }
+    if (noon) { noon = false; zenith.release(); }
+    cleave?.cancel();
+    atomicOn = false; atomicT = 0; atomic.cancel(); skySigil.cancel(); kirin.cancel(); shinra.cancel(); senbon.cancel(); babylon.cancel(); jce.cancel(); susanoo.cancel(); susanooEdge = false;
+    if (blue.phase === 'charge' || blue.phase === 'flight') blue.cancel();
+    red.cancel();
+    purpleM?.cancel?.(); gojoM?.cancel?.();
+    domainM?.cancel();
+    gridM?.clear();
+    if (giant?.busy && giant.phase !== 'after') giant.clear();
+    if (solar.phase === 'aim' || bloom.phase === 'aim') down = false;
+    solar.cancel(); bloom.cancel(); quake.cancel(); chibaku.cancel();
+    cast.blade = selectedBlade(SPELLS[next].key);
+    if (next !== selected) winter.cancel();
+    if (next !== selected && restoration.active) { restoration.clear(); growth.clear(); down=false; }
+    if (next !== selected && ['fire','wind','frost','explosion'].includes(SPELLS[selected].key)) down = false;
+    selected = next; hold = 0; domainHoldT = 0; onSelect?.(selected);
+  };
+  if (dom) {
+    dom.addEventListener('mousedown', (e) => { if (e.button === 0 && document.pointerLockElement === dom) pressCast(); if (e.button === 2 && document.pointerLockElement === dom) rmb = true; });
+    addEventListener('mouseup', (e) => { if (e.button === 0) down = false; if (e.button === 2) rmb = false; });
+    addEventListener('keydown', (e) => {
+      if (e.code === 'Quote' && domainM?.phase === 'choose') { domainM.choose('shrine'); return; }
+      const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal', 'BracketLeft', 'BracketRight', 'KeyB', 'KeyC', 'KeyN', 'KeyG', 'KeyT', 'KeyK', 'KeyX', 'KeyZ', 'KeyJ', 'KeyU', 'KeyQ', 'KeyI', 'KeyO', 'Semicolon', 'Comma'].indexOf(e.code);
+      if (n >= 0 && n < SPELLS.length) select(n);
+    });
+    dom.addEventListener('wheel', (e) => select(selected + Math.sign(e.deltaY)));
+  }
+  let lit = false;
+  // What is being cast, for whoever makes the sound of it: which spell; whether one is being gathered to throw and how far;
+  // whether one is being poured, where it lands, how wide it has spread there, whether that is water. And `heard` is
+  // told of what happens at an instant (a thing thrown, a thing landing, a tree shaken).
+  let heard = null;
+  function selectedBlade(key){
+    return key==='jce' ? jce.blade : key==='solar' ? solar.blade : null;
+  }
+  const winter = createWinter(scene, world, fire, camera, fx);
+  const restoration = createRestoration(scene, world, fire, ruin, fx);
+  const elements = createElements(scene, world);
+  const growth = createGrowth(scene, world, fx, camera);
+  const solar=createSolar({scene,world,ruin,flash,shock,areaHit,say:(what,o)=>heard?.(what,o)});
+  const bloom=createBloom({scene,world,ruin,fx,flash,shock,areaHit,say:(what,o)=>heard?.(what,o)});
+  const quake=createQuake({world,ruin,fx,air,say:(what,o)=>heard?.(what,o)});
+  const chibaku = createChibaku({
+    scene,
+    world,
+    air,
+    fx,
+    fire,
+    ruin,
+    gather,
+    flash,
+    shock,
+    onAreaHit: areaHit,
+    onOrbHit: (point, radius, strength) => strikeOrb(point, radius, strength, V(0, -1, 0), 'chibaku'),
+    say: (what, o) => { try { heard?.(what, o); } catch (e) {} },
+  });
+  atomic.say = (what, o) => { try { heard?.(what, o); } catch (e) {} };
+  skySigil.say = (what, o) => { try { heard?.(what, o); } catch (e) {} };
+  kirin.say = (what, o) => { try { heard?.(what, o); } catch (e) {} };
+  shinra.say = (what, o) => { try { heard?.(what, o); } catch (e) {} };
+  senbon.say = (what, o) => { try { heard?.(what, o); } catch (e) {} };
+  babylon.say = (what, o) => { try { heard?.(what, o); } catch (e) {} };
+  jce.say = (what, o) => { try { heard?.(what, o); } catch (e) {} };
+  susanoo.say = (what, o) => { try { heard?.(what, o); } catch (e) {} };
+  const cast = { key: 'fire', gesture: 'fire', holding: false, charge: 0, pour: null, target: null, spread: 0, water: false };
+  const lamp = (i, x, y, z, r, c, power) => { if (power > 0.004) lit = true; U.uLamp.value[i].set(x, y, z, r); U.uLampCol.value[i].set(c[0] * power, c[1] * power, c[2] * power); };
+
+  // --- fire ---
+  function throwFire(charge, hit) {
+    heard?.('fireThrow', { charge });
+    const big = charge, speed = 36 - 12 * big, to = tmp.copy(hit.point).sub(tip), far = to.length();
+    const v = to.normalize().multiplyScalar(speed); v.y += (far / speed) * 1.6;
+    bolts.push({ p: tip.clone(), v: v.clone(), life: 0, big });
+    kick = 0.6 + 0.6 * big; cooldown = 0.25;
+    for (let i = 0; i < 14; i++) fx.spawn({ kind: 1, x: tip.x, y: tip.y, z: tip.z, vx: dir.x * 6 + rnd(3), vy: dir.y * 6 + rnd(3), vz: dir.z * 6 + rnd(3), life: 0.3 + 0.3 * Math.random(), size: [0.03, 0.01], colour: [1, 0.6, 0.15], drag: 2 });
+  }
+  function burst(p, big) {
+    const onWater = world.ground(p.x, p.z) < world.water, r = 1.5 + 2.3 * big;
+    heard?.('fireBurst', { p, big, water: onWater });
+    for (let i = 0, n = 70 + 150 * big; i < n; i++) {
+      const a = Math.random() * 6.283, up = Math.random(), sp = (2 + 7 * Math.random()) * (1 + big);
+      fx.spawn({ kind: 0, x: p.x + rnd(0.3), y: p.y + 0.2, z: p.z + rnd(0.3), vx: Math.cos(a) * sp * (1 - up * 0.6), vy: 1 + up * sp * 0.8, vz: Math.sin(a) * sp * (1 - up * 0.6), life: 0.35 + 0.55 * Math.random(), size: [0.5 + 0.6 * big, 1.0 + 1.3 * big], colour: [1, 1, 1], drag: 2.4 });
+    }
+    for (let i = 0, n = 40 + 90 * big; i < n; i++) { const a = Math.random() * 6.283, sp = 4 + 12 * Math.random(); fx.spawn({ kind: 1, x: p.x, y: p.y + 0.3, z: p.z, vx: Math.cos(a) * sp, vy: 3 + 9 * Math.random(), vz: Math.sin(a) * sp, life: 0.8 + 1.2 * Math.random(), size: [0.045, 0.012], colour: [1, 0.6, 0.15], grav: -9, drag: 0.6 }); }
+    for (let i = 0, n = 7 + 9 * big; i < n; i++) fx.spawn({ kind: 2, x: p.x + rnd(r * 0.5), y: p.y + 0.6 + Math.random(), z: p.z + rnd(r * 0.5), vx: rnd(1.2), vy: 1.8 + 1.8 * Math.random(), vz: rnd(1.2), life: 2.6 + 2 * Math.random(), size: [0.9 + big, 3.2 + 2.4 * big], colour: onWater ? [0.9, 0.93, 1] : [0.1, 0.1, 0.13], alpha: onWater ? 0.5 : 0.5, wind: 1, drag: 0.5 });
+    fx.spawn({ kind: 6, x: p.x, y: p.y + 0.8, z: p.z, life: 0.28, size: [2 + 2.5 * big, 5 + 7 * big], colour: [1, 0.86, 0.55], alpha: 0.7 });
+    fx.spawn({ kind: 6, x: p.x, y: p.y + 1.2, z: p.z, life: 1.3, size: [3 + 3 * big, 6 + 7 * big], colour: [1, 0.4, 0.08], alpha: 0.16 });
+    Object.assign(flash, { x: p.x, y: p.y + 1, z: p.z, power: 1, r: 10 + 10 * big, c: [2.2, 1.0, 0.3] });
+    Object.assign(shock, { x: p.x, z: p.z, r: 3.5 + 5.5 * big, power: 1 });
+    // what is built of blocks is torn open by it
+    ruin?.blast(p, 1.7 + 2.1 * big, 1 + 0.9 * big);
+    // it melts frost where it lands, and sets light to what will burn
+    if (melt(p.x, p.z, r * 1.2) > 0) for (let i = 0; i < 10; i++) fx.spawn({ kind: 2, x: p.x + rnd(r), y: p.y + 0.5, z: p.z + rnd(r), vy: 2, life: 2, size: [0.8, 2.6], colour: [0.92, 0.95, 1], alpha: 0.4, wind: 0.6 });
+    if (!onWater) fire.ignite(p.x, p.z, r, 0.6);
+    for (let t = 1; t < world.trees.length; t++) { const tree = world.trees[t]; if (tree.clumps.some(([x, y, z, cr]) => Math.hypot(x - p.x, y - p.y, z - p.z) < cr + 0.6 + 1.5 * big)) { tree.frost = 0; fire.kindle(tree); world.treeChanged(tree); } }
+  }
+  /** Takes frost off the ground within r of a place. Says how much there was. */
+  function melt(x, z, r) {
+    const S = world.state; let had = 0;
+    for (let j = Math.floor((z - r - S.z0) / S.cell); j <= (z + r - S.z0) / S.cell; j++) for (let i = Math.floor((x - r - S.x0) / S.cell); i <= (x + r - S.x0) / S.cell; i++) {
+      if (i < 0 || j < 0 || i >= S.N || j >= S.N) continue;
+      if (Math.hypot(S.x0 + (i + 0.5) * S.cell - x, S.z0 + (j + 0.5) * S.cell - z) < r) { had += S.data[(j * S.N + i) * 4 + 1]; S.data[(j * S.N + i) * 4 + 1] = 0; }
+    }
+    if (had) S.touch();
+    return had;
+  }
+
+  // --- wind ---
+  function throwWind(charge) {
+    heard?.('windThrow', { charge });
+    flat.set(dir.x, 0, dir.z).normalize();
+    gusts.push({ x: walker.feet.x + flat.x * 1.5, z: walker.feet.z + flat.z * 1.5, dx: flat.x, dz: flat.z, t: 0, life: 1.1 + 0.8 * charge, wide: 4.5 + 4.5 * charge, speed: 22, hit: new Set() });
+    kick = 0.5 + 0.5 * charge; cooldown = 0.3;
+    for (let i = 0; i < 26; i++) fx.spawn({ kind: 5, x: tip.x + rnd(0.3), y: tip.y + rnd(0.3), z: tip.z + rnd(0.3), vx: dir.x * 26 + rnd(7), vy: dir.y * 26 + rnd(5), vz: dir.z * 26 + rnd(7), life: 0.22 + 0.15 * Math.random(), size: [0.012, 0.012], colour: [0.92, 1, 0.96], alpha: 0.5, rot: 30 + 30 * Math.random() });
+  }
+
+
+  // --- atomic (二改) ---
+  // 蓄力时往中心收的三个硬边环：几何是真的，边缘是硬的，收起来才有张力。
+  const atomicRings = [];
+  for (let g = 0; g < 3; g++) {
+    for (let k = 0; k < 3; k++) {
+      const m = new THREE.Mesh(
+        new THREE.RingGeometry(0.93, 1.0, 128),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.visible = false; m.frustumCulled = false; m.renderOrder = 9;
+      scene?.add(m);
+      atomicRings.push({ m, g, k });
+    }
+  }
+
+  // --- atomic (二改) ---
+  // 不是炸开，是抹掉：一个碗一样的坑，范围内的一切连石头带树一起没了。
+  function castAtomic(p) {
+    atomicPhase = 'fall'; atomicFallT = 0;
+    heard?.('atomicDrop');
+    // 落地时机用纯计时排定：演出只是演出，轰一定会来
+    pending.push({ t: 0.38, x: p.x, z: p.z, y: p.y, atomic: true });
+    if (!atomicSparkMesh) {
+      atomicSparkMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.6, 20, 14),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      scene?.add(atomicSparkMesh);
+    }
+    atomicSparkMesh.visible = true;
+    atomicSparkMesh.scale.setScalar(1);
+    atomicSparkMesh.position.set(p.x, p.y + 6.4, p.z);
+    cooldown = 2.5; // 放完必须等冷却（跟第五个一致）
+    kick = 1.4;
+  }
+
+  // --- meteor (二改) ---
+  // 一颗石头，不是一颗火球：二十面体按噪声推成不规则的块，裂缝里透出烧红的光，
+  // 冷下来（uHot 落下去）之后就是一块黑石头。
+  function makeMeteor(rad) {
+    const geo = new THREE.IcosahedronGeometry(1, 3);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uHot: { value: 1 } },
+      vertexShader: /* glsl */ `
+        varying vec3 vW; varying vec3 vN; varying vec3 vO;
+        float vh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+        float vNoise3(vec3 p) {
+          vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(vh(i), vh(i + vec3(1,0,0)), f.x), mix(vh(i + vec3(0,1,0)), vh(i + vec3(1,1,0)), f.x), f.y),
+                     mix(mix(vh(i + vec3(0,0,1)), vh(i + vec3(1,0,1)), f.x), mix(vh(i + vec3(0,1,1)), vh(i + vec3(1,1,1)), f.x), f.y), f.z);
+        }
+        void main() {
+          float h = vNoise3(position * 2.1) * 0.42 + vNoise3(position * 4.6 + 2.0) * 0.16 + vNoise3(position * 9.0 + 5.0) * 0.05;
+          vec3 p = position * (1.0 + h);
+          vO = p; vN = normalize(mat3(modelMatrix) * normal);
+          vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz;
+          gl_Position = projectionMatrix * viewMatrix * w;
+        }`,
+      fragmentShader: AIR + CELLS + /* glsl */ `
+        uniform float uHot; varying vec3 vW; varying vec3 vN; varying vec3 vO;
+        void main() {
+          vec3 n = normalize(vN);
+          float edge; vec3 id, cen;
+          cells3(vO * 5.2 + 5.0, edge, id, cen);
+          // 玄武岩：冷的时候是发蓝的黑，块面之间是深缝
+          vec3 alb = mix(vec3(0.085, 0.08, 0.088), vec3(0.26, 0.245, 0.235), id.x) * (0.74 + 0.46 * id.y);
+          alb *= 0.30 + 0.70 * smoothstep(0.0, 0.045, edge);
+          vec3 c = alb * (uSunCol * max(dot(n, uSun), 0.0) + uSkyCol * 0.35);
+          // 缝里烧着；朝下的那一面最亮（它是从上面砸下来的）
+          float veins = smoothstep(0.34, 0.78, aNoise3(vO * 3.4 + 7.0));
+          float hot = uHot * (1.0 - smoothstep(0.0, 0.035, edge)) * (0.25 + 0.75 * veins);
+          c += vec3(1.0, 0.26, 0.04) * hot * 5.0;
+          float down = clamp(-n.y * 0.5 + 0.5, 0.0, 1.0);
+          c += vec3(1.0, 0.40, 0.08) * uHot * down * 0.30;
+          float rim = pow(1.0 - max(dot(n, normalize(cameraPosition - vW)), 0.0), 2.2);
+          c += vec3(1.0, 0.52, 0.14) * rim * uHot * 0.45;
+          gl_FragColor = vec4(air(c, vW), 1.0);
+        }`
+    });
+    air.share(mat);
+    const m = new THREE.Mesh(geo, mat);
+    m.frustumCulled = false;
+    m.scale.setScalar(rad);
+    scene?.add(m);
+    return m;
+  }
+
+  // 从天上叫一块烧着的石头下来：按得越久越大，砸在准星指着的地方。
+  function throwMeteor(charge, hit) {
+    flat.set(dir.x, 0, dir.z);
+    if (flat.lengthSq() < 1e-4) flat.set(0, 0, -1);
+    flat.normalize();
+    const p = hit.none ? tmp.copy(camera.position).addScaledVector(flat, 36) : tmp.copy(hit.point);
+    p.y = Math.max(world.ground(p.x, p.z), world.water);
+    const up = 26 + 12 * charge, back = 5 + 3 * charge;
+    const start = new THREE.Vector3(p.x + flat.x * back + 5, p.y + up, p.z + flat.z * back + 3);
+    const v = new THREE.Vector3().subVectors(p, start).normalize().multiplyScalar(32 + 10 * charge);
+    const rad = 1.9 + 1.5 * charge;
+    const mesh = makeMeteor(rad);
+    if (mesh) mesh.position.copy(start);
+    bolts.push({ p: start, v, life: 0, big: 1.4 + 1.2 * charge, meteor: true, mesh, spin: 2.2 + 1.8 * Math.random(), hot: 1, tremors: [0.95, 0.76, 0.57, 0.38, 0.19] });
+    kick = 1.5 + 0.9 * charge;
+    heard?.('fireThrow', { charge });
+    // 天上那道被点着的来路
+    for (let q = 0; q < 70; q++) {
+      const t = q / 70;
+      fx.spawn({ kind: 0, x: start.x + (p.x - start.x) * t * 0.5 + rnd(0.5), y: start.y + (p.y - start.y) * t * 0.5 + rnd(0.5), z: start.z + (p.z - start.z) * t * 0.5 + rnd(0.5), vx: rnd(1), vy: rnd(1), vz: rnd(1), life: 0.35 + 0.45 * Math.random(), size: [0.18, 0.5], colour: [1, 0.84, 0.58], alpha: 0.55 });
+    }
+  }
+
+  function areaHit(point, radius, power, direction, source = 'other') {
+    if (!npc?.damage || !npc.at) return null;
+    const at = npc.at;
+    const d = Math.hypot(at.x - point.x, at.y - point.y, at.z - point.z);
+    if (d > radius || npc.dead) return null;
+    const falloff = Math.max(0.18, 1 - d / Math.max(0.001, radius));
+    const amount = power * 34 * falloff;
+    npc.damage(amount, direction, power);
+    lastAreaHit = {
+      source,
+      amount: +amount.toFixed(2),
+      distance: +d.toFixed(3),
+      radius: +radius.toFixed(3),
+      hp: npc.hp,
+      dead: npc.dead,
+    };
+    return lastAreaHit;
+  }
+
+  function orbImpact(hit) {
+    return blue.strike(hit.point, hit.radius * 0.55, hit.power, hit.direction, 'red');
+  }
+
+  function strikeOrb(point, radius, power, direction = null, source = 'other') {
+    return blue.strike(point, radius, power, direction, source);
+  }
+
+  const api = {
+    get selected() { return selected; }, select,
+    /** 测试用：当前列表里每个法术的 key（顺序就是 select 的下标） */
+    keys: () => SPELLS.map((s) => s.key),
+    /** 测试钩子：在任意坐标直接排入一次原子爆炸（自动化验证用） */
+    atomicBoom(x, z) { pending.push({ t: 0.01, x, z, y: 0, atomic: true }); },
+    get __modules() { const t = (o) => typeof (o && o.cancel) === 'function' ? 'ok' : typeof o; return { purple: t(purpleM), gojo: t(gojoM), domain: t(domainM), theworld: t(standWorld), cleave: t(cleave), grid: t(gridM), kirin: t(kirin), shinra: t(shinra), babylon: t(babylon), jce: t(jce), susanoo: t(susanoo), chibaku: t(chibaku) }; },
+    get __grid() { return gridM ? { count: gridM.count, shake: +gridM.shake.toFixed(2) } : null; },
+    get __domain() { return domainM ? { ...(domainM.debug ?? { phase: domainM.phase, kind: domainM.kind, radius: +domainM.radius.toFixed(1) }), progress: +domainHoldT.toFixed(2), selected } : null; },
+    get __theworld() { return { on: standWorldOn, ...standWorld.state }; },
+    gridTest() { try { gridM.fire(camera.position, dir, gridUp.set(0, 1, 0).applyQuaternion(camera.quaternion), { red: false, owner: 'player' }); return { count: gridM.count }; } catch (e) { return { err: e.message }; } },
+    /** 蓄力被打断（暂停/失去鼠标）时，把原子的状态收拾干净 */
+    get __solar(){return {...solar.debug,cooldown};},
+    get __bloom(){return bloom.debug;},
+    get __quake(){return quake.debug;},
+    get __chibaku(){return { ...chibaku.debug, cooldown: +cooldown.toFixed(2) };},
+    get quakeLens(){return quake.lens;},
+    atomicStop() {
+      solar.cancel(); bloom.cancel(); quake.cancel(); chibaku.cancel();
+      atomic.cancel();
+      kirin.cancel();
+      shinra.cancel();
+      babylon.cancel();
+      jce.cancel();
+      susanoo.cancel();
+      susanooEdge = false;
+      blue.cancel();
+      red.cancel();
+      purpleM?.cancel?.();
+      atomicOn = false; atomicT = 0; atomicPhase = null; atomicDone = false; atomicDim = 0; sealPower = 0; U.uSeal.value.w = 0;
+      world.eclipse?.(0, 0, 0);
+      for (const ring of atomicRings) ring.m.visible = false;
+      if (atomicSparkMesh) { scene?.remove(atomicSparkMesh); atomicSparkMesh = null; }
+      const el = document.getElementById('dim');
+      if (el) el.style.opacity = '0';
+      heard?.('atomicCancel');
+    },
+    /** 陨石落地前，地抖的劲儿（主循环拿去做镜头震动） */
+    get shake() { return Math.max(tremor, solar.shake, bloom.shake, quake.shake, standWorld.shake, atomic.shake, skySigil.shake, kirin.shake, shinra.shake, senbon.shake, babylon.shake, jce.shake, susanoo.shake, chibaku.shake, domainM?.shake ?? 0, blue.shake, red.shake, purpleM?.shake ?? 0); },
+    get __atomic() { return { on: atomicOn, t: +atomicT.toFixed(2), cd: +cooldown.toFixed(2), ...atomic.debug, down }; },
+    get __sigil() { return skySigil.debug; },
+    get __kirin() { return { ...kirin.debug, cooldown: +cooldown.toFixed(2) }; },
+    get __senbon() { return { ...senbon.debug, cooldown }; },
+    get __shinra() { return { ...shinra.debug, cooldown: +cooldown.toFixed(2) }; },
+    get __babylon() { return { ...babylon.debug, cooldown: +cooldown.toFixed(2) }; },
+    get __jce() { return { ...jce.debug, cooldown: +cooldown.toFixed(2) }; },
+    get __susanoo() { return { ...susanoo.debug, cooldown: +cooldown.toFixed(2) }; },
+    get __blue() { return blue.debug; },
+    get __orb() { return blue.debug; },
+    get __red() { return { ...red.debug, cooldown: +cooldown.toFixed(2) }; },
+    get __purple() { return { ...(purpleM?.debug ?? { phase: 'missing' }), cooldown: +cooldown.toFixed(2) }; },
+    get __combat() { return { lastAreaHit, npc: npc ? { hp: npc.hp, maxHp: npc.maxHp, dead: npc.dead } : null }; },
+    orbRay(origin, direction, max = 80) { return blue.ray(origin, direction, max); },
+    orbStrike(point, radius = 1, power = 1, source = 'test') { return strikeOrb(point, radius, power, dir, source); },
+    get atomicLocked() { return atomic.locked || skySigil.locked || kirin.locked || shinra.locked || babylon.locked || jce.locked || susanoo.locked; },
+    get atomicView() { return susanoo.active && susanoo.view.k > 0 ? susanoo.view : jce.active && jce.view.k > 0 ? jce.view : babylon.active && babylon.view.k > 0 ? babylon.view : shinra.active && shinra.view.k > 0 ? shinra.view : kirin.active && kirin.view.k > 0 ? kirin.view : skySigil.active ? skySigil.view : atomic.view; },
+    get atomicFov() { return solar.fov + bloom.fov + Math.max(quake.fov, atomic.fov, skySigil.fov, kirin.fov, shinra.fov, senbon.fov, babylon.fov, jce.fov, susanoo.fov, chibaku.fov) + (domainM?.fov ?? 0); },
+    get atomicWhite() { return Math.max(atomic.white, skySigil.white, kirin.white, shinra.white, babylon.white, jce.white, susanoo.white, chibaku.white, domainM?.white ?? 0); },
+    get atomicHeat() { return Math.max(atomic.heat, skySigil.heat, kirin.heat, shinra.heat, babylon.heat, jce.heat, susanoo.heat); },
+    get atomicPost() { return shinra.active && shinra.post.on ? shinra.post : kirin.active && kirin.post.on ? kirin.post : skySigil.active ? skySigil.post : atomic.post; },
+    get solarDark() { return solar.dark; },
+    get bloomDark() { return bloom.dark; },
+    get chibakuDark() { return chibaku.dark; },
+    get chibakuInk() { return chibaku.ink; },
+    get chibakuBlaze() { return chibaku.blaze; },
+    get chibakuLens() { return chibaku.lens; },
+    get kirinDark() { return kirin.dark; },
+    get shinraDark() { return shinra.dark; },
+    get babylonDark() { return babylon.dark; },
+    get jceDark() { return jce.dark; },
+    get susanooDark() { return susanoo.dark; },
+    get kirinShock() {
+      const list = [susanoo.shockPost, jce.shockPost, babylon.shockPost, shinra.shockPost, kirin.shockPost, chibaku.shockPost];
+      if (domainM?.shockPost) list.unshift(domainM.shockPost);
+      let best = kirin.shockPost;
+      for (const s of list) if (s.p > best.p) best = s;
+      return best;
+    },
+    get shinraLens() { return shinra.pressureLens; },
+    get blueLens() { return blue.lens; },
+    get redLens() { return red.lens; },
+    get purpleLens() { return purpleM?.lens ?? null; },
+    get atomicCharge() { return atomic.active ? Math.min(1, atomic.debug.t / 4.35) : kirin.active && kirin.phase === 'gather' ? kirin.charge : shinra.active && shinra.phase === 'gather' ? shinra.charge : babylon.active && (babylon.phase === 'barrage' || babylon.phase === 'eaCharge') ? babylon.charge : jce.active && jce.phase === 'gather' ? jce.charge : susanoo.active ? susanoo.charge : chibaku.active && chibaku.phase === 'gather' ? chibaku.charge : domainM?.busy ? domainM.charge : 0; },
+    atomicWarm() { atomic.warm(); skySigil.warm(); kirin.warm(); shinra.warm(); babylon.warm(); jce.warm(); susanoo.warm(); chibaku.warm(); blue.warm(camera); red.warm(camera); purpleM?.warm?.(camera); },
+    atomicCool() { atomic.cool(); skySigil.cool(); kirin.cool(); shinra.cool(); babylon.cool(); jce.cool(); susanoo.cool(); chibaku.cool(); },
+    get cast() { return cast; }, set hear(fn) { heard = fn; },
+    press: pressCast, release() { down = false; },
+    pressRight() { rmb = true; }, releaseRight() { rmb = false; },
+    /** Spells go this way and not the way the eye looks (a hand held up to a camera: hands.js); nothing gives the eye its say back. */
+    aimAt(v) { aimed = v ? (aimed ?? new THREE.Vector3()).copy(v) : null; },
+    /** And they leave from here, not from the staff's head (their own hand: hands.js). */
+    from(v) { origin = v ? (origin ?? new THREE.Vector3()).copy(v) : null; },
+    get busy() { return bolts.length + gusts.length; },
+    /** Whatever is being cast or is in the air comes to nothing (the world is being put back). */
+    reset() { winter.clear(); elements.clear(); restoration.clear(); growth.clear(); skyTap=false; tether=false; hole.reset(); solar.cancel(); bloom.cancel(); quake.cancel(); chibaku.cancel(); bolts.length = 0; gusts.length = 0; pending.length = 0; standWorldOn = false; standClick = false; susanooEdge = false; standWorld.clear(); senbon.cancel(); atomic.cancel(); skySigil.cancel(); kirin.cancel(); shinra.cancel(); babylon.cancel(); jce.cancel(); susanoo.cancel(); blue.cancel(); red.clear(); purpleM?.clear?.(); world.eclipse?.(0, 0, 0); for (const ring of atomicRings) ring.m.visible = false; atomicOn = false; atomicT = 0; atomicDim = 0; sealPower = 0; U.uSeal.value.w = 0; if (world.applyAtmosphere) world.applyAtmosphere(); else U.uSunCol.value.copy(sunCol0); if (channel) { channel = false; blast.cancel(); } if (leash) { leash = false; twister.release(); } moon = false; gather?.clear(); noon = false; zenith?.clear(); cleave?.clear(); gridM?.clear(); giant?.clear(); domainM?.clear(); down = false; hold = 0; domainHoldT = 0; cooldown = 0.4; flash.power = 0; shock.power = 0; },
+    /** How bright the last burst still is to the eye, 0 to 1. */
+    get glare() { return flash.power * flash.power * Math.max(0, 1 - Math.hypot(flash.x - camera.position.x, flash.z - camera.position.z) / 50); },
+    get worldPace() { return standWorldOn && SPELLS[selected]?.key === 'theworld' ? 0 : Math.min(atomic.slow, chibaku.pace, domainM?.pace ?? 1); },
+    get standOn() { return standWorldOn && SPELLS[selected]?.key === 'theworld'; },
+    get standAttacking() { return standWorldOn && SPELLS[selected]?.key === 'theworld' && standWorld.state.attacking; },
+    blast, hole, twister, cleave, giant, gather, zenith,
+    update(dt, realDt = dt) {
+      elements.begin(dt, blast);
+      const spell = SPELLS[selected], col = cols[selected];
+      camera.getWorldDirection(dir);
+      if (aimed) dir.copy(aimed);
+      staff.tip(camera, tip);
+      if (origin) tip.copy(origin);
+      const hit = world.aim(camera.position, dir, 70), reach = spell.key === 'frost' ? 17 : 34;
+      // (a block of the ruin may stand nearer than the ground or a tree)
+      const block = ruin ? ruin.ray(camera.position, dir, hit.dist) : null;
+      if (block !== null) { hit.point.copy(camera.position).addScaledVector(dir, block); hit.dist = block; hit.ground = hit.water = hit.none = false; hit.tree = null; }
+      if (spell.key !== 'blue') {
+        const orb = blue.ray(camera.position, dir, Math.max(hit.dist, 72));
+        if (orb && orb.t < hit.dist) {
+          hit.point.copy(orb.point);
+          hit.dist = orb.t;
+          hit.ground = hit.water = hit.none = false;
+          hit.tree = null;
+          hit.orb = true;
+        }
+      }
+      cooldown = Math.max(0, cooldown - dt);
+      restoration.update(dt);
+      const previousIce = winter.age;
+      winter.update(dt,tip);
+      const iceCast = winter.age>=0 && winter.age<1.55;
+      const iceStrike = iceCast && winter.age>=.75;
+      if (iceStrike && previousIce<.75) kick=1.1;
+      let growthRadius = 0;
+      let power = 1, circle = 0, seal = 0, sealR = 0, target = null;
+      if (down && cooldown <= 0) hold += dt;
+      const charge = Math.min(1, Math.max(0, (hold - 0.25) / 1.1));
+      if (hit.none) blueAim.copy(camera.position).addScaledVector(dir, 40);
+      else blueAim.copy(hit.point);
+      if (camera.position.distanceTo(blueAim) > 48) blueAim.copy(camera.position).addScaledVector(dir, 48);
+      if (hit.none) redAim.copy(camera.position).addScaledVector(dir, 46);
+      else redAim.copy(hit.point);
+      if (camera.position.distanceTo(redAim) > 58) redAim.copy(camera.position).addScaledVector(dir, 58);
+      // Hollow Purple must not inherit the first wall/tree the crosshair meets.
+      // Its own module resolves the terrain end point and leaves every ordinary
+      // obstacle in the path to the penetration/destruction pass.
+      purpleAim.copy(camera.position).addScaledVector(dir, 82);
+      const blueWasFired = blue.fired;
+      blue.update(realDt, spell.key === 'blue' && down && cooldown <= 0, camera, blueAim, dir);
+      if (blue.fired !== blueWasFired) { cooldown = 0.9; kick = 2.4; }
+      const redWasFired = red.fired;
+      red.update(realDt, spell.key === 'red' && down && cooldown <= 0, camera, redAim, dir);
+      if (red.fired !== redWasFired) { cooldown = 1.85; kick = 2.8; }
+      const purpleWasFired = purpleM?.fired;
+      purpleM?.update(realDt, spell.key === 'purple' && down && cooldown <= 0, camera, purpleAim, dir);
+      if (purpleM && purpleM.fired !== purpleWasFired) { cooldown = 2.5; kick = 3.5; }
+
+      if (spell.key === 'time') {
+        // Time: pressed it stops, held it is wound back, pressed again it is let go (time.js)
+        time?.hold(down, realDt, walker.feet, tip);
+        // (a bolt or a gust that was on its way when time was wound back is unmade)
+        if (time?.phase === 'back') { elements.clear(); bolts.length = 0; gusts.length = 0; gather?.clear(); noon = false; zenith?.clear(); }
+        hold = 0;
+        // (the seal another spell left on the ground would stand there for as long as time did: it goes out)
+        if (time && time.phase !== 'idle') { power = 1.6 + 0.5 * time.back; circle = 1; sealPower = Math.max(0, sealPower - realDt * 2.5); }
+      } else if (spell.key === 'theworld') {
+        // 替身·世界：点击切换时停，右键交给替身攻击；世界恢复后替身淡出。
+        if (down && !standClick) {
+          standWorldOn = !standWorldOn;
+          kick = standWorldOn ? 2.2 : 0.8;
+        }
+        standClick = down;
+        time?.look?.(standWorldOn, walker.feet, tip);
+        if (standWorldOn) {
+          power = 1.35 + 0.25 * Math.sin(U.uNow.value * 8);
+          circle = 1;
+          sealPower = 0.9;
+          if (rmb) kick = Math.max(kick, 1.7);
+        }
+        hold = 0;
+      } else if (spell.key === 'tornado') {
+        if (down && cooldown <= 0 && (leash || !twister.busy)) {
+          // where the staff points on the ground: it is called down there, and afterwards led toward there
+          flat.set(dir.x, 0, dir.z).normalize();
+          // (looking up at it, at the sky, leaves it where it is)
+          const p = leash && hit.none ? tmp.copy(twister.base) : hit.none || hit.tree ? tmp.copy(camera.position).addScaledVector(flat, hit.tree ? hit.dist : 40) : tmp.copy(hit.point);
+          if (!leash && Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 16) { p.x = camera.position.x + flat.x * 16; p.z = camera.position.z + flat.z * 16; }
+          p.y = Math.max(world.ground(p.x, p.z), world.water);
+          if (!leash) { leash = true; twister.begin(p); }
+          if (twister.steer(p, dt)) { twister.release(); leash = false; cooldown = 2.5; }
+        } else if (leash) { leash = false; twister.release(); cooldown = 2.5; }
+        // (its circle is on the ground from the first instant, and is gone once it has struck)
+        if (leash) { power = 1.2 + 0.15 * Math.sin(U.uNow.value * 12); circle = 0.25; target = twister.base; seal = twister.mark; U.uSeal.value.z = 8; sealR = U.uSeal.value.z; }
+        hold = 0;
+      } else if (spell.key === 'cleave' && cleave) {
+        // The Cleave: held, the staff draws its line across the view; let go, everything it crossed is cut (cleave.js)
+        const was = cleave.phase;
+        cleave.hold(down && (cooldown <= 0 || cleave.phase !== 'idle'), camera.position, dir);
+        // (right button: pmar's grid variant — a lattice of cuts thrown where the staff points)
+        if (rmb && !gridEdge && cooldown <= 0 && gridM) {
+          gridEdge = true;
+          gridM.fire(camera.position, dir, gridUp.set(0, 1, 0).applyQuaternion(camera.quaternion), { red: false, owner: 'player' });
+          kick = Math.max(kick, 1.2); cooldown = 0.9;
+        }
+        if (!rmb) gridEdge = false;
+        if (cleave.phase === 'aim') { power = 1.1; circle = 0.25; }
+        else if (cleave.phase === 'draw') {
+          power = 1.1 + 0.8 * cleave.charge; circle = 0.3 + 0.7 * cleave.charge;
+          // (light gathers at the staff's head as it draws, and is drawn out along the way it is swept)
+          const n = 30 * realDt;
+          for (let q = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); q > 0; q--) fx.spawn({ kind: 3, x: tip.x + rnd(0.04), y: tip.y + rnd(0.04), z: tip.z + rnd(0.04), vx: rnd(0.3), vy: rnd(0.3), vz: rnd(0.3), life: 0.25 + 0.2 * Math.random(), size: [0.06, 0.02], colour: [1, 0.95, 0.8] });
+        } else if (cleave.phase === 'strike') { power = 1.6; circle = 1; }
+        if (was !== 'strike' && cleave.phase === 'strike') { kick = 1.5; cooldown = 0.9; }
+        hold = 0;
+      } else if (spell.key === 'colossus' && giant) {
+        // The Colossus: held, a giant is written behind them and raises his staff as they do; let go, his comes down (giant.js)
+        giant.hold(down && (cooldown <= 0 || giant.busy), walker.feet, walker.yaw);
+        if (giant.charge > 0) { power = 1.3 + 1.3 * giant.charge; circle = 0.35 + 0.65 * giant.charge; }
+        if (giant.aiming) { target = giant.aim; seal = 0.4 + 0.6 * giant.charge; U.uSeal.value.z = 5.5; sealR = U.uSeal.value.z; }
+        if (giant.kick > 1.5) { kick = 1.7; cooldown = 3.2; }
+        if (giant.phase === 'strike') { power = 2.6; circle = 1; }
+        hold = 0;
+      } else if (spell.key === 'zenith' && zenith) {
+        // Zenith: held, a sun grows over the staff and they are carried up with it; let go, it is thrown where they look (zenith.js)
+        if (down && cooldown <= 0 && (noon || !zenith.busy)) {
+          if (!noon) { noon = true; zenith.begin(walker); }
+          if (zenith.hold(dt)) { zenith.release(); noon = false; cooldown = 3; }
+        } else if (noon) { noon = false; zenith.release(); cooldown = 3; }
+        if (noon) {
+          const h = zenith.heat; power = 1.4 + 1.5 * h + 0.25 * Math.sin(U.uNow.value * 23); circle = 0.3 + 0.7 * h;
+          // (its circle is on the ground where it will go, as wide as what it will burn)
+          if (zenith.aiming) { target = zenith.aim; seal = 0.45 + 0.55 * h; U.uSeal.value.z = zenith.reach; sealR = U.uSeal.value.z; }
+        }
+        if (zenith.kick > 0) kick = Math.max(kick, 1.7 * zenith.kick);
+        hold = 0;
+      } else if (spell.key === 'gather' && gather) {
+        // Gather: held, the meadow goes up to the bead before the sun; let go, what it has made falls (gather.js)
+        if (down && cooldown <= 0 && (moon || !gather.busy)) {
+          if (!moon) { moon = true; gather.begin(tip, camera.position); }
+          if (gather.hold(dt)) { gather.release(); moon = false; cooldown = 5; kick = 1.4; }
+        } else if (moon) { moon = false; gather.release(); cooldown = 5; kick = 1.4; }
+        if (moon) {
+          // (the staff shakes in the hand, harder as the ball grows)
+          const h = gather.heat; power = 1.3 + 1.3 * h + 0.3 * h * Math.sin(U.uNow.value * 31); circle = 0.3 + 0.7 * h;
+          kick = Math.max(kick, gather.tremble * (0.55 + 0.45 * Math.sin(U.uNow.value * 53) * Math.sin(U.uNow.value * 37)));
+          // (its circle on the ground is under the ball only: drawn as wide as the ball reaches, its light bleached the grass for fifty metres)
+          target = gather.ground; seal = 0.3 + 0.3 * h; U.uSeal.value.z = 6 + 8 * h; sealR = U.uSeal.value.z;
+        }
+        hold = 0;
+      } else if (spell.key === 'singularity') {
+        if (skyTap && cooldown <= 0 && !hole.busy) {
+          // over the place aimed at (never nearer than thirty-four metres)
+          flat.set(dir.x, 0, dir.z).normalize();
+          const p = hit.none ? tmp.copy(camera.position).addScaledVector(flat, 40) : tmp.copy(hit.point);
+          if (Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 34) { p.x = camera.position.x + flat.x * 34; p.z = camera.position.z + flat.z * 34; }
+          p.y = Math.max(world.ground(p.x, p.z), world.water);
+          tether = true; hole.begin(p, camera.position);
+        }
+        skyTap=false;
+        if (tether && hole.hold(dt)) { hole.release(); tether = false; cooldown = 3; kick = 1.3; }
+        if (tether) { power = 1.5 + 0.2 * Math.sin(U.uNow.value * 16); circle = 0.3; target = hole.centre; seal = 0; U.uSeal.value.z = 6 + 2.6 * hole.radius; sealR = U.uSeal.value.z; }
+        hold = 0;
+      } else if (spell.key === 'explosion') {
+        if (down && cooldown <= 0 && !blast.busy) {
+          if (!channel) {
+            // over the place aimed at (never nearer than sixteen metres: it is not a thing to stand under)
+            flat.set(dir.x, 0, dir.z).normalize();
+            const p = hit.none ? tmp.copy(camera.position).addScaledVector(flat, 45) : tmp.copy(hit.point);
+            if (Math.hypot(p.x - camera.position.x, p.z - camera.position.z) < 16) { p.x = camera.position.x + flat.x * 16; p.z = camera.position.z + flat.z * 16; }
+            p.y = Math.max(world.ground(p.x, p.z), world.water);
+            channel = true; blast.begin(p);
+          }
+          elements.gather(blast.centre, blast.charge);
+          if (blast.gather(dt)) {
+            elements.drop();
+            blast.fire();
+            strikeOrb(blast.centre, 9, 2.2 + 1.8 * blast.charge, dir, 'explosion');
+            channel = false; cooldown = 2.5; kick = 1.6;
+          }
+        } else if (channel) { channel = false; blast.cancel(); }
+        if (blast.charge > 0) { power = 2.4 + 0.4 * Math.sin(U.uNow.value * 18); circle = 0.4 + 0.6 * blast.charge; target = blast.centre; seal = blast.charge; U.uSeal.value.z = 4 + 8 * blast.charge; sealR = U.uSeal.value.z; }
+        hold = 0;
+      } else if (spell.key === 'atomic') {
+        // 原子：按下开始六阶段演出；前 0.8 秒松手可以取消，之后由模块自走完蓄力、压缩、法阵、台词与爆发。
+        if (!atomic.active && down && cooldown <= 0 && !atomicDone) {
+          atomicAt = walker.feet.clone();
+          atomic.begin(walker.feet, camera);
+          sealPower = 0; U.uSeal.value.w = 0;
+          cooldown = 8.5;
+          atomicDone = false;
+          kick = 2.8;
+        }
+        if (atomic.active) {
+          const a = atomic.update(realDt, camera);
+          if (!down && a.phase === 'gather' && a.t < 0.82) {
+            atomic.cancel(); cooldown = 0; sealPower = 0; U.uSeal.value.w = 0;
+          }
+          if (!a.active) { sealPower = 0; U.uSeal.value.w = 0; }
+          atomicOn = a.active;
+          atomicT = a.t;
+          atomicAt = atomic.impactPoint;
+          if (a.flash > 0) Object.assign(flash, { x: a.impactPoint.x, y: a.impactPoint.y + 5, z: a.impactPoint.z, power: a.flash, r: a.flashRadius, c: [1.2, 1.7, 3.0] });
+          if (a.shockPower > 0) Object.assign(shock, { x: a.impactPoint.x, z: a.impactPoint.z, r: a.shockRadius, power: a.shockPower });
+          power = 2.2 + 2.4 * (1 - a.progress);
+          circle = 0.22 + 0.7 * Math.sin(Math.PI * Math.min(1, a.t / 4.35));
+        }
+        if (!down) atomicDone = false;
+        hold = 0;
+      } else if (spell.key === 'purple' && purpleM) {
+        // Hollow Purple: two palms hold opposing blue and red pressure, fold
+        // them into one violet core, then send that core along the crosshair.
+        const phase = purpleM.phase;
+        const charge = purpleM.charge;
+        const merge = purpleM.merge;
+        if (phase === 'charge') {
+          power = 1.15 + 1.65 * charge + 0.16 * Math.sin(U.uNow.value * 19);
+          circle = 0.2 + 0.66 * charge;
+          kick = Math.max(kick, 1.7 + 1.0 * charge);
+          target = purpleM.centre;
+          seal = 0;
+          U.uSeal.value.z = 4.5 + 9 * charge;
+          sealR = U.uSeal.value.z;
+          sealPower = 0;
+        } else if (phase === 'flight') {
+          target = null;
+          seal = 0;
+          power = 1.9 + 0.35 * merge;
+          circle = 0.82;
+          kick = Math.max(kick, 3.1);
+          sealPower = Math.max(0, sealPower - dt * 7);
+        } else if (phase === 'impact') {
+          target = purpleM.centre;
+          seal = 0;
+          U.uSeal.value.z = 16 + 10 * charge;
+          sealR = U.uSeal.value.z;
+          power = 2.8;
+          circle = 1;
+          kick = Math.max(kick, 4.2);
+          sealPower = 0;
+        } else {
+          target = null;
+          seal = 0;
+          power = Math.max(0.4, purpleM.power);
+          circle = 0.12;
+          kick = Math.max(kick, 0.8);
+          sealPower = Math.max(0, sealPower - dt * 5);
+        }
+        const pl = purpleM.light;
+        if (pl.power > 0.002) Object.assign(flash, {
+          x: pl.x, y: pl.y, z: pl.z,
+          power: pl.power,
+          r: pl.radius,
+          c: pl.colour,
+        });
+        const ps = purpleM.shock;
+        if (ps.power > 0.002) Object.assign(shock, ps);
+        hold = 0;
+      } else if (spell.key === 'blue') {
+        // 苍：双掌之间压出引力核心。按住只蓄力和预瞄，松手才把它沿准星打出去；
+        // 命中后由 blue.js 维持一段吸附核心，再自然衰减。
+        const phase = blue.phase, charge = blue.charge;
+        const pulsing = 0.88 + 0.12 * Math.sin(U.uNow.value * 17);
+        kick = Math.max(kick, phase === 'charge' ? 1.4 + charge : phase === 'flight' ? 2.1 : phase === 'impact' ? 2.5 : 0.9);
+        if (phase === 'charge') {
+          target = blueAim;
+          seal = 0.16 + 0.38 * charge;
+          U.uSeal.value.z = 4 + 8 * charge;
+          sealR = U.uSeal.value.z;
+          power = (1.15 + 1.15 * charge) * pulsing;
+          circle = 0.18 + 0.62 * charge;
+          sealPower = 0.2 + 0.52 * charge;
+        } else if (phase === 'flight' || phase === 'impact') {
+          target = null;
+          seal = 0;
+          power = (phase === 'impact' ? 2.2 : 1.55) * pulsing;
+          circle = phase === 'impact' ? 1 : 0.82;
+          sealPower = Math.max(0, sealPower - dt * 4);
+        } else {
+          sealPower = Math.max(0, sealPower - dt * 5);
+        }
+        const bl = blue.light;
+        if (bl.power > 0.002) Object.assign(flash, {
+          x: bl.x, y: bl.y, z: bl.z,
+          power: bl.power,
+          r: bl.radius,
+          c: bl.colour,
+        });
+        hold = 0;
+      } else if (spell.key === 'red') {
+        // 赫：食指压缩排斥力，松手才沿准星发射；命中后由 red.js 向外炸开并推动土石。
+        const phase = red.phase, rc = red.charge;
+        if (phase === 'charge') {
+          power = 1.2 + 1.45 * rc;
+          circle = 0.22 + 0.7 * rc;
+          kick = Math.max(kick, 1.55 + 0.8 * rc);
+          sealPower = Math.max(0, sealPower - dt * 5);
+        } else if (phase === 'flight') {
+          power = 1.8;
+          circle = 0.9;
+          kick = Math.max(kick, 2.55);
+          sealPower = Math.max(0, sealPower - dt * 7);
+        } else if (phase === 'impact') {
+          power = 2.4;
+          circle = 1;
+          kick = Math.max(kick, 3.4);
+          sealPower = Math.max(0, sealPower - dt * 8);
+        } else {
+          kick = Math.max(kick, 0.9);
+          sealPower = Math.max(0, sealPower - dt * 5);
+        }
+        const rl = red.light;
+        if (rl.power > 0.002) Object.assign(flash, {
+          x: rl.x, y: rl.y, z: rl.z,
+          power: rl.power,
+          r: rl.radius,
+          c: rl.colour,
+        });
+        const rs = red.shock;
+        if (rs.power > 0.002) Object.assign(shock, rs);
+        hold = 0;
+      } else if (spell.key === 'domain' && domainM) {
+        // 领域展开双形态爽快直出：左键「伏魔御厨子」（宿傩 3D 骸骨神龛 + 斩击风暴），右键「无量空处」（五条悟 漆黑星渊 + 全场冻结）
+        // 按住约 1 秒自动展开，或按满 0.35 秒松手即刻展开；展开后自由行走/无限跳/冲刺！
+        const wantVoid = rmb && !down;
+        const domainDown = (down || rmb) && cooldown <= 0;
+        const mode = domainM.phase === 'choose' ? (domainM.kind ?? (wantVoid ? 'void' : 'shrine')) : (wantVoid ? 'void' : 'shrine');
+        domainM.hold(domainDown, walker.feet, realDt, mode);
+        if (domainM.phase === 'idle') {
+          domainHoldT = domainDown ? realDt : 0;
+          kick = 1.2; sealPower = 0.25;
+        } else if (domainM.phase === 'choose') {
+          domainHoldT = Math.min(1, domainHoldT + realDt);
+          const h = domainM.charge;
+          target = domainM.centre;
+          seal = 0.45 + 0.55 * h;
+          U.uSeal.value.z = 5 + 16 * h; sealR = U.uSeal.value.z;
+          power = 1.35 + 0.75 * h; circle = 0.45 + 0.55 * h;
+          kick = 1.6 + 0.4 * Math.sin(U.uNow.value * 9) + 0.5 * h; sealPower = 0.45 + 0.55 * h;
+        } else if (domainM.phase === 'rise' || domainM.phase === 'live' || domainM.phase === 'fall') {
+          target = domainM.centre;
+          seal = domainM.phase === 'fall' ? 0.55 : 1;
+          U.uSeal.value.z = domainM.radius; sealR = U.uSeal.value.z;
+          power = 2.4; circle = 1; kick = 2.2; sealPower = 1;
+        }
+        hold = 0;
+      } else if (spell.key === 'susanoo') {
+        // 须佐能乎：首次左键觉醒 13.5m 完全体紫色武神（可自由行走、无限跳翱翔、冲刺）；
+        // 觉醒后左键挥砍紫炎巨刃三段剑气波，右键按住蓄力松手射出「因陀罗之矢」轰爆 38m！
+        if (!down) susanooEdge = false;
+        if (!susanoo.awakened) {
+          if (down && !susanooEdge && cooldown <= 0) {
+            susanooEdge = true;
+            susanoo.awaken(walker.feet, walker.yaw, camera);
+            kick = 2.6;
+          }
+        } else {
+          if (rmb && susanoo.phase !== 'indraCharge') {
+            susanoo.beginIndra(walker.feet);
+          } else if (!rmb && susanoo.phase === 'indraCharge') {
+            if (susanoo.releaseIndra(walker.feet, dir)) kick = 3.4;
+          } else if (down && !susanooEdge && susanoo.phase !== 'indraCharge') {
+            if (susanoo.slash(walker.feet, dir)) kick = 2.2;
+          }
+        }
+        if (susanoo.active) {
+          const sState = susanoo.update(realDt, walker, camera, dir);
+          power = 1.5 + 1.4 * susanoo.charge;
+          circle = sState.awakened ? 0.85 : 0.35;
+          const sl = susanoo.light;
+          if (sl.power > 0.002) {
+            Object.assign(flash, { x: sl.x, y: sl.y, z: sl.z, power: sl.power, r: sl.radius, c: sl.colour });
+          }
+        }
+        hold = 0;
+      } else if (spell.key === 'babylon') {
+        // 王之财宝：左键按住展开 22 道金色空间传送门群，完全跟随屏幕中心原点准星的 3D 方向倾泻圣剑暴雨；
+        // 右键按住蓄力乖离剑·Ea，松手轰出暗红空间撕裂炮。
+        const ruinHit = ruin?.ray?.(camera.position, dir, 120);
+        let aimDist = hit.none ? 72 : hit.dist;
+        if (ruinHit && ruinHit.dist > 1.5 && ruinHit.dist < aimDist) aimDist = ruinHit.dist;
+        const bp = tmp.copy(camera.position).addScaledVector(dir, Math.max(8, aimDist));
+
+        if (rmb && !down && cooldown <= 0) {
+          if (babylon.phase === 'idle' || babylon.phase === 'closing') babylon.beginEa(walker.feet, camera);
+        } else if (!rmb && babylon.phase === 'eaCharge') {
+          if (babylon.releaseEa(walker.feet, camera)) { cooldown = 4.6; kick = 3.6; }
+        } else if (down && cooldown <= 0 && babylon.phase !== 'eaCharge' && babylon.phase !== 'eaFire') {
+          if (babylon.phase !== 'barrage') babylon.beginBarrage(walker.feet, camera);
+        } else if (!down && babylon.phase === 'barrage') {
+          babylon.releaseBarrage(bp, dir);
+          cooldown = 0.8;
+          kick = 2.2;
+        }
+        if (babylon.active) {
+          const bState = babylon.update(realDt, walker.feet, camera, bp, dir);
+          power = 1.45 + 1.45 * bState.charge;
+          circle = bState.phase === 'barrage' || bState.phase === 'eaCharge' ? 0.3 + 0.7 * bState.charge : 0.9;
+          const bl = babylon.light;
+          if (bl.power > 0.002) {
+            Object.assign(flash, { x: bl.x, y: bl.y, z: bl.z, power: bl.power, r: bl.radius, c: bl.colour });
+          }
+        }
+        hold = 0;
+      } else if (spell.key === 'jce') {
+        // 次元斩·绝：短按在准星处瞬发次元斩；长按居合蓄势后展开满屏 46 道银蓝空间斩网，收刀「咔哒」后延迟集体崩解。
+        flat.set(dir.x, 0, dir.z);
+        if (flat.lengthSq() < 1e-4) flat.set(0, 0, -1);
+        else flat.normalize();
+        const jp = hit.none ? tmp.copy(camera.position).addScaledVector(flat, 24) : tmp.copy(hit.point);
+        const jDist = Math.hypot(jp.x - camera.position.x, jp.z - camera.position.z);
+        if (jDist < 12) { jp.x = camera.position.x + flat.x * 12; jp.z = camera.position.z + flat.z * 12; }
+        else if (jDist > 52) { jp.x = camera.position.x + flat.x * 52; jp.z = camera.position.z + flat.z * 52; }
+        jp.y = Math.max(world.ground(jp.x, jp.z), world.water);
+
+        if (down && cooldown <= 0) {
+          if (!jce.active) jce.begin(jp, walker.feet, camera);
+          else if (jce.phase === 'gather') jce.aim(jp);
+        } else if (jce.active && jce.phase === 'gather') {
+          const mode = jce.release(walker.feet, camera);
+          cooldown = mode === 'full' ? 5.6 : 1.1;
+          kick = mode === 'full' ? 3.4 : 2.1;
+        }
+        if (jce.active) {
+          const jState = jce.update(realDt, walker.feet, camera);
+          if (down && jce.canAutoRelease) {
+            jce.release(walker.feet, camera);
+            cooldown = 5.6;
+            kick = 3.4;
+          }
+          power = 1.45 + 1.45 * jState.charge;
+          circle = jState.phase === 'gather' ? 0.3 + 0.7 * jState.charge : 1.0;
+          if (jState.phase === 'shatter') {
+            Object.assign(shock, { x: jState.target.x, z: jState.target.z, r: 36, power: Math.max(shock.power, 1.4) });
+          }
+          const jl = jce.light;
+          if (jl.power > 0.002) {
+            Object.assign(flash, { x: jl.x, y: jl.y, z: jl.z, power: jl.power, r: jl.radius, c: jl.colour });
+          }
+        }
+        hold = 0;
+      } else if (spell.key === 'solar') {
+        if (solar.update(realDt,down,cooldown<=0,walker.feet,dir)) {
+          cooldown=4;
+          kick=1.1;
+        }
+        circle=solar.phase==='aim'?solar.charge:0;
+        hold=0;
+      } else if (spell.key === 'bloom') {
+        if (bloom.update(realDt,down,cooldown<=0,walker.feet,dir)) {
+          cooldown=1.8;
+          kick=1.4;
+        }
+        circle=bloom.phase==='aim'?bloom.charge:0;
+        hold=0;
+      } else if (spell.key === 'quake') {
+        if (quake.update(realDt,down,cooldown<=0,walker.feet,dir)) {
+          cooldown=1.65+quake.charge*.65;
+          kick=2;
+        }
+        circle=quake.charge;
+        hold=0;
+      } else if (spell.key === 'chibaku') {
+        const handPos = handAt ? handAt('right', kirinHand, 'palm') : tip;
+        const cd = chibaku.update(realDt, down, rmb, cooldown <= 0, walker.feet, camera, dir, hit, handPos);
+        if (cd > 0) {
+          cooldown = cd;
+          kick = 3.6;
+        }
+        if (chibaku.active) {
+          power = 1.45 + 1.55 * chibaku.charge;
+          circle = chibaku.phase === 'gather' ? 0.3 + 0.7 * chibaku.charge : 1.0;
+          const cl = chibaku.light;
+          if (cl.power > 0.002) {
+            Object.assign(flash, { x: cl.x, y: cl.y, z: cl.z, power: cl.power, r: cl.radius, c: cl.colour });
+          }
+        }
+        hold = 0;
+      } else if (spell.key === 'senbon') {
+        // 卍解·千本樱景严：按住落刀卍解（巨刃升起→碎为樱花刀刃环绕），松手花瓣洪流冲向准星并卷成漩涡。
+        flat.set(dir.x, 0, dir.z); if (flat.lengthSq() < 1e-4) flat.set(0, 0, -1); else flat.normalize();
+        const sp = hit.none ? tmp.copy(camera.position).addScaledVector(flat, 40) : tmp.copy(hit.point);
+        const sd = Math.hypot(sp.x - camera.position.x, sp.z - camera.position.z);
+        if (sd < 12) { sp.x = camera.position.x + flat.x * 12; sp.z = camera.position.z + flat.z * 12; }
+        else if (sd > 85) { sp.x = camera.position.x + flat.x * 85; sp.z = camera.position.z + flat.z * 85; }
+        if (down && cooldown <= 0 && !senbon.active) senbon.begin(walker.feet, camera);
+        if (senbon.active) {
+          senbon.aim(sp);
+          const previous = senbon.phase;
+          if (!down && (previous === 'rise' || senbon.canFire)) senbon.release(sp);
+          const sb = senbon.update(realDt, camera);
+          if (previous !== 'flood' && sb.phase === 'flood') { cooldown = 3.2; kick = 2.6; }
+          power = 1.3 + 1.2 * sb.charge; circle = sb.phase === 'rise' ? 0.3 + 0.7 * sb.charge : 1.0;
+          const sl = senbon.light;
+          if (sl.power > 0.002) Object.assign(flash, { x: sl.x, y: sl.y, z: sl.z, power: sl.power, r: sl.radius, c: sl.colour });
+        }
+        hold = 0;
+      } else if (spell.key === 'shinra') {
+        // 神罗天征：短按瞬发 24m 斥力波，长按 >= 0.55s 浮空升天释放「超·神罗天征」夷平周围建筑与大地。
+        if (down && cooldown <= 0) {
+          if (!shinra.active) shinra.begin(walker.feet, camera);
+        } else if (shinra.active && shinra.phase === 'gather') {
+          const mode = shinra.release(camera);
+          cooldown = mode === 'super' ? 6.2 : 1.75;
+          kick = mode === 'super' ? 3.5 : 2.4;
+        }
+        if (shinra.active) {
+          const shState = shinra.update(realDt, camera);
+          if (down && shinra.canAutoRelease) {
+            shinra.release(camera);
+            cooldown = 6.2;
+            kick = 3.5;
+          }
+          power = 1.4 + 1.5 * shState.charge;
+          circle = shState.phase === 'gather' ? 0.28 + 0.72 * shState.charge : 1.0;
+          if (shState.phase === 'push' || shState.phase === 'pulse') {
+            const rad = shState.phase === 'push' ? 54 * shState.scale : 24;
+            Object.assign(shock, { x: shState.origin.x, z: shState.origin.z, r: rad, power: Math.max(shock.power, 1.45 * Math.exp(-shState.phaseT * 1.4)) });
+          }
+          const sl = shinra.light;
+          if (sl.power > 0.002) {
+            Object.assign(flash, { x: sl.x, y: sl.y, z: sl.z, power: sl.power, r: sl.radius, c: sl.colour });
+          }
+        }
+        hold = 0;
+      } else if (spell.key === 'kirin') {
+        // 雷遁·麒麟：长按在准星落点上方汇聚积雨雷云与雷兽麒麟，松手（或蓄满）后雷龙俯冲轰碎大片地形与建筑。
+        flat.set(dir.x, 0, dir.z);
+        if (flat.lengthSq() < 1e-4) flat.set(0, 0, -1);
+        else flat.normalize();
+        const kp = hit.none ? tmp.copy(camera.position).addScaledVector(flat, 36) : tmp.copy(hit.point);
+        const kDist = Math.hypot(kp.x - camera.position.x, kp.z - camera.position.z);
+        if (kDist < 18) { kp.x = camera.position.x + flat.x * 18; kp.z = camera.position.z + flat.z * 18; }
+        else if (kDist > 76) { kp.x = camera.position.x + flat.x * 76; kp.z = camera.position.z + flat.z * 76; }
+        kp.y = Math.max(world.ground(kp.x, kp.z), world.water);
+
+        if (down && cooldown <= 0) {
+          if (!kirin.active) kirin.begin(kp, camera);
+          else if (kirin.phase === 'gather' && !hit.none) kirin.aim(kp);
+        } else if (kirin.active && kirin.phase === 'gather') {
+          if (kirin.canRelease) {
+            kirin.release(camera);
+            cooldown = 5.4;
+            kick = 3.2;
+          } else {
+            kirin.cancel();
+          }
+        }
+        if (kirin.active) {
+          const handPos = handAt ? handAt('right', kirinHand, 'palm') : tip;
+          const kState = kirin.update(realDt, camera, handPos);
+          if (down && kirin.canAutoRelease) {
+            kirin.release(camera);
+            cooldown = 5.4;
+            kick = 3.2;
+          }
+          power = 1.45 + 1.4 * kState.charge;
+          circle = kState.phase === 'gather' ? 0.25 + 0.72 * kState.charge : 1.0;
+          if (kState.phase === 'impact') {
+            Object.assign(shock, { x: kState.target.x, z: kState.target.z, r: 44 * kState.scale, power: Math.max(shock.power, 1.35 * Math.exp(-kState.phaseT * 1.4)) });
+          }
+          const kl = kirin.light;
+          if (kl.power > 0.002) {
+            Object.assign(flash, { x: kl.x, y: kl.y, z: kl.z, power: kl.power, r: kl.radius, c: kl.colour });
+          }
+        }
+        hold = 0;
+      } else if (spell.key === 'sigil') {
+        // 天空审判：按住画出多层天空法阵，至少四层成形后松手开阵；之后由模块自行完成
+        // 聚合、坠落、地面爆炸与余波。落点在按下时锁定，镜头和角色移动不会带走法阵。
+        if (down && cooldown <= 0) {
+          if (!skySigil.active) {
+            flat.set(dir.x, 0, dir.z).normalize();
+            const sp = hit.none ? tmp.copy(camera.position).addScaledVector(flat, 30) : tmp.copy(hit.point);
+            sp.y = Math.max(world.ground(sp.x, sp.z), world.water);
+            skySigil.begin(sp, camera, walker.feet);
+          }
+          power = 1.4 + 0.8 * skySigil.charge;
+          circle = 0.3 + 0.62 * skySigil.charge;
+          target = null;
+          seal = 0;
+        } else if (skySigil.active) {
+          if (down) {
+            power = 1.4 + 0.8 * skySigil.charge;
+            circle = 0.3 + 0.62 * skySigil.charge;
+            target = null;
+            seal = 0;
+          } else if (!skySigil.armed && !skySigil.releaseQueued) {
+            if (skySigil.canRelease) {
+              skySigil.release();
+              cooldown = 6.2;
+              kick = 2.8;
+            } else {
+              skySigil.cancel();
+              heard?.('sigilFizzle', {});
+              seal = 0;
+            }
+          }
+        } else if (!down) {
+          seal = 0;
+        }
+        if (skySigil.active) {
+          const s = skySigil.update(realDt, camera, walker.feet);
+          if (down && skySigil.canAutoRelease) {
+            skySigil.release();
+            cooldown = 6.2;
+            kick = 2.8;
+          }
+          power = Math.max(power, 1.4 + 0.8 * s.charge);
+          circle = Math.max(circle, 0.3 + 0.62 * s.charge);
+          if (s.struck) {
+            Object.assign(flash, { x: s.target.x, y: s.target.y + 3, z: s.target.z, power: skySigil.white, r: 48, c: [0.8, 1.25, 2.8] });
+            strikeOrb(s.target, 13, 2.8, dir, 'sigil');
+            areaHit(s.target, 16, 2.9, dir, 'sigil');
+          }
+        }
+        hold = 0;
+      } else if (!spell.pour) {
+        // gathered while the button is held, and thrown when it is let go
+        if (down && cooldown <= 0) {
+          power = 1.3 + 1.7 * charge; circle = 0.35 + 0.65 * charge;
+          if (spell.key === 'fire' || spell.key === 'wind') elements.charge(tip, dir, charge, spell.key === 'fire');
+          if (spell.key === 'fire') {
+            const n = (24 + 50 * charge) * dt;
+            for (let q = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); q > 0; q--) fx.spawn({ kind: 0, x: tip.x + rnd(0.05), y: tip.y - 0.03, z: tip.z + rnd(0.05), vx: rnd(0.12), vy: 0.2 + 0.3 * Math.random(), vz: rnd(0.12), life: 0.2 + 0.18 * Math.random(), size: [0.022 + 0.04 * charge, 0.04 + 0.055 * charge], colour: [1, 1, 1], alpha: 0.9 });
+            if (hit.ground && !hit.water) { seal = 0.5 + 0.5 * charge; target = hit.point; U.uSeal.value.z = 1.5 + 3.4 * charge; sealR = U.uSeal.value.z; }
+          } else if (spell.key === 'meteor') {
+            // 石头还没来，先把地上的圈画出来：这就是它要砸的地方
+            if (hit.ground && !hit.water) { seal = 0.45 + 0.55 * charge; target = hit.point; U.uSeal.value.z = 2.6 + 5.0 * charge; sealR = U.uSeal.value.z; }
+            const n = (14 + 30 * charge) * dt;
+            for (let q = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); q > 0; q--) {
+              const a = Math.random() * 6.283, rr = 0.25 + 1.3 * Math.random();
+              fx.spawn({ kind: 0, x: tip.x + Math.cos(a) * rr, y: tip.y + 0.9 + rnd(0.7), z: tip.z + Math.sin(a) * rr, vx: Math.cos(a) * 0.5, vy: 0.8 + 1.0 * Math.random(), vz: Math.sin(a) * 0.5, life: 0.35 + 0.35 * Math.random(), size: [0.05, 0.11], colour: [1, 0.62, 0.2], alpha: 0.9 });
+            }
+          } else {
+            const n = 40 * dt * (0.4 + charge);
+            for (let q = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); q > 0; q--) { const a = Math.random() * 6.283, r = 0.05 + 0.05 * Math.random(); fx.spawn({ kind: 5, x: tip.x + Math.cos(a) * r, y: tip.y + rnd(0.05), z: tip.z + Math.sin(a) * r, vx: -Math.sin(a) * 0.5, vy: rnd(0.1), vz: Math.cos(a) * 0.5, life: 0.3, size: [0.004, 0.004], colour: [0.9, 1, 0.95], alpha: 0.5 }); }
+          }
+        } else if (hold > 0) {
+          if (spell.key === 'fire') throwFire(charge, hit); else if (spell.key === 'meteor') throwMeteor(charge, hit); else throwWind(charge);
+          hold = 0;
+        }
+      } else if (spell.key === 'frost' && iceCast && !iceStrike) {
+        power=1+winter.age*3;circle=winter.age/.75;
+        target=winter.centre;seal=circle;sealR=3.5-2.5*circle;
+      } else if (spell.key === 'growth' ? restoration.active : spell.key === 'frost' ? iceStrike : down) {
+        power = 2.2 + 0.3 * Math.sin(U.uNow.value * 14); circle = 0.7;
+        if (!hit.none && hit.dist < reach) { target = hit.point; seal = 1; U.uSeal.value.z = spell.key === 'frost' ? 3.1 : 3.4; sealR = U.uSeal.value.z; }
+        if (spell.key === 'frost') {
+          target=winter.centre;seal=1;hold=winter.age-.75;
+          const dir=tmp.copy(target).sub(tip).normalize();
+          // Cold streams from the staff to the place in lines that show against anything, with ice in it. Where it
+          // lands it rolls outward along the ground, and the frost spreads from there for as long as it is poured.
+          const far = tip.distanceTo(target), spread = Math.min(5.5,winter.radius), n = 130 * dt;
+          for (let q = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); q > 0; q--) {
+            const sp = 16 + 6 * Math.random(), wide = sp * 0.055, pick = Math.random(), life = Math.min(1.1, far / sp);
+            const vx = dir.x * sp + rnd(wide), vy = dir.y * sp + rnd(wide), vz = dir.z * sp + rnd(wide);
+            if (pick < 0.36) fx.spawn({ kind: 1, x: tip.x, y: tip.y, z: tip.z, vx, vy, vz, life, size: [0.03, 0.06], colour: Math.random() < 0.5 ? [0.3, 0.72, 1] : [0.75, 0.95, 1] });
+            else if (pick < 0.6) fx.spawn({ kind: 3, x: tip.x, y: tip.y, z: tip.z, vx: vx * 0.95, vy: vy * 0.95, vz: vz * 0.95, life, size: [0.05, 0.11], colour: [0.85, 0.97, 1], drag: 0.1 });
+            else if (pick < 0.8) fx.spawn({ kind: 6, x: tip.x, y: tip.y, z: tip.z, vx, vy, vz, life, size: [0.12, 0.75], colour: [0.25, 0.65, 1], alpha: 0.2 });
+            else fx.spawn({ kind: 2, x: tip.x, y: tip.y, z: tip.z, vx, vy, vz, life: Math.min(0.9, far / sp), size: [0.07, 0.8], colour: [0.42, 0.66, 1], alpha: 0.3, drag: 0.2 });
+          }
+          if (target) {
+            U.uSeal.value.z = spread; sealR = U.uSeal.value.z;
+            const floor = (x, z) => Math.max(world.ground(x, z), world.water);
+            elements.frost(target, spread, hold);
+            world.mark(target.x, target.z, spread, 1, dt * 1.3);
+            if (fire.quench(target.x, target.z, spread * 0.9)) for (let i = 0; i < 3; i++) fx.spawn({ kind: 2, x: target.x + rnd(1.5), y: target.y + 0.4, z: target.z + rnd(1.5), vy: 2.2, life: 1.8, size: [0.6, 2.2], colour: [0.92, 0.95, 1], alpha: 0.4, wind: 0.5 });
+            // cold rolling outward over the ground from where it lands: mist that keeps low, and lines of it
+            const n2 = 46 * dt;
+            for (let q = Math.floor(n2) + (Math.random() < n2 % 1 ? 1 : 0); q > 0; q--) {
+              const a = Math.random() * 6.283, r = spread * 0.2 * Math.random(), x = target.x + Math.cos(a) * r, z = target.z + Math.sin(a) * r, sp = 2.4 + 3 * Math.random();
+              fx.spawn({ kind: 2, x, y: floor(x, z) + 0.2, z, vx: Math.cos(a) * sp, vy: 0.15, vz: Math.sin(a) * sp, life: 0.8 + 0.6 * Math.random(), size: [0.25, 1.0], colour: [0.48, 0.7, 1], alpha: 0.2, drag: 0.9 });
+            }
+            const n3 = 34 * dt;
+            for (let q = Math.floor(n3) + (Math.random() < n3 % 1 ? 1 : 0); q > 0; q--) {
+              const a = Math.random() * 6.283, r = spread * 0.12, x = target.x + Math.cos(a) * r, z = target.z + Math.sin(a) * r, sp = 6 + 3 * Math.random();
+              fx.spawn({ kind: 5, x, y: floor(x, z) + 0.14, z, vx: Math.cos(a) * sp, vy: 0, vz: Math.sin(a) * sp, life: Math.min(1.1, (spread * 0.9) / sp), size: [0.012, 0.012], colour: [0.35, 0.78, 1], alpha: 0.8, rot: 14 + 12 * Math.random() });
+            }
+            // and crystals glinting where the frost has just reached
+            const n4 = 40 * dt;
+            for (let q = Math.floor(n4) + (Math.random() < n4 % 1 ? 1 : 0); q > 0; q--) { const a = Math.random() * 6.283, r = spread * (0.75 + 0.25 * Math.random()), x = target.x + Math.cos(a) * r, z = target.z + Math.sin(a) * r; fx.spawn({ kind: 3, x, y: floor(x, z) + 0.1 + 0.4 * Math.random(), z, vy: 0.5, life: 0.6, size: [0.07, 0.02], colour: [0.8, 0.95, 1] }); }
+            for (let t = 1; t < world.trees.length; t++) { const tree = world.trees[t]; if (Math.hypot(tree.x - target.x, tree.z - target.z) < spread * 0.7) { tree.frost = Math.min(1, tree.frost + dt * (0.35)); if (tree.frost > 0.4) tree.burning = 0; world.treeChanged(tree); } }
+          }
+        } else {
+          // Local blossoms follow the leading edge until it leaves the caster.
+          target = restoration.centre;
+          if (target) {
+            const far = Math.max(.1,tmp.copy(target).sub(tip).length()), spread = Math.min(11,restoration.radius), G = 7, n = 150 * dt;
+            growthRadius = spread;
+            const PETALS = [[1, 0.55, 0.75], [1, 0.97, 0.9], [1, 0.85, 0.3], [0.35, 0.72, 0.16], [0.5, 0.82, 0.2]];
+            U.uSeal.value.z = spread; sealR = U.uSeal.value.z;
+            for (let q = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); q > 0; q--) {
+              // (lobbed, so that it arcs over and comes down on the place)
+              const sp = 13 + 4 * Math.random(), T = far / sp, pick = Math.random(), c = Math.random() < 0.35 ? [1, 0.88, 0.4] : [0.45, 1, 0.3];
+              const o = { x: tip.x, y: tip.y, z: tip.z, vx: (target.x - tip.x) / T + rnd(0.7), vy: (target.y - tip.y) / T + 0.5 * G * T + rnd(0.7), vz: (target.z - tip.z) / T + rnd(0.7), life: T, grav: -G };
+              if (pick < 0.34) fx.spawn({ ...o, kind: 1, size: [0.03, 0.06], colour: c });
+              else if (pick < 0.58) fx.spawn({ ...o, kind: 3, size: [0.05, 0.1], colour: c });
+              else if (pick < 0.78) fx.spawn({ ...o, kind: 6, size: [0.1, 0.6], colour: [0.35, 0.9, 0.25], alpha: 0.16 });
+              else fx.spawn({ ...o, kind: 4, size: [0.012, 0.085], colour: PETALS[Math.floor(Math.random() * PETALS.length)], rot: Math.random() * 6.283, spin: rnd(9) });
+            }
+            const n2 = 150 * dt;
+            for (let q = Math.floor(n2) + (Math.random() < n2 % 1 ? 1 : 0); q > 0; q--) {
+              const a = Math.random() * 6.283, r = spread * Math.sqrt(Math.random()), x = target.x + Math.cos(a) * r, z = target.z + Math.sin(a) * r, y = world.ground(x, z), pick = Math.random();
+              const c = Math.random() < 0.4 ? [1, 0.9, 0.45] : [0.5, 1, 0.35];
+              // light welling up in motes and in wavering threads; leaves and petals winding upward round the place;
+              // lines of it running out along the ground; and a glow over all
+              if (pick < 0.3) fx.spawn({ kind: 3, x, y: y + 0.1, z, vx: rnd(0.2), vy: 0.8 + 1.8 * Math.random(), vz: rnd(0.2), life: 1 + Math.random(), size: [0.13, 0.04], colour: c });
+              else if (pick < 0.5) fx.spawn({ kind: 5, x, y: y + 0.3, z, vx: rnd(0.3), vy: 2.2 + 1.5 * Math.random(), vz: rnd(0.3), life: 0.9 + 0.6 * Math.random(), size: [0.02, 0.02], colour: c, alpha: 0.7, rot: 22 + 16 * Math.random() });
+              else if (pick < 0.78) fx.spawn({ kind: 4, x, y: y + 0.2, z, vx: -Math.sin(a) * 2.4 + rnd(0.4), vy: 0.9 + 1.8 * Math.random(), vz: Math.cos(a) * 2.4 + rnd(0.4), life: 1.4 + Math.random(), size: [0.1, 0.15], colour: PETALS[Math.floor(Math.random() * PETALS.length)], grav: -0.6, drag: 0.5, rot: Math.random() * 6.283, spin: rnd(8) });
+              else if (pick < 0.9) { const sp = 4 + 2.5 * Math.random(), r0 = spread * 0.12; fx.spawn({ kind: 5, x: target.x + Math.cos(a) * r0, y: world.ground(target.x + Math.cos(a) * r0, target.z + Math.sin(a) * r0) + 0.16, z: target.z + Math.sin(a) * r0, vx: Math.cos(a) * sp, vy: 0, vz: Math.sin(a) * sp, life: Math.min(1.2, (spread * 0.9) / sp), size: [0.02, 0.02], colour: c, alpha: 0.8, rot: 12 + 10 * Math.random() }); }
+              else fx.spawn({ kind: 6, x, y: y + 0.6, z, life: 1 + 0.6 * Math.random(), size: [1.0, 2.4], colour: [0.6, 1, 0.3], alpha: 0.09 });
+            }
+            // where it has just reached, the flowers come out: a puff of petals and a wink of light at the edge of it
+            const n3 = 22 * dt;
+            for (let q = Math.floor(n3) + (Math.random() < n3 % 1 ? 1 : 0); q > 0; q--) {
+              const a = Math.random() * 6.283, r = spread * (0.8 + 0.2 * Math.random()), x = target.x + Math.cos(a) * r, z = target.z + Math.sin(a) * r, y = world.ground(x, z), petal = PETALS[Math.floor(Math.random() * 3)];
+              fx.spawn({ kind: 3, x, y: y + 0.35, z, life: 0.4, size: [0.3, 0.08], colour: [1, 0.95, 0.6] });
+              for (let k = 0; k < 6; k++) fx.spawn({ kind: 4, x, y: y + 0.35, z, vx: rnd(1.3), vy: 1.4 + 1.6 * Math.random(), vz: rnd(1.3), life: 0.9 + 0.6 * Math.random(), size: [0.07, 0.1], colour: petal, grav: -4, drag: 0.6, rot: Math.random() * 6.283, spin: rnd(10) });
+            }
+
+          }
+        }
+        hold += 0;
+      } else hold = 0;
+
+      growth.update(dt, growthRadius ? target : null, growthRadius);
+      cast.key = spell.key;
+      cast.blade = selectedBlade(spell.key);
+      cast.gesture = spell.key==='frost' && iceCast ? (iceStrike?'iceStrike':'iceCharge') : spell.key === 'quake' ? quake.gesture : spell.key === 'chibaku' ? chibaku.gesture : spell.key === 'red' ? red.gesture : spell.key === 'kirin' ? kirin.gesture : spell.key === 'shinra' ? shinra.gesture : spell.key === 'babylon' ? babylon.gesture : spell.key === 'jce' ? jce.gesture : spell.key === 'susanoo' ? susanoo.gesture : spell.key === 'domain' && domainM ? domainM.gesture : spell.key === 'sigil' ? skySigil.gesture : spell.key;
+      cast.holding = (spell.key === 'solar' && solar.phase === 'aim') || (spell.key === 'bloom' && bloom.phase === 'aim') || (spell.key === 'quake' && quake.phase === 'gather') || (spell.key === 'chibaku' && (chibaku.phase === 'gather' || chibaku.phase === 'hover')) || ((spell.key === 'fire' || spell.key === 'wind') && down && cooldown <= 0)
+        || (spell.key === 'red' && red.phase === 'charge')
+        || (spell.key === 'purple' && purpleM?.phase === 'charge')
+        || (spell.key === 'kirin' && kirin.phase === 'gather')
+        || (spell.key === 'shinra' && shinra.phase === 'gather')
+        || (spell.key === 'babylon' && (babylon.phase === 'barrage' || babylon.phase === 'eaCharge'))
+        || (spell.key === 'jce' && jce.phase === 'gather')
+        || (spell.key === 'susanoo' && susanoo.phase === 'indraCharge')
+        || (spell.key === 'domain' && domainM?.phase === 'choose');
+      cast.charge = cast.holding
+        ? (spell.key === 'solar' ? solar.charge : spell.key === 'bloom' ? bloom.charge : spell.key === 'quake' ? quake.charge : spell.key === 'chibaku' ? chibaku.charge : spell.key === 'red' ? red.charge : spell.key === 'purple' ? purpleM?.charge ?? 0 : spell.key === 'kirin' ? kirin.charge : spell.key === 'shinra' ? shinra.charge : spell.key === 'senbon' ? senbon.charge : spell.key === 'babylon' ? babylon.charge : spell.key === 'jce' ? jce.charge : spell.key === 'susanoo' ? susanoo.charge : spell.key === 'domain' ? domainM?.charge ?? 0 : charge)
+        : 0;
+      cast.pour = spell.pour && (spell.key === 'growth' ? restoration.active : spell.key==='frost' ? iceStrike : down) ? spell.key : null; cast.target = cast.pour && target ? target : null;
+      cast.spread = spell.key === 'frost' ? 1.2 + 4.3 * (1 - Math.exp(-hold * 0.55)) : 1.4 + 4.4 * (1 - Math.exp(-hold * 0.5));
+      if (spell.key === 'growth') cast.spread = growthRadius;
+      cast.water = Boolean(cast.target) && world.ground(target.x, target.z) < world.water;
+
+      // --- 原子：白弹坠向落点的演出 ---
+      if (atomicPhase === 'fall' && atomicSparkMesh) {
+        atomicFallT += realDt;
+        const kk = Math.min(1, atomicFallT / 0.38);
+        const gy = Math.max(world.ground(atomicAt.x, atomicAt.z), world.water);
+        const topY = atomicAt.y + 6.4;
+        atomicSparkMesh.position.set(atomicAt.x, topY + (gy - topY) * kk, atomicAt.z);
+        atomicSparkMesh.scale.setScalar(1 + kk * 1.5);
+        if (Math.random() < 0.9) fx.spawn({ kind: 5, x: atomicSparkMesh.position.x + rnd(0.2), y: atomicSparkMesh.position.y + rnd(0.3), z: atomicSparkMesh.position.z + rnd(0.2), vx: 0, vy: 2, vz: 0, life: 0.28, size: [0.05, 0.05], colour: [1, 1, 1], alpha: 0.9 });
+        // 符圈跟着坠下来
+        for (let i = 0; i < atomicRings.length; i++) {
+          const ring = atomicRings[i], m = ring.m;
+          m.visible = true;
+          const base = 1.1 + ring.g * 0.7;
+          m.position.set(atomicAt.x, atomicAt.y + base * (1 - kk) + 0.1, atomicAt.z);
+          m.material.opacity = Math.max(0, 0.5 * (1 - kk));
+        }
+        if (kk >= 1) {
+          scene?.remove(atomicSparkMesh);
+          atomicSparkMesh = null;
+          atomicPhase = null; atomicDone = true;
+        }
+      }
+
+      // --- 原子：抹掉 ---
+      for (let i = pending.length - 1; i >= 0; i--) {
+        const q = pending[i];
+        if (!q.atomic) continue;
+        q.t -= realDt;
+        if (q.t > 0) continue;
+        pending.splice(i, 1);
+        const ay = Math.max(world.ground(q.x, q.z), world.water);
+        // 每一步独立防护：任何一步失败，只丢那一步的效果，声音/闪光/字幕/天色保证执行
+        const step = (label, fn) => { try { fn(); } catch (err) { const v = document.getElementById('ver'); if (v) v.textContent = 'ERR ' + label + ': ' + (err && err.message); console.error('atomic ' + label + ':', err); } };
+        // 声音与光先走（一定执行）
+        heard?.('atomicFire', { x: q.x, y: ay + 2, z: q.z });
+        // 白闪交给 blast 自己的 wink（white/ink/pace）；这里只留一点余晖，太亮会把火球洗成一片白
+        Object.assign(flash, { x: q.x, y: ay + 6, z: q.z, power: 0.5, r: 44, c: [2.4, 2.2, 2.0] });
+        Object.assign(shock, { x: q.x, z: q.z, r: 64, power: 1.2 });
+        world.eclipse?.(0, 0, 0);
+        const el = document.getElementById('atomic');
+        if (el) { el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2200); }
+        tremor = Math.min(2.6, tremor + 1.6);
+        const crater = 23; // 半径（米）：再大就把镜头本身也包进坑里，前景只剩一片土色
+        strikeOrb(V(q.x, ay + 2, q.z), crater, 3, null, 'atomic');
+        areaHit(V(q.x, ay + 1, q.z), crater * 1.25, 6.2, null, 'atomic');
+        step('dig', () => world.dig(q.x, q.z, crater, 7.5)); // 一次算完
+        step('boom', () => blast?.boom?.(V(q.x, ay + 1, q.z))); // 火球、烟柱、冲击环（和沙盒里那颗陨石同一套）
+        step('blast', () => ruin?.blast(V(q.x, ay + 1, q.z), crater, 6));
+        step('heave', () => ruin?.heave?.(q.x, q.z, crater * 0.9, { sods: 70, clods: 170, power: 1.9, up: 1.5 })); // 掀上天的土石
+        step('dust', () => {        step('flood', () => {
+          // 低洼处坑底会到水位线：炸出一个 84 米的弹坑湖，配落水爆喷的场面
+          const floor = world.ground(q.x, q.z);
+          if (floor < world.water - 0.05) {
+            for (let n = 0; n < 240; n++) {
+              const a0 = Math.random() * 6.283, sp = 10 + 30 * Math.random();
+              fx.spawn({ kind: 2, x: q.x + rnd(6), y: world.water + 0.2, z: q.z + rnd(6), vx: Math.cos(a0) * sp, vy: 8 + 14 * Math.random(), vz: Math.sin(a0) * sp, life: 1.2 + Math.random(), size: [0.8, 2.5], colour: [0.55, 0.75, 1], alpha: 0.5, drag: 1.2 });
+            }
+            heard?.('atomicFlood', { x: q.x, y: world.water, z: q.z });
+          }
+        });
+          for (let n = 0; n < 120; n++) {
+            const a0 = Math.random() * 6.283, sp = 12 + 44 * Math.random();
+            fx.spawn({ kind: 5, x: q.x, y: ay + 1 + 2 * Math.random(), z: q.z, vx: Math.cos(a0) * sp, vy: 1 + 4 * Math.random(), vz: Math.sin(a0) * sp, life: 0.55 + 0.5 * Math.random(), size: [0.05, 0.05], colour: [1, 1, 1], alpha: 0.9, rot: Math.random() * 6.283 });
+          }
+          for (let n = 0; n < 120; n++) {
+            const a0 = Math.random() * 6.283, sp = 6 + 26 * Math.random();
+            fx.spawn({ kind: 2, x: q.x + Math.cos(a0) * 4, y: ay + 1.5, z: q.z + Math.sin(a0) * 4, vx: Math.cos(a0) * sp, vy: 2 + 6 * Math.random(), vz: Math.sin(a0) * sp, life: 2.5 + 2 * Math.random(), size: [1.5, 5], colour: [0.82, 0.82, 0.84], alpha: 0.28, drag: 1.1 });
+          }
+        });
+      }
+
+      // --- what has been thrown ---
+      let carried = null;
+      for (let i = bolts.length - 1; i >= 0; i--) {
+        const b = bolts[i];
+        b.life += dt; b.v.y -= 3.2 * dt; b.p.addScaledVector(b.v, dt);
+        if (!b.meteor) elements.bolt(b);
+        if (b.mesh && b.tremors && b.tremors.length) {
+          const left = (b.p.y - Math.max(world.ground(b.p.x, b.p.z), world.water)) / Math.max(1e-3, -b.v.y);
+          while (b.tremors.length && left < b.tremors[0]) {
+            b.tremors.shift();
+            tremor = Math.min(2.4, tremor + 0.55);
+            const gy = Math.max(world.ground(b.p.x, b.p.z), world.water);
+            for (let q = 0; q < 26; q++) {
+              const a = Math.random() * 6.283, rr = 1.2 + 5.5 * Math.random();
+              fx.spawn({ kind: 2, x: b.p.x + Math.cos(a) * rr, y: gy + 0.25, z: b.p.z + Math.sin(a) * rr, vx: Math.cos(a) * 1.6, vy: 0.7 + 1.4 * Math.random(), vz: Math.sin(a) * 1.6, life: 1.2 + 0.9 * Math.random(), size: [0.5, 2.2], colour: [0.72, 0.62, 0.46], alpha: 0.34, wind: 1, drag: 1.1 });
+            }
+            Object.assign(shock, { x: b.p.x, z: b.p.z, r: 5 + 4 * Math.random(), power: Math.max(shock.power, 0.55) });
+          }
+        }
+        if (b.mesh) {
+          b.mesh.position.copy(b.p);
+          b.mesh.rotation.x += b.spin * dt;
+          b.mesh.rotation.z += b.spin * 0.7 * dt;
+          b.mesh.material.uniforms.uHot.value = b.hot;
+          b.hot = Math.max(0.45, b.hot - dt * 0.22);
+          // 它自己在天上就是一盏灯
+          Object.assign(flash, { x: b.p.x, y: b.p.y, z: b.p.z, power: Math.max(flash.power, 1.5), r: 18, c: [2.2, 1.05, 0.35] });
+          Object.assign(shock, { x: b.p.x, z: b.p.z, r: 6, power: Math.max(shock.power, 0.5) });
+        }
+        const n = (130 + 150 * b.big) * dt;
+        for (let q = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); q > 0; q--) fx.spawn({ kind: 0, x: b.p.x + rnd(0.1 + 0.2 * b.big), y: b.p.y + rnd(0.1 + 0.2 * b.big), z: b.p.z + rnd(0.1 + 0.2 * b.big), vx: b.v.x * 0.12 + rnd(0.6), vy: b.v.y * 0.12 + 0.8, vz: b.v.z * 0.12 + rnd(0.6), life: 0.22 + 0.25 * Math.random(), size: [(0.13 + 0.2 * b.big) * Math.min(1, 0.25 + b.life * 3), (0.24 + 0.34 * b.big) * Math.min(1, 0.25 + b.life * 3)], colour: [1, 1, 1], rot: Math.random() * 6.283 });
+        fx.spawn({ kind: 1, x: b.p.x, y: b.p.y, z: b.p.z, vx: b.v.x, vy: b.v.y, vz: b.v.z, life: 0.05, size: [(0.12 + 0.14 * b.big) * Math.min(1, 0.2 + b.life * 3), 0.1 + 0.1 * b.big], colour: [1, 0.72, 0.3], alpha: 0.9 });
+        fx.spawn({ kind: 6, x: b.p.x, y: b.p.y, z: b.p.z, life: 0.07, size: [0.6 + 0.6 * b.big, 0.6 + 0.6 * b.big], colour: [1, 0.5, 0.12], alpha: 0.16 });
+        if (Math.random() < 20 * dt) fx.spawn({ kind: 1, x: b.p.x, y: b.p.y, z: b.p.z, vx: rnd(3), vy: rnd(3), vz: rnd(3), life: 0.5 + 0.5 * Math.random(), size: [0.035, 0.01], colour: [1, 0.6, 0.15], grav: -4, drag: 1 });
+        if (Math.random() < 14 * dt) fx.spawn({ kind: 2, x: b.p.x, y: b.p.y, z: b.p.z, life: 1.1, size: [0.25, 1.1 + b.big], colour: [0.12, 0.12, 0.15], alpha: 0.3, vy: 0.6 });
+        carried = b;
+        const floor = Math.max(world.ground(b.p.x, b.p.z), world.water);
+        const inTree = world.trees.some((t, k) => k && t.burnt < 0.9 && t.clumps.some(([x, y, z, r]) => Math.hypot(x - b.p.x, y - b.p.y, z - b.p.z) < r * 0.75));
+        const orbHit = strikeOrb(b.p, 0.35 + 0.3 * b.big, 0.8 + 0.85 * b.big, tmp.copy(b.v).normalize(), b.meteor ? 'meteor' : 'fire');
+        if (orbHit || b.p.y <= floor + 0.1 || inTree || b.life > 4 || ruin?.touches(b.p, 0.25 + 0.2 * b.big)) {
+          if (b.p.y < floor) b.p.y = floor;
+          // 陨石是砸下来的：地上要留一个真坑（落在水里就是水柱，不放坑）
+          if (b.meteor) {
+            const wet = !(b.p.y > world.water);
+            const cr = 5.5 + 4.5 * b.big; // 坑的半径（米）
+            if (world.digs && !wet) world.dig(b.p.x, b.p.z, cr, 1.8 + 1.3 * b.big);
+            // 砸下来要炸开：火球、烟柱、冲击环、土石（和原子、沙盒的陨石同一套）
+            try { blast?.boom?.(V(b.p.x, b.p.y + 0.6, b.p.z), 0.55 + 0.3 * b.big); } catch (e) { console.error('meteor boom:', e); }
+            if (!wet) {
+              try { ruin?.blast?.(V(b.p.x, b.p.y + 1, b.p.z), cr, 1.6 + b.big); } catch (e) { }
+              try { ruin?.heave?.(b.p.x, b.p.z, cr * 0.9, { sods: 26, clods: 60, power: 1 + 0.4 * b.big, up: 1.2 }); } catch (e) { }
+              try { fire.scorch(b.p.x, b.p.z, cr * 0.7); fire.ignite(b.p.x, b.p.z, cr * 0.55, 0.8); } catch (e) { }
+            } else {
+              // 落水：水柱和蒸汽
+              for (let q = 0; q < 90; q++) {
+                const a = Math.random() * 6.283, sp = 3 + 9 * Math.random();
+                fx.spawn({ kind: 2, x: b.p.x + rnd(2), y: world.water + 0.3, z: b.p.z + rnd(2), vx: Math.cos(a) * sp, vy: 7 + 12 * Math.random(), vz: Math.sin(a) * sp, life: 1.4 + Math.random(), size: [0.7, 2.6], colour: [0.92, 0.96, 1], alpha: 0.5, drag: 1.1 });
+              }
+            }
+            const n = 40 + 40 * b.big;
+            for (let q = 0; q < n; q++) {
+              const a = Math.random() * 6.283, sp = 4 + 9 * Math.random();
+              fx.spawn({ kind: 1, x: b.p.x, y: b.p.y + 0.4, z: b.p.z, vx: Math.cos(a) * sp, vy: 4 + 9 * Math.random(), vz: Math.sin(a) * sp, life: 0.9 + 1.1 * Math.random(), size: [0.05, 0.014], colour: [0.55, 0.4, 0.22], grav: -11, drag: 0.5 });
+            }
+          }
+          if (b.mesh) {
+            // 石头碎了：再飞一段时间的是它的渣
+            const m = b.mesh;
+            for (let q = 0; q < 26; q++) {
+              const a = Math.random() * 6.283, sp = 3 + 8 * Math.random();
+              fx.spawn({ kind: 1, x: b.p.x, y: b.p.y + 0.5, z: b.p.z, vx: Math.cos(a) * sp, vy: 3 + 7 * Math.random(), vz: Math.sin(a) * sp, life: 1.0 + 1.0 * Math.random(), size: [0.09, 0.02], colour: [0.2, 0.18, 0.17], grav: -12, drag: 0.4 });
+            }
+            scene?.remove(m); m.geometry.dispose(); m.material.dispose();
+            b.mesh = null;
+          }
+          if (!b.meteor) elements.impact(b.p, b.big);
+          burst(b.p, b.big); bolts.splice(i, 1); carried = null;
+        }
+      }
+      let blowing = null;
+      for (let i = gusts.length - 1; i >= 0; i--) {
+        const g = gusts[i];
+        g.t += dt; g.x += g.dx * g.speed * dt; g.z += g.dz * g.speed * dt;
+        const u = Math.min(1, g.t / g.life), fade = Math.min(1, g.t / 0.12) * (1 - Math.max(0, (u - 0.55) / 0.45) ** 2), y = world.ground(g.x, g.z);
+        elements.gust(g, y, fade);
+        // lines of moving air, and what it tears loose: blades of grass, petals
+        const n = 150 * dt * (0.3 + 0.7 * fade) * (g.wide / 4.5);
+        for (let q = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); q > 0; q--) { const s = rnd(g.wide), back = 9 * Math.random(), up = Math.random(); fx.spawn({ kind: 5, x: g.x - g.dz * s - g.dx * back, y: y + 0.25 + 3.2 * up * up, z: g.z + g.dx * s - g.dz * back, vx: g.dx * g.speed * 1.15, vy: rnd(1.2), vz: g.dz * g.speed * 1.15, life: 0.35 + 0.3 * Math.random(), size: [0.03, 0.03], colour: [0.94, 1, 0.97], alpha: 0.5, rot: 55 + 70 * Math.random() }); }
+        // (and the dust and pollen it lifts off the meadow)
+        const n3 = 34 * dt * fade;
+        for (let q = Math.floor(n3) + (Math.random() < n3 % 1 ? 1 : 0); q > 0; q--) { const s = rnd(g.wide); fx.spawn({ kind: 2, x: g.x - g.dz * s, y: y + 0.3 + 0.5 * Math.random(), z: g.z + g.dx * s, vx: g.dx * 11 + rnd(1.5), vy: 0.6 + Math.random(), vz: g.dz * 11 + rnd(1.5), life: 0.9 + 0.7 * Math.random(), size: [0.35, 1.7], colour: [0.97, 0.98, 0.9], alpha: 0.13, drag: 1.4 }); }
+        const n2 = 90 * dt * world.grassAt(g.x, g.z);
+        for (let q = Math.floor(n2) + (Math.random() < n2 % 1 ? 1 : 0); q > 0; q--) { const s = rnd(g.wide * 0.8), petal = Math.random() < 0.25; fx.spawn({ kind: 4, x: g.x - g.dz * s, y: y + 0.25, z: g.z + g.dx * s, vx: g.dx * (9 + 9 * Math.random()) + rnd(2), vy: 2 + 4 * Math.random(), vz: g.dz * (9 + 9 * Math.random()) + rnd(2), life: 1.2 + Math.random(), size: [petal ? 0.045 : 0.07, petal ? 0.045 : 0.07], colour: petal ? [[0.9, 0.2, 0.12], [0.2, 0.35, 0.9], [1, 0.95, 0.85], [0.95, 0.75, 0.1]][Math.floor(Math.random() * 4)] : [0.3, 0.62, 0.12], grav: -5, drag: 0.9, rot: Math.random() * 6.283, spin: rnd(9) }); }
+        // it strips leaves off the trees it passes, and drives fire on ahead of it
+        for (let t = 1; t < world.trees.length; t++) {
+          const tree = world.trees[t];
+          if (g.hit.has(t) || !tree.clumps.length || tree.burnt > 0.6 || Math.hypot(tree.x - g.x, tree.z - g.z) > g.wide + tree.r) continue;
+          g.hit.add(t); tree.shake = 1; world.treeChanged(tree); heard?.('treeShake', { x: tree.x, z: tree.z });
+          for (let q = 0; q < 130; q++) { const [x, cy, z, r] = tree.clumps[Math.floor(Math.random() * tree.clumps.length)]; fx.spawn({ kind: 4, x: x + rnd(r), y: cy + rnd(r * 0.6), z: z + rnd(r), vx: g.dx * (8 + 10 * Math.random()) + rnd(3), vy: 1 + 3 * Math.random(), vz: g.dz * (8 + 10 * Math.random()) + rnd(3), life: 1.6 + 1.4 * Math.random(), size: [0.13, 0.13], colour: tree.frost > 0.5 ? [0.85, 0.94, 1] : [0.3 + 0.3 * Math.random(), 0.62, 0.12], grav: -3.5, drag: 0.7, rot: Math.random() * 6.283, spin: rnd(9) }); }
+        }
+        fire.fan(g.x, g.z, g.dx, g.dz, g.wide);
+        ruin?.push(g.x, g.z, g.dx, g.dz, g.wide, 20 * fade, dt);
+        ruin?.gust(g.x, g.z, g.dx, g.dz, g.wide, (g.wide - 4.5) / 4.5);
+        blowing = { g, fade };
+        if (g.t >= g.life) gusts.splice(i, 1);
+      }
+      if (blowing) { U.uGust.value.set(blowing.g.x, blowing.g.z, blowing.g.wide * 1.4, 1.9 * blowing.fade); U.uGustDir.value.set(blowing.g.dx, blowing.g.dz); U.uGustTail.value = Math.min(blowing.g.t * blowing.g.speed, 16); } else U.uGust.value.w = 0;
+      // (a tree a gust has struck goes on shaking for a moment)
+      for (let t = 1; t < world.trees.length; t++) { const tree = world.trees[t]; if (tree.shake > 0) { tree.shake = Math.max(0, tree.shake - dt * 0.8); world.treeChanged(tree); } }
+
+      // --- light, the seal, the shock in the grass, and the staff ---
+      lit = false;
+      {
+        const wish = Math.max(solar.dark, bloom.dark, chibaku.dark, atomic.active ? atomic.dark : 0, skySigil.dark, kirin.dark, shinra.dark, babylon.dark, jce.dark, susanoo.dark, domainM?.dark ?? 0);
+        atomicDim += (wish - atomicDim) * Math.min(1, dt * 2.6);
+        // 用原版自己的黄昏机制：天压暗，地平线留一圈火光和金色的芒
+        world.eclipse?.(0, Math.min(0.94, atomicDim * 1.18), Math.min(0.22, atomicDim * 0.32));
+      }
+      tremor = Math.max(0, tremor - dt * 2.4);
+      flash.power = Math.max(0, flash.power - dt * 2.6); shock.power = Math.max(0, shock.power - dt * 2.2);
+      U.uPush.value[1].set(shock.x, shock.z, shock.r * (1.3 - 0.5 * shock.power), 2.2 * shock.power);
+      if (carried) lamp(0, carried.p.x, carried.p.y, carried.p.z, 5 + 5 * carried.big, [1.2, 0.5, 0.13], Math.min(1, carried.life * 2.5));
+      else if (target && down) lamp(0, target.x, target.y + 1, target.z, 9, spell.key === 'growth' ? [0.8, 1, 0.42] : [col.r, col.g, col.b], spell.key === 'growth' ? 0.6 : spell.pour ? 0.9 : 0.5 * charge);
+      else lamp(0, 0, -999, 0, 1, [0, 0, 0], 0);
+      blast.update(dt, realDt, camera.position);
+      cleave?.update(realDt);
+      gridM?.update(realDt);
+      // 苍、赫与茈各自在输入阶段推进自己的状态机；这里只推进后续独立演出。
+      gojoM?.update(air, realDt, camera.position);
+      domainM?.update(dt, realDt, camera.position, !!(time && time.phase !== 'idle'));
+      if (domainM?.light?.power > 0.004 && domainM.light.power > flash.power) {
+        const dl = domainM.light;
+        Object.assign(flash, { x: dl.x, y: dl.y, z: dl.z, power: dl.power, r: dl.r, c: dl.c });
+      }
+      giant?.update(realDt);
+      standWorld.update(realDt, walker.feet, dir, standWorldOn && spell.key === 'theworld', rmb, false);
+      hole.update(dt, realDt, camera.position);
+      gather?.update(dt, realDt, camera);
+      zenith?.update(dt, realDt, camera);
+      twister.update(dt, realDt, camera.position);
+      const hl = hole.light.power >= twister.light.power ? hole.light : twister.light, bl0 = blast.light.power >= hl.power ? blast.light : hl, bl1 = gather && gather.light.power > bl0.power ? gather.light : bl0, bl = zenith && zenith.light.power > bl1.power ? zenith.light : bl1;
+      if (bl.power > flash.power * flash.power) lamp(1, bl.x, bl.y, bl.z, bl.r, bl.c, bl.power); else lamp(1, flash.x, flash.y, flash.z, flash.r, flash.c, flash.power * flash.power);
+      const [ground, tree] = fire.lamps();
+      lamp(2, ground.x, ground.y, ground.z, 15, [2.2, 0.85, 0.2], ground.power);
+      lamp(3, tree.x, tree.y, tree.z, 20, [2.2, 0.85, 0.22], tree.power);
+      U.uLampOn.value = lit ? 1 : 0;
+      // (a blast leaves its circle branded on the burnt ground for a while)
+      let branded = false;
+      if (seal <= 0 && blast.brand > 0) { branded = true; target = blast.centre; seal = blast.brand; U.uSeal.value.z = 12; }
+      U.uSealSides.value = branded ? 8 : spell.sides;
+      sealPower += ((seal > 0 ? seal : 0) - sealPower) * Math.min(1, dt * (seal > 0 ? 8 : 5));
+      if (target) { U.uSeal.value.x = target.x; U.uSeal.value.y = target.z; }
+      if (!branded) U.uSeal.value.z = sealR || 6; U.uSeal.value.w = sealPower; if (branded) U.uSealCol.value.set(3.4, 0.75, 0.1); else if (spell.key === 'domain' && domainM?.kind === 'void') U.uSealCol.value.set(1.2, 2.6, 5.2); else if (spell.key === 'tornado' && twister.fire > 0.3) U.uSealCol.value.set(5, 1.4, 0.3); else if (spell.key === 'growth') U.uSealCol.value.set(0.85, 1.35, 0.4); else if (spell.key === 'explosion') U.uSealCol.value.set(7, 1.6, 0.3); else U.uSealCol.value.set(col.r * 2.4, col.g * 2.4, col.b * 2.4);
+      staff.cast(col, power, circle, kick, dt, spell.sides, cast.gesture);
+      // the stream from the staff, for a spell that is poured
+      // (a whirlwind is on a lead only once it stands: until then nothing goes from the staff, it all happens over there)
+      const pouring = (spell.pour && (spell.key==='frost' ? iceStrike : down)) || tether || moon || (leash && twister.down);
+      beamPower += ((pouring ? 1 : 0) - beamPower) * Math.min(1, dt * (pouring ? 10 : 7));
+      if (pouring) { beamKind = spell.key; if (moon) beamTo.copy(gather.centre); else if (tether) beamTo.copy(hole.centre); else if (leash) beamTo.copy(twister.base).setY(twister.base.y + 5); else if (target) beamTo.copy(target); else beamTo.copy(tip).addScaledVector(dir, Math.min(hit.dist, reach)); }
+      const span = tip.distanceTo(beamTo);
+      if (beamKind === 'tornado') beam.set(tip, beamTo, 0, 0.012, 0.35, [0.25, 0.7, 0.75], [0.9, 1, 1], beamPower * 0.4);
+      else if (beamKind === 'gather') beam.set(tip, beamTo, 0, 0.01, 0.2, [0.75, 0.7, 0.55], [1, 0.98, 0.9], beamPower * 0.55);
+      else if (beamKind === 'singularity') beam.set(tip, beamTo, 0, 0.012, 0.28, [1,.42,.09], [1,.92,.7], 0);
+      else if (beamKind === 'frost') beam.set(tip, beamTo, 0, 0.02, 0.5, [0.16, 0.5, 1], [0.75, 0.95, 1], beamPower * 1.3);
+      else beam.set(tip, beamTo, (7 * (span / 15) ** 2) / 8, 0.02, 0.36, [0.25, 0.85, 0.15], [1, 0.9, 0.4], beamPower * 1.1);
+      elements.end();
+      kick = Math.max(0, kick - dt * 5);
+    },
+    // (for the probes: what the ground seal is doing, and whether a blast left one branded)
+    __seal: () => ({ z: U.uSeal.value.z, w: U.uSeal.value.w, x: U.uSeal.value.x, y: U.uSeal.value.y, col: U.uSealCol.value.toArray(), brand: blast.brand, phase: blast.phase }),
+  };
+  select(0);
+  return api;
+}

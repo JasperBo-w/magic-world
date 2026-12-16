@@ -1,0 +1,180 @@
+{
+  "count": 25,
+  "keys": [
+    "fire",
+    "frost",
+    "wind",
+    "growth",
+    "explosion",
+    "singularity",
+    "tornado",
+    "time",
+    "cleave",
+    "gather",
+    "zenith",
+    "meteor",
+    "sigil",
+    "atomic",
+    "purple",
+    "blue",
+    "red",
+    "domain",
+    "theworld",
+    "kirin",
+    "shinra",
+    "babylon",
+    "jce",
+    "susanoo",
+    "quake"
+  ],
+  "atomicIndex": 13,
+  "results": [
+    {
+      "index": 0,
+      "key": "fire",
+      "selected": 0,
+      "errors": []
+    },
+    {
+      "index": 1,
+      "key": "frost",
+      "selected": 1,
+      "errors": []
+    },
+    {
+      "index": 2,
+      "key": "wind",
+      "selected": 2,
+      "errors": []
+    },
+    {
+      "index": 3,
+      "key": "growth",
+      "selected": 3,
+      "errors": []
+    },
+    {
+      "index": 4,
+      "key": "explosion",
+      "selected": 4,
+      "errors": []
+    },
+    {
+      "index": 5,
+      "key": "singularity",
+      "selected": 5,
+      "errors": []
+    },
+    {
+      "index": 6,
+      "key": "tornado",
+      "selected": 6,
+      "errors": []
+    },
+    {
+      "index": 7,
+      "key": "time",
+      "selected": 7,
+      "errors": []
+    },
+    {
+      "index": 8,
+      "key": "cleave",
+      "selected": 8,
+      "errors": []
+    },
+    {
+      "index": 9,
+      "key": "gather",
+      "selected": 9,
+      "errors": []
+    },
+    {
+      "index": 10,
+      "key": "zenith",
+      "selected": 10,
+      "errors": []
+    },
+    {
+      "index": 11,
+      "key": "meteor",
+      "selected": 11,
+      "errors": []
+    },
+    {
+      "index": 12,
+      "key": "sigil",
+      "selected": 12,
+      "errors": []
+    },
+    {
+      "index": 14,
+      "key": "purple",
+      "selected": 14,
+      "errors": []
+    },
+    {
+      "index": 15,
+      "key": "blue",
+      "selected": 15,
+      "errors": []
+    },
+    {
+      "index": 16,
+      "key": "red",
+      "selected": 16,
+      "errors": []
+    },
+    {
+      "index": 17,
+      "key": "domain",
+      "selected": 17,
+      "errors": []
+    },
+    {
+      "index": 18,
+      "key": "theworld",
+      "selected": 18,
+      "errors": []
+    },
+    {
+      "index": 19,
+      "key": "kirin",
+      "selected": 19,
+      "errors": []
+    },
+    {
+      "index": 20,
+      "key": "shinra",
+      "selected": 20,
+      "errors": []
+    },
+    {
+      "index": 21,
+      "key": "babylon",
+      "selected": 21,
+      "errors": []
+    },
+    {
+      "index": 22,
+      "key": "jce",
+      "selected": 22,
+      "errors": []
+    },
+    {
+      "index": 23,
+      "key": "susanoo",
+      "selected": 23,
+      "errors": []
+    },
+    {
+      "index": 24,
+      "key": "quake",
+      "selected": 24,
+      "errors": []
+    }
+  ],
+  "finalErrors": [],
+  "pageErrors": [],
+  "build": "build D1B-mt2r"
+}
