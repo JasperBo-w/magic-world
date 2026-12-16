@@ -7,7 +7,7 @@
 [![项目发布页](https://img.shields.io/badge/项目发布页-GitHub_Pages-d9a95b?style=for-the-badge)](https://jasperbo-w.github.io/magic-world/)
 [![在线试玩](https://img.shields.io/badge/在线试玩-jasperbo.top-6c5ce7?style=for-the-badge)](https://jasperbo.top/?sandbox)
 
-基于 **Patch（`blendi`）** 原作开源项目 [**Small Magic**](https://git.patch.gg/blendi/small-magic) 进行二次开发与扩建的 3D 魔法草地沙盒世界：在原作 11 种基础法术与程序化草甸框架之上，扩展至 29 种高燃法术、地图扩建、Blender 原创角色与武器模型、动态结印手势，以及一键平滑切换的白昼与星河夜空。
+基于 **Patch（`blendi`）** 原作开源项目 [**Small Magic**](https://patch.gg/games/blendi/small-magic) 进行二次开发与扩建的 3D 魔法草地沙盒世界：在原作 11 种基础法术与程序化草甸框架之上，扩展至 29 种高燃法术、地图扩建、Blender 原创角色与武器模型、动态结印手势，以及一键平滑切换的白昼与星河夜空。
 
 ![魔法世界](docs/rune-circles.jpg)
 
@@ -86,9 +86,9 @@ npm run serve
 
 ## 原作声明与开源致谢
 
-本项目基于 **Patch（`blendi`）** 的原作项目 [**Small Magic**](https://git.patch.gg/blendi/small-magic) 进行二次创作与功能扩建。原作的草甸渲染框架、基础 11 种法术、物理破坏架构与核心设计均归原作者所有。
+本项目基于 **Patch（`blendi`）** 的原作项目 [**Small Magic**](https://patch.gg/games/blendi/small-magic) 进行二次创作与功能扩建。原作的草甸渲染框架、基础 11 种法术、物理破坏架构与核心设计均归原作者所有。
 
-- **原作项目**：[Small Magic](https://git.patch.gg/blendi/small-magic) — **Patch（`blendi`）**（原发布于 [patch.gg](https://patch.gg)）
+- **原作项目**：[Small Magic](https://patch.gg/games/blendi/small-magic) — **Patch（`blendi`）**（原发布于 [patch.gg](https://patch.gg)）
 - **3D 引擎**：[Three.js](https://threejs.org/)（`0.186.1`，MIT）
 - **物理破坏**：[three-avbd](https://github.com/sbobyn/three-avbd) — **Steven Bobyn**（MIT，含 Chris Giles 与 Erin Catto 的衍生部分）及 Patch 破坏模块（`src/physics/`，MIT）
 - **背景音乐（CC BY 4.0）**：Kevin MacLeod（*Achaidh Cheide*、*Enchanted Valley*、*Evening Fall (Harp)*、*Agnus Dei X*）与 Scott Buckley（*Fate and Fortune*）
