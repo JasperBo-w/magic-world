@@ -7,7 +7,7 @@
 [![项目发布页](https://img.shields.io/badge/项目发布页-GitHub_Pages-d9a95b?style=for-the-badge)](https://jasperbo-w.github.io/magic-world/)
 [![在线试玩](https://img.shields.io/badge/在线试玩-jasperbo.top-6c5ce7?style=for-the-badge)](https://jasperbo.top/?sandbox)
 
-基于 **Three.js** 与 **three-avbd** 打造的 3D 魔法草地沙盒世界：内置 29 种高燃法术、实时可破坏村庄与地形、Blender 原创角色与武器模型、动态结印手势，以及一键平滑切换的白昼与星河夜空。
+基于 **Patch（`blendi`）** 原作开源项目 [**Small Magic**](https://git.patch.gg/blendi/small-magic) 进行二次开发与扩建的 3D 魔法草地沙盒世界：在原作 11 种基础法术与程序化草甸框架之上，扩展至 29 种高燃法术、地图扩建、Blender 原创角色与武器模型、动态结印手势，以及一键平滑切换的白昼与星河夜空。
 
 ![魔法世界](docs/rune-circles.jpg)
 
@@ -84,8 +84,18 @@ npm run serve
 
 ---
 
+## 原作声明与开源致谢
+
+本项目基于 **Patch（`blendi`）** 的原作项目 [**Small Magic**](https://git.patch.gg/blendi/small-magic) 进行二次创作与功能扩建。原作的草甸渲染框架、基础 11 种法术、物理破坏架构与核心设计均归原作者所有。
+
+- **原作项目**：[Small Magic](https://git.patch.gg/blendi/small-magic) — **Patch（`blendi`）**（原发布于 [patch.gg](https://patch.gg)）
+- **3D 引擎**：[Three.js](https://threejs.org/)（`0.186.1`，MIT）
+- **物理破坏**：[three-avbd](https://github.com/sbobyn/three-avbd) — **Steven Bobyn**（MIT，含 Chris Giles 与 Erin Catto 的衍生部分）及 Patch 破坏模块（`src/physics/`，MIT）
+- **背景音乐（CC BY 4.0）**：Kevin MacLeod（*Achaidh Cheide*、*Enchanted Valley*、*Evening Fall (Harp)*、*Agnus Dei X*）与 Scott Buckley（*Fate and Fortune*）
+- **草地脚步音效（CC0 1.0）**：Kenney's Impact Sounds
+
 ## 资源与协议说明
 
 - 原版 Mixamo 法师模型（`public/people/wizard.glb`）与 Sonniss GDC 外部音频（`public/audio/*.ogg`）因第三方协议限制未包含在本仓库中，详见 [MISSING_ASSETS.md](MISSING_ASSETS.md)。
 - 仓库已内置原创角色/武器模型与程序化合成音效，克隆后即可直接运行完整沙盒。
-- 完整许可与鸣谢说明请查看 [LICENSE](LICENSE)、[LICENCE-NOTES.md](LICENCE-NOTES.md) 与 [public/CREDITS.md](public/CREDITS.md)。
+- 原作代码沿用上游原始许可协议，完整条款与鸣谢说明请查看 [LICENSE](LICENSE)、[LICENCE-NOTES.md](LICENCE-NOTES.md) 与 [public/CREDITS.md](public/CREDITS.md)。

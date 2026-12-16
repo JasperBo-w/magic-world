@@ -532,6 +532,7 @@
         <a href="#features" data-i18n="navFeatures">核心特色</a>
         <a href="#grimoire" data-i18n="navSpells">29 种法术</a>
         <a href="#play" data-i18n="navPlay">操作与运行</a>
+        <a href="#credits" data-i18n="navCredits">原作致谢</a>
       </nav>
       <div class="lang-switch" role="group" aria-label="Language switcher">
         <button type="button" class="lang-btn" id="btn-zh" data-lang="zh">中文</button>
@@ -676,17 +677,42 @@ npm run serve</pre>
         </div>
       </div>
     </section>
+
+    <section id="credits">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" data-i18n="credTitle">原作声明与开源致谢</h2>
+          <p class="sec-desc" data-i18n="credDesc">本项目基于 Patch（blendi）原作 Small Magic 进行二次开发与功能扩建，在此向原作者及以下开源项目与创作者致谢。</p>
+        </div>
+      </div>
+
+      <div class="feature-grid">
+        <article class="card">
+          <span class="card-tag" data-i18n="c1Tag">ORIGINAL PROJECT</span>
+          <h3 data-i18n="c1Title">Small Magic — Patch (blendi)</h3>
+          <p data-i18n="c1Body">提供核心程序化 3D 草甸世界、基础 11 种法术、光照大气与物理破坏接入架构。</p>
+          <p style="margin-top: 10px;"><a href="https://git.patch.gg/blendi/small-magic" target="_blank" rel="noopener" style="color: var(--gold); text-decoration: underline;">git.patch.gg/blendi/small-magic ↗</a></p>
+        </article>
+        <article class="card">
+          <span class="card-tag" data-i18n="c2Tag">OPEN-SOURCE &amp; ASSETS</span>
+          <h3 data-i18n="c2Title">Three.js · three-avbd · 音乐与音效</h3>
+          <p data-i18n="c2Body">基于 Three.js (MIT) 与 Steven Bobyn 的 three-avbd (MIT) 构建；背景音乐来自 Kevin MacLeod 与 Scott Buckley (CC BY 4.0)，脚步声来自 Kenney (CC0 1.0)。</p>
+          <p style="margin-top: 10px;"><a href="https://github.com/JasperBo-w/magic-world/blob/main/LICENCE-NOTES.md" target="_blank" rel="noopener" style="color: var(--gold); text-decoration: underline;" data-i18n="c2Link">查看完整许可与来源表 ↗</a></p>
+        </article>
+      </div>
+    </section>
   </main>
 
   <footer>
     <div class="footer-links">
       <a href="https://github.com/JasperBo-w/magic-world" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://git.patch.gg/blendi/small-magic" target="_blank" rel="noopener" data-i18n="footUpstream">原作 Small Magic</a>
       <a href="https://github.com/JasperBo-w/magic-world/blob/main/README.md" target="_blank" rel="noopener">README (EN)</a>
       <a href="https://github.com/JasperBo-w/magic-world/blob/main/README.zh-CN.md" target="_blank" rel="noopener">README (中文)</a>
       <a href="https://github.com/JasperBo-w/magic-world/blob/main/LICENCE-NOTES.md" target="_blank" rel="noopener" data-i18n="footLicense">许可与鸣谢</a>
       <a href="https://jasperbo.top/?sandbox" target="_blank" rel="noopener" data-i18n="footPlay">在线试玩</a>
     </div>
-    <div data-i18n="footCopy">魔法世界 · Magic World — 基于 Three.js 与 three-avbd 构建。</div>
+    <div data-i18n="footCopy">魔法世界 · Magic World — 基于 Patch (blendi) 原作 Small Magic 二次开发，采用 Three.js 与 three-avbd 构建。</div>
   </footer>
 
   <script>
@@ -697,7 +723,8 @@ npm run serve</pre>
         navFeatures: '核心特色',
         navSpells: '29 种法术',
         navPlay: '操作与运行',
-        eyebrow: 'Three.js · WebGL / WebGPU · 3D 魔法沙盒',
+        navCredits: '原作致谢',
+        eyebrow: '基于 Patch 原作 Small Magic 扩展 · 3D 魔法沙盒',
         heroTitle: '魔法世界 · Small Magic',
         heroSub: '在一片可实时破坏与重塑的 3D 魔法草甸中，自由施放 29 种风格各异的法术——从火焰、冰河时代与全图生长，到领域展开、替身·世界、须佐能乎、千本樱景严与日轮断界。',
         ctaPlay: '✦ 立即在线试玩',
@@ -740,9 +767,19 @@ npm run serve</pre>
         localDesc: '克隆后运行以下命令，再访问 http://127.0.0.1:5550/?sandbox（追加 &third 可默认第三人称）。',
         copyBtn: '复制',
         copiedBtn: '已复制',
+        credTitle: '原作声明与开源致谢',
+        credDesc: '本项目基于 Patch（blendi）原作 Small Magic 进行二次开发与功能扩建，在此向原作者及以下开源项目与创作者致谢。',
+        c1Tag: 'ORIGINAL PROJECT',
+        c1Title: 'Small Magic — Patch (blendi)',
+        c1Body: '提供核心程序化 3D 草甸世界、基础 11 种法术、光照大气与物理破坏接入架构。',
+        c2Tag: 'OPEN-SOURCE & ASSETS',
+        c2Title: 'Three.js · three-avbd · 音乐与音效',
+        c2Body: '基于 Three.js (MIT) 与 Steven Bobyn 的 three-avbd (MIT) 构建；背景音乐来自 Kevin MacLeod 与 Scott Buckley (CC BY 4.0)，脚步声来自 Kenney (CC0 1.0)。',
+        c2Link: '查看完整许可与来源表 ↗',
+        footUpstream: '原作 Small Magic',
         footLicense: '许可与鸣谢',
         footPlay: '在线试玩',
-        footCopy: '魔法世界 · Magic World — 基于 Three.js 与 three-avbd 构建。',
+        footCopy: '魔法世界 · Magic World — 基于 Patch (blendi) 原作 Small Magic 二次开发，采用 Three.js 与 three-avbd 构建。',
       },
       en: {
         pageTitle: 'Magic World · Small Magic',
@@ -750,7 +787,8 @@ npm run serve</pre>
         navFeatures: 'Highlights',
         navSpells: '29 Spells',
         navPlay: 'Controls & Setup',
-        eyebrow: 'Three.js · WebGL / WebGPU · 3D Magic Sandbox',
+        navCredits: 'Credits',
+        eyebrow: 'Built on Small Magic by Patch · 3D Magic Sandbox',
         heroTitle: 'Magic World · Small Magic',
         heroSub: 'Cast 29 distinct spells across a destructible 3D painted meadow — from elemental Fire, Ice Age, and full-map Growth restoration to Domain Expansion, The World, Perfect Susanoo, Senbonzakura Kageyoshi, and Solar Blade.',
         ctaPlay: '✦ Play Online Now',
@@ -793,9 +831,19 @@ npm run serve</pre>
         localDesc: 'Clone and build locally, then open http://127.0.0.1:5550/?sandbox (append &third to start in third-person).',
         copyBtn: 'Copy',
         copiedBtn: 'Copied',
+        credTitle: 'Upstream Attribution & Credits',
+        credDesc: 'This project is a fan remix and extension built on top of Small Magic by Patch (blendi). Sincere thanks to the original creator and open-source contributors below.',
+        c1Tag: 'ORIGINAL PROJECT',
+        c1Title: 'Small Magic — Patch (blendi)',
+        c1Body: 'Original creator of the procedural 3D painted meadow, base 11 spells, atmosphere, and destruction sandbox framework.',
+        c2Tag: 'OPEN-SOURCE & ASSETS',
+        c2Title: 'Three.js · three-avbd · Music & SFX',
+        c2Body: 'Powered by Three.js (MIT) and three-avbd by Steven Bobyn (MIT). Music by Kevin MacLeod & Scott Buckley (CC BY 4.0); footsteps by Kenney (CC0 1.0).',
+        c2Link: 'View Full License & Credits ↗',
+        footUpstream: 'Original Small Magic',
         footLicense: 'License & Credits',
         footPlay: 'Play Online',
-        footCopy: 'Magic World · Small Magic — Built with Three.js and three-avbd.',
+        footCopy: 'Magic World · Small Magic Remix — Based on Small Magic by Patch (blendi), built with Three.js and three-avbd.',
       }
     };
 

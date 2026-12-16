@@ -7,7 +7,7 @@
 [![Showcase Page](https://img.shields.io/badge/Showcase_Page-GitHub_Pages-d9a95b?style=for-the-badge)](https://jasperbo-w.github.io/magic-world/)
 [![Play Online](https://img.shields.io/badge/Play_Online-jasperbo.top-6c5ce7?style=for-the-badge)](https://jasperbo.top/?sandbox)
 
-A 3D painted-meadow magic sandbox built with **Three.js** and **three-avbd**, featuring 29 playable spells, destructible villages and terrain, custom Blender characters and weapons, dynamic hand casting, and seamless day-to-starry-night transitions.
+A 3D painted-meadow magic sandbox remix built with **Three.js** and **three-avbd**, based on [**Small Magic**](https://git.patch.gg/blendi/small-magic) by **Patch (`blendi`)**. It expands the original 11-spell sandbox to 29 playable spells, destructible villages and terrain, custom Blender characters and weapons, dynamic hand casting, and seamless day-to-starry-night transitions.
 
 ![Magic World](docs/rune-circles.jpg)
 
@@ -84,8 +84,18 @@ Then open `http://127.0.0.1:5550/?sandbox` (add `&third` to start in third-perso
 
 ---
 
+## Upstream Attribution & Credits
+
+This project is a fan remix and extension built on top of the original [**Small Magic**](https://git.patch.gg/blendi/small-magic) by **Patch (`blendi`)**. All credit for the original meadow renderer, base 11 spells, physics integration, and core framework belongs to the original authors.
+
+- **Original Project:** [Small Magic](https://git.patch.gg/blendi/small-magic) by **Patch (`blendi`)** (published on [patch.gg](https://patch.gg))
+- **3D Engine:** [Three.js](https://threejs.org/) (`0.186.1`, MIT)
+- **Destruction Physics:** [three-avbd](https://github.com/sbobyn/three-avbd) by **Steven Bobyn** (MIT, with parts after Chris Giles & Erin Catto) and Patch's destruction block (`src/physics/`, MIT)
+- **Music (CC BY 4.0):** Kevin MacLeod (*Achaidh Cheide*, *Enchanted Valley*, *Evening Fall (Harp)*, *Agnus Dei X*) and Scott Buckley (*Fate and Fortune*)
+- **Footstep SFX (CC0 1.0):** Kenney's Impact Sounds
+
 ## Assets & License Notes
 
 - Original upstream Mixamo wizard (`public/people/wizard.glb`) and Sonniss GDC audio recordings (`public/audio/*.ogg`) are intentionally excluded from this repository due to third-party redistribution terms. See [MISSING_ASSETS.md](MISSING_ASSETS.md) for details.
 - Custom original models (`aster.glb`, `dio.glb`, `nocturne.glb`, `solar.glb`, `vesper.glb`) and procedural Web Audio effects are included so the sandbox runs directly.
-- See [LICENSE](LICENSE), [LICENCE-NOTES.md](LICENCE-NOTES.md), and [public/CREDITS.md](public/CREDITS.md) for full licensing and attribution details.
+- Original code retains its upstream licence; please see [LICENSE](LICENSE), [LICENCE-NOTES.md](LICENCE-NOTES.md), and [public/CREDITS.md](public/CREDITS.md) for full terms and attribution.
