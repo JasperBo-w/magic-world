@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>魔法世界 · Magic World</title>
+  <meta name="description" content="魔法世界 (Small Magic) — Three.js 3D 魔法草地沙盒，29 种法术、实时物理破坏、原创角色与星河夜空。" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='28' fill='%23120d22' stroke='%23f1d9a4' stroke-width='3'/><path d='M32 10 L37 27 L54 32 L37 37 L32 54 L27 37 L10 32 L27 27 Z' fill='%23f1d9a4'/></svg>" />
+  <style>
+    :root {
+      --bg: #0c0916;
+      --bg-elev: rgba(22, 17, 39, 0.78);
+      --bg-card: rgba(24, 19, 43, 0.68);
+      --line: rgba(241, 217, 164, 0.18);
+      --line-strong: rgba(241, 217, 164, 0.42);
+      --gold: #f1d9a4;
+      --gold-bright: #fff1cc;
+      --text: #eee7d8;
+      --muted: #b7ae9d;
+      --accent: #9b7bff;
+      --serif: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, 'Songti SC', 'Noto Serif SC', serif;
+      --sans: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --radius: 16px;
+      --max: 1120px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; background: var(--bg); color: var(--text); }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background:
+        radial-gradient(1200px 600px at 15% -5%, rgba(124, 92, 255, 0.16), transparent 60%),
+        radial-gradient(900px 520px at 88% 8%, rgba(241, 217, 164, 0.12), transparent 58%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* Sticky Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: rgba(12, 9, 22, 0.76);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--serif);
+      font-size: 1.12rem;
+      letter-spacing: 0.06em;
+      color: var(--gold-bright);
+      white-space: nowrap;
+    }
+    .brand-sigil {
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      border: 1px solid var(--line-strong);
+      background: rgba(241, 217, 164, 0.08);
+      color: var(--gold);
+      font-size: 0.85rem;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+    .nav-links a:hover { color: var(--gold-bright); }
+
+    /* Language Toggle Pill */
+    .lang-switch {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line-strong);
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .lang-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .lang-btn:hover { color: var(--gold-bright); }
+    .lang-btn.active {
+      background: linear-gradient(135deg, #f3dca7, #d6ac63);
+      color: #161026;
+      box-shadow: 0 2px 12px rgba(241, 217, 164, 0.35);
+    }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      min-height: 76vh;
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      background: url('cover.webp') center / cover no-repeat;
+      transform: scale(1.03);
+      filter: saturate(1.08) brightness(0.76);
+    }
+    .hero-shade {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(12, 9, 22, 0.92) 0%, rgba(12, 9, 22, 0.72) 45%, rgba(12, 9, 22, 0.32) 100%),
+        linear-gradient(180deg, rgba(12, 9, 22, 0.35) 0%, rgba(12, 9, 22, 0.15) 55%, var(--bg) 100%);
+    }
+    .motes {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .motes i {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #ffe8b3;
+      box-shadow: 0 0 12px 3px rgba(255, 215, 130, 0.55);
+      opacity: 0;
+      animation: floatMote var(--d, 10s) linear var(--w, 0s) infinite;
+    }
+    @keyframes floatMote {
+      0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+      15% { opacity: 0.78; }
+      85% { opacity: 0.72; }
+      100% { transform: translate(var(--x, 18px), -140px) scale(0.8); opacity: 0; }
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 2;
+      max-width: var(--max);
+      width: 100%;
+      margin: 0 auto;
+      padding: 84px 20px 68px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: rgba(16, 12, 31, 0.65);
+      color: var(--gold);
+      font-size: 0.82rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(2.4rem, 5.2vw, 4.1rem);
+      font-weight: 600;
+      line-height: 1.12;
+      letter-spacing: 0.03em;
+      color: var(--gold-bright);
+      text-shadow: 0 6px 28px rgba(0, 0, 0, 0.7);
+    }
+    .hero-sub {
+      margin: 18px 0 0;
+      max-width: 640px;
+      font-size: clamp(1rem, 1.5vw, 1.15rem);
+      color: #e5dfd1;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+    }
+    .cta-row {
+      margin-top: 30px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 24px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.98rem;
+      transition: transform 0.16s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, #f6e0af, #d5a95d);
+      color: #150f24;
+      box-shadow: 0 8px 28px rgba(241, 217, 164, 0.3);
+    }
+    .btn-primary:hover { box-shadow: 0 10px 34px rgba(241, 217, 164, 0.45); }
+    .btn-secondary {
+      background: rgba(18, 13, 34, 0.74);
+      color: var(--gold-bright);
+      border: 1px solid var(--line-strong);
+      backdrop-filter: blur(8px);
+    }
+    .btn-secondary:hover { border-color: var(--gold); background: rgba(30, 22, 54, 0.86); }
+    .cta-note {
+      margin-top: 12px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .stats {
+      margin-top: 44px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      max-width: 820px;
+    }
+    .stat {
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(14, 10, 27, 0.68);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(8px);
+    }
+    .stat strong {
+      display: block;
+      font-family: var(--serif);
+      font-size: 1.45rem;
+      color: var(--gold-bright);
+      line-height: 1.2;
+    }
+    .stat span {
+      display: block;
+      margin-top: 3px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* Sections */
+    main {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 0 20px 88px;
+    }
+    section { padding-top: 72px; }
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .sec-title {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(1.55rem, 2.8vw, 2.1rem);
+      color: var(--gold-bright);
+      letter-spacing: 0.03em;
+    }
+    .sec-desc {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.96rem;
+      max-width: 680px;
+    }
+
+    /* Highlights */
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .card {
+      padding: 22px 24px;
+      border-radius: var(--radius);
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .card:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+    .card-tag {
+      display: inline-block;
+      font-size: 0.76rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-family: var(--serif);
+      font-size: 1.2rem;
+      color: var(--gold-bright);
+    }
+    .card p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+
+    .showcase-banner {
+      margin-top: 20px;
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: var(--bg-card);
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+    }
+    .showcase-banner img {
+      width: 100%;
+      height: 100%;
+      min-height: 240px;
+      object-fit: cover;
+      display: block;
+    }
+    .showcase-copy {
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+    }
+    .showcase-copy h3 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 1.35rem;
+      color: var(--gold-bright);
+    }
+    .showcase-copy p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+    /* Grimoire / Spells */
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .filter-btn {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 0.85rem;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .filter-btn:hover { color: var(--gold-bright); border-color: var(--line-strong); }
+    .filter-btn.active {
+      background: rgba(241, 217, 164, 0.16);
+      border-color: var(--gold);
+      color: var(--gold-bright);
+    }
+
+    .spell-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .spell-card {
+      position: relative;
+      padding: 15px 16px;
+      border-radius: 13px;
+      background: rgba(20, 15, 36, 0.72);
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      transition: border-color 0.18s ease, transform 0.18s ease, background 0.18s ease;
+    }
+    .spell-card:hover {
+      border-color: color-mix(in srgb, var(--c) 55%, var(--gold) 45%);
+      background: rgba(28, 21, 50, 0.85);
+      transform: translateY(-2px);
+    }
+    .keycap {
+      min-width: 34px;
+      height: 34px;
+      padding: 0 7px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--gold-bright);
+      background: rgba(10, 7, 20, 0.9);
+      border: 1px solid color-mix(in srgb, var(--c) 55%, rgba(241, 217, 164, 0.35));
+      box-shadow: 0 0 14px -4px var(--c);
+      flex-shrink: 0;
+    }
+    .spell-meta { min-width: 0; }
+    .spell-name {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 600;
+      font-size: 0.98rem;
+      color: var(--text);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--c);
+      box-shadow: 0 0 10px var(--c);
+      flex-shrink: 0;
+    }
+    .spell-tip {
+      margin: 4px 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* Controls & Local Setup */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .key-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    .key-table tr { border-bottom: 1px solid rgba(241, 217, 164, 0.1); }
+    .key-table tr:last-child { border-bottom: 0; }
+    .key-table td { padding: 9px 4px; }
+    .key-table td:last-child { text-align: right; color: var(--gold); font-family: var(--mono); font-size: 0.86rem; }
+
+    .code-wrap {
+      position: relative;
+      margin-top: 14px;
+      border-radius: 12px;
+      background: #080611;
+      border: 1px solid var(--line);
+      padding: 16px;
+      overflow-x: auto;
+    }
+    .code-wrap pre {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      color: #f3e8d1;
+      line-height: 1.65;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      border: 1px solid var(--line-strong);
+      background: rgba(24, 19, 43, 0.9);
+      color: var(--gold);
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: rgba(241, 217, 164, 0.16); color: var(--gold-bright); }
+
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 32px 20px 44px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 18px;
+      margin-bottom: 12px;
+    }
+    .footer-links a { color: var(--gold); }
+    .footer-links a:hover { color: var(--gold-bright); text-decoration: underline; }
+
+    @media (max-width: 920px) {
+      .spell-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .showcase-banner { grid-template-columns: 1fr; }
+      .two-col, .feature-grid { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 560px) {
+      .spell-grid { grid-template-columns: 1fr; }
+      .hero-inner { padding: 56px 16px 48px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">
+        <span class="brand-sigil">✦</span>
+        <span data-i18n="brand">魔法世界 · Magic World</span>
+      </a>
+      <nav class="nav-links" aria-label="Section navigation">
+        <a href="#features" data-i18n="navFeatures">核心特色</a>
+        <a href="#grimoire" data-i18n="navSpells">29 种法术</a>
+        <a href="#play" data-i18n="navPlay">操作与运行</a>
+      </nav>
+      <div class="lang-switch" role="group" aria-label="Language switcher">
+        <button type="button" class="lang-btn" id="btn-zh" data-lang="zh">中文</button>
+        <button type="button" class="lang-btn" id="btn-en" data-lang="en">English</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero" id="top">
+    <div class="hero-bg" aria-hidden="true"></div>
+    <div class="hero-shade" aria-hidden="true"></div>
+    <div class="motes" id="motes" aria-hidden="true"></div>
+    <div class="hero-inner">
+      <div class="eyebrow" data-i18n="eyebrow">Three.js · WebGL / WebGPU · 3D 魔法沙盒</div>
+      <h1 data-i18n="heroTitle">魔法世界 · Small Magic</h1>
+      <p class="hero-sub" data-i18n="heroSub">
+        在一片可实时破坏与重塑的 3D 魔法草甸中，自由施放 29 种风格各异的法术——从火焰、冰河时代与全图生长，到领域展开、替身·世界、须佐能乎、千本樱景严与日轮断界。
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://jasperbo.top/?sandbox" target="_blank" rel="noopener" data-i18n="ctaPlay">
+          ✦ 立即在线试玩
+        </a>
+        <a class="btn btn-secondary" href="https://github.com/JasperBo-w/magic-world" target="_blank" rel="noopener" data-i18n="ctaRepo">
+          查看 GitHub 仓库
+        </a>
+        <a class="btn btn-secondary" href="#grimoire" data-i18n="ctaSpells">
+          浏览 29 种法术
+        </a>
+      </div>
+      <div class="cta-note" data-i18n="ctaNote">
+        线上版由 Cloudflare Workers 托管于 jasperbo.top；仓库持续包含最新本地源码与原创 Blender 资产。
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <strong>29</strong>
+          <span data-i18n="stat1">种可施放法术</span>
+        </div>
+        <div class="stat">
+          <strong>3D</strong>
+          <span data-i18n="stat2">实时建筑与地形破坏</span>
+        </div>
+        <div class="stat">
+          <strong>1st / 3rd</strong>
+          <span data-i18n="stat3">双视角与原创角色</span>
+        </div>
+        <div class="stat">
+          <strong>Day ↔ Night</strong>
+          <span data-i18n="stat4">一键星河夜空渐变</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <section id="features">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" data-i18n="featTitle">核心特色</h2>
+          <p class="sec-desc" data-i18n="featDesc">将程序化 3D 渲染、物理碎裂、Blender 角色动画与 Web Audio 合成音效融于同一片开放草甸。</p>
+        </div>
+      </div>
+
+      <div class="feature-grid">
+        <article class="card">
+          <span class="card-tag" data-i18n="f1Tag">ARCANE ARSENAL</span>
+          <h3 data-i18n="f1Title">29 种法术与双形态机制</h3>
+          <p data-i18n="f1Body">涵盖基础元素、时间暂停/倒流、黑洞奇点与多款大型电影级终结技，支持蓄力、左/右键双形态切换与专属运镜。</p>
+        </article>
+        <article class="card">
+          <span class="card-tag" data-i18n="f2Tag">REAL-TIME PHYSICS</span>
+          <h3 data-i18n="f2Title">建筑崩塌、地形炸坑与一键复原</h3>
+          <p data-i18n="f2Body">由 three-avbd 驱动实时物理破坏：房屋、树木与地面可被斩断、引爆、冻结与灼烧；按 R 或施放「生长」即可让世界恢复生机。</p>
+        </article>
+        <article class="card">
+          <span class="card-tag" data-i18n="f3Tag">CUSTOM BLENDER MODELS</span>
+          <h3 data-i18n="f3Title">原创角色、动态手印与法杖/剑模</h3>
+          <p data-i18n="f3Body">内置多款 Blender 制作的原创角色与武器（DIO / Nocturne / Aster / Vesper / Solar），支持第一与第三人称切换及实时结印手势。</p>
+        </article>
+        <article class="card">
+          <span class="card-tag" data-i18n="f4Tag">ATMOSPHERE &amp; AUDIO</span>
+          <h3 data-i18n="f4Title">星河夜空与程序化合成音效</h3>
+          <p data-i18n="f4Body">按 L 键可在白昼草甸、暖霞黄昏与月光星河夜空之间流畅过渡；所有新增法术均配有独立 Web Audio 合成音效，开箱即享。</p>
+        </article>
+      </div>
+
+      <div class="showcase-banner">
+        <img src="rune-circles.jpg" alt="Magic World spell runes over the meadow keep" loading="lazy" />
+        <div class="showcase-copy">
+          <span class="card-tag" data-i18n="bannerTag">OPEN MEADOW SANDBOX</span>
+          <h3 data-i18n="bannerTitle">随心施法，无拘无束的魔法实验场</h3>
+          <p data-i18n="bannerBody">
+            支持空中无限跳与连按冲刺，可从高空俯瞰整座村落与观景山脊，随时切换第一或第三人称视角体验每一次结印、蓄力与崩解瞬间。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="grimoire">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" data-i18n="grimTitle">29 种法术图鉴</h2>
+          <p class="sec-desc" data-i18n="grimDesc">键位与游戏内实时同步；按对应快捷键或滚动鼠标滚轮即可切换。</p>
+        </div>
+        <div class="filters" id="filters">
+          <button type="button" class="filter-btn active" data-cat="all" data-i18n="catAll">全部 (29)</button>
+          <button type="button" class="filter-btn" data-cat="elemental" data-i18n="catElem">元素与自然</button>
+          <button type="button" class="filter-btn" data-cat="domain" data-i18n="catDomain">领域 / 时空 / 极限</button>
+          <button type="button" class="filter-btn" data-cat="blade" data-i18n="catBlade">剑技与引力</button>
+        </div>
+      </div>
+      <div class="spell-grid" id="spell-grid"></div>
+    </section>
+
+    <section id="play">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title" data-i18n="playTitle">基础操作与本地运行</h2>
+          <p class="sec-desc" data-i18n="playDesc">可以直接在线体验，也可以克隆仓库在本地以最新构建运行。</p>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <span class="card-tag" data-i18n="ctrlTag">CONTROLS</span>
+          <h3 data-i18n="ctrlTitle">键盘与鼠标操作</h3>
+          <table class="key-table" id="ctrl-table"></table>
+        </div>
+
+        <div class="card">
+          <span class="card-tag" data-i18n="localTag">LOCAL BUILD</span>
+          <h3 data-i18n="localTitle">本地构建运行（Node.js 20+）</h3>
+          <p data-i18n="localDesc">克隆后运行以下命令，再打开 http://127.0.0.1:5550/?sandbox（追加 &amp;third 直接进入第三人称）。</p>
+          <div class="code-wrap">
+            <button type="button" class="copy-btn" id="copy-cmd" data-i18n="copyBtn">复制</button>
+<pre id="cmd-block">git clone https://github.com/JasperBo-w/magic-world.git
+cd magic-world
+npm install
+npm run build
+npm run serve</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-links">
+      <a href="https://github.com/JasperBo-w/magic-world" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/JasperBo-w/magic-world/blob/main/README.md" target="_blank" rel="noopener">README (EN)</a>
+      <a href="https://github.com/JasperBo-w/magic-world/blob/main/README.zh-CN.md" target="_blank" rel="noopener">README (中文)</a>
+      <a href="https://github.com/JasperBo-w/magic-world/blob/main/LICENCE-NOTES.md" target="_blank" rel="noopener" data-i18n="footLicense">许可与鸣谢</a>
+      <a href="https://jasperbo.top/?sandbox" target="_blank" rel="noopener" data-i18n="footPlay">在线试玩</a>
+    </div>
+    <div data-i18n="footCopy">魔法世界 · Magic World — 基于 Three.js 与 three-avbd 构建。</div>
+  </footer>
+
+  <script>
+    const I18N = {
+      zh: {
+        pageTitle: '魔法世界 · Magic World',
+        brand: '魔法世界 · Magic World',
+        navFeatures: '核心特色',
+        navSpells: '29 种法术',
+        navPlay: '操作与运行',
+        eyebrow: 'Three.js · WebGL / WebGPU · 3D 魔法沙盒',
+        heroTitle: '魔法世界 · Small Magic',
+        heroSub: '在一片可实时破坏与重塑的 3D 魔法草甸中，自由施放 29 种风格各异的法术——从火焰、冰河时代与全图生长，到领域展开、替身·世界、须佐能乎、千本樱景严与日轮断界。',
+        ctaPlay: '✦ 立即在线试玩',
+        ctaRepo: '查看 GitHub 仓库',
+        ctaSpells: '浏览 29 种法术',
+        ctaNote: '线上版由 Cloudflare Workers 托管于 jasperbo.top；GitHub 仓库同步保存最新源码与原创 Blender 资产。',
+        stat1: '种可施放法术',
+        stat2: '实时建筑与地形破坏',
+        stat3: '双视角与原创角色',
+        stat4: '一键星河夜空渐变',
+        featTitle: '核心特色',
+        featDesc: '将程序化 3D 渲染、物理碎裂、Blender 角色动画与 Web Audio 合成音效融于同一片开放草甸。',
+        f1Tag: 'ARCANE ARSENAL',
+        f1Title: '29 种法术与双形态机制',
+        f1Body: '涵盖基础元素、时间暂停/倒流、黑洞奇点与多款大型电影级终结技，支持蓄力、左/右键双形态切换与专属运镜。',
+        f2Tag: 'REAL-TIME PHYSICS',
+        f2Title: '建筑崩塌、地形炸坑与一键复原',
+        f2Body: '由 three-avbd 驱动实时物理破坏：房屋、树木与地面可被斩断、引爆、冻结与灼烧；按 R 或施放「生长」即可让世界恢复生机。',
+        f3Tag: 'CUSTOM BLENDER MODELS',
+        f3Title: '原创角色、动态手印与法杖/剑模',
+        f3Body: '内置多款 Blender 制作的原创角色与武器（DIO / Nocturne / Aster / Vesper / Solar），支持第一与第三人称切换及实时结印手势。',
+        f4Tag: 'ATMOSPHERE & AUDIO',
+        f4Title: '星河夜空与程序化合成音效',
+        f4Body: '按 L 键可在白昼草甸、暖霞黄昏与月光星河夜空之间流畅过渡；新增法术均配有独立 Web Audio 合成音效，开箱即享。',
+        bannerTag: 'OPEN MEADOW SANDBOX',
+        bannerTitle: '随心施法，无拘无束的魔法实验场',
+        bannerBody: '支持空中无限跳与连按冲刺，可从高空俯瞰整座村落与观景山脊，随时切换第一或第三人称视角体验每一次结印、蓄力与崩解瞬间。',
+        grimTitle: '29 种法术图鉴',
+        grimDesc: '键位与游戏内实时同步；按对应快捷键或滚动鼠标滚轮即可切换。',
+        catAll: '全部 (29)',
+        catElem: '元素与自然',
+        catDomain: '领域 / 时空 / 极限',
+        catBlade: '剑技与引力',
+        playTitle: '基础操作与本地运行',
+        playDesc: '可以直接在线体验，也可以克隆仓库在本地以最新构建运行。',
+        ctrlTag: 'CONTROLS',
+        ctrlTitle: '键盘与鼠标操作',
+        localTag: 'LOCAL BUILD',
+        localTitle: '本地构建运行（Node.js 20+）',
+        localDesc: '克隆后运行以下命令，再访问 http://127.0.0.1:5550/?sandbox（追加 &third 可默认第三人称）。',
+        copyBtn: '复制',
+        copiedBtn: '已复制',
+        footLicense: '许可与鸣谢',
+        footPlay: '在线试玩',
+        footCopy: '魔法世界 · Magic World — 基于 Three.js 与 three-avbd 构建。',
+      },
+      en: {
+        pageTitle: 'Magic World · Small Magic',
+        brand: 'Magic World · 魔法世界',
+        navFeatures: 'Highlights',
+        navSpells: '29 Spells',
+        navPlay: 'Controls & Setup',
+        eyebrow: 'Three.js · WebGL / WebGPU · 3D Magic Sandbox',
+        heroTitle: 'Magic World · Small Magic',
+        heroSub: 'Cast 29 distinct spells across a destructible 3D painted meadow — from elemental Fire, Ice Age, and full-map Growth restoration to Domain Expansion, The World, Perfect Susanoo, Senbonzakura Kageyoshi, and Solar Blade.',
+        ctaPlay: '✦ Play Online Now',
+        ctaRepo: 'View GitHub Repo',
+        ctaSpells: 'Explore 29 Spells',
+        ctaNote: 'Online build is hosted on jasperbo.top via Cloudflare Workers; the GitHub repo holds the latest source code and custom Blender assets.',
+        stat1: 'Playable Spells',
+        stat2: 'Real-Time Destruction',
+        stat3: 'Views & Custom Models',
+        stat4: 'Smooth Starry Night',
+        featTitle: 'Highlights',
+        featDesc: 'Procedural 3D rendering, rigid-body destruction, custom Blender character rigs, and synthesized Web Audio woven into one open meadow.',
+        f1Tag: 'ARCANE ARSENAL',
+        f1Title: '29 Spells & Dual-Mode Ultimates',
+        f1Body: 'Elemental magic, time stop/rewind, black-hole singularities, and cinematic finishers with charge scaling, left/right-click variants, and custom cameras.',
+        f2Tag: 'REAL-TIME PHYSICS',
+        f2Title: 'Destructible Villages & Instant Restoration',
+        f2Body: 'Powered by three-avbd: fracture houses, topple trees, carve craters, ignite grass, or freeze the map — then press R or cast Growth to restore everything.',
+        f3Tag: 'CUSTOM BLENDER MODELS',
+        f3Title: 'Original Characters, Hand Signs & Weapons',
+        f3Body: 'Includes custom Blender models (DIO, Nocturne, Aster, Vesper, Solar) with seamless 1st/3rd-person switching and dynamic finger hand-sign rigging.',
+        f4Tag: 'ATMOSPHERE & AUDIO',
+        f4Title: 'Starry Night Sky & Procedural Audio',
+        f4Body: 'Press L anytime to glide between sunlit meadow, warm dusk, and moonlit starry sky. Built-in Web Audio synthesis works cleanly out of the box.',
+        bannerTag: 'OPEN MEADOW SANDBOX',
+        bannerTitle: 'An Unbounded Playground for Arcane Experiments',
+        bannerBody: 'Chain air jumps and wind dashes high above the hamlet and ridge, swapping effortlessly between first-person casting and third-person stances.',
+        grimTitle: '29-Spell Grimoire',
+        grimDesc: 'Hotkeys match the live codebase. Tap any key below or scroll the mouse wheel to switch spells.',
+        catAll: 'All (29)',
+        catElem: 'Elemental & World',
+        catDomain: 'Domain, Time & Ultimate',
+        catBlade: 'Blade & Gravity',
+        playTitle: 'Controls & Local Setup',
+        playDesc: 'Jump straight into the live sandbox or clone the repo to run the latest build locally.',
+        ctrlTag: 'CONTROLS',
+        ctrlTitle: 'Keyboard & Mouse',
+        localTag: 'LOCAL BUILD',
+        localTitle: 'Run Locally (Node.js 20+)',
+        localDesc: 'Clone and build locally, then open http://127.0.0.1:5550/?sandbox (append &third to start in third-person).',
+        copyBtn: 'Copy',
+        copiedBtn: 'Copied',
+        footLicense: 'License & Credits',
+        footPlay: 'Play Online',
+        footCopy: 'Magic World · Small Magic — Built with Three.js and three-avbd.',
+      }
+    };
+
+    const CONTROLS = [
+      { zh: '移动', en: 'Move', key: 'W A S D' },
+      { zh: '施法 / 蓄力（部分支持右键双形态）', en: 'Cast / Charge (Right-click alt on select spells)', key: 'LMB / RMB' },
+      { zh: '切换法术', en: 'Switch Spell', key: 'Keys / Wheel' },
+      { zh: '跳跃 / 空中无限跳', en: 'Jump / Air Jump', key: 'Space' },
+      { zh: '冲刺 / 疾跑', en: 'Dash / Sprint', key: 'Shift' },
+      { zh: '切换第一 / 第三人称', en: 'Toggle 1st / 3rd Person', key: 'V' },
+      { zh: '切换白昼 / 星河夜空', en: 'Toggle Day / Starry Night', key: 'L' },
+      { zh: '重置草地与建筑', en: 'Reset Meadow & Buildings', key: 'R' },
+      { zh: '静音开关 / 暂停菜单', en: 'Mute Audio / Pause Menu', key: 'M / P' },
+    ];
+
+    const SPELLS = [
+      { k: '1', c: '#ff7a1c', cat: 'elemental', zh: '火焰', en: 'Fire', tipZh: '点按火矢，蓄力投出大号火球引燃草木。', tipEn: 'Tap for a fire bolt; hold for a blazing fireball that spreads across grass.' },
+      { k: '2', c: '#9fe6ff', cat: 'elemental', zh: '冰河时代', en: 'Ice Age', tipZh: '蓄力扫过全图，冻结地表、水域与树木并熄灭火焰。', tipEn: 'Charge to sweep a deep freeze across the entire meadow, trees, and fire.' },
+      { k: '3', c: '#dffff0', cat: 'elemental', zh: '风', en: 'Wind', tipZh: '蓄力释放推进气浪，压倒草海、卷起落叶与火势。', tipEn: 'Unleash a sweeping gust that flattens grass and drives flames forward.' },
+      { k: '4', c: '#7dff5a', cat: 'elemental', zh: '生长', en: 'Growth', tipZh: '全图逐带灭火、解冻、返青并修复坑洞与倒塌建筑。', tipEn: 'Restores the entire 384m map: extinguishes fire, thaws ice, and rebuilds ruins.' },
+      { k: '5', c: '#ff4a1c', cat: 'elemental', zh: '爆炸', en: 'Explosion', tipZh: '长按蓄力至爆裂，在草地与村落炸出深坑。', tipEn: 'Hold until detonation to blast apart structures and carve a crater.' },
+      { k: '6', c: '#a06bff', cat: 'blade', zh: '奇点', en: 'Singularity', tipZh: '单击唤出苍穹黑洞与星云，卷吸全图可破坏物后坍缩。', tipEn: 'One click opens a celestial black hole that devours debris before collapsing.' },
+      { k: '7', c: '#8fe0e4', cat: 'elemental', zh: '龙卷风', en: 'Tornado', tipZh: '召唤巨型龙卷风并随法杖准星牵引移动。', tipEn: 'Summon a towering funnel cloud and steer it with your aim.' },
+      { k: '8', c: '#ffd98a', cat: 'domain', zh: '时间', en: 'Time', tipZh: '点按冻结时间，按住倒流复原破坏，再按恢复流动。', tipEn: 'Tap to freeze time, hold to rewind destruction, tap again to resume.' },
+      { k: '9', c: '#fff1c9', cat: 'blade', zh: '斩击', en: 'Cleave', tipZh: '拖动画出最多三道空间斩线，停手自动释放劈开一切。', tipEn: 'Drag up to three slash lines across the view to cleanly slice buildings and hills.' },
+      { k: '0', c: '#f1e6c8', cat: 'blade', zh: '聚日', en: 'Gather', tipZh: '面向太阳按住将大地碎石吸聚成球，松手坠落砸地。', tipEn: 'Face the sun and hold to pull earth into a sky sphere; release to drop it.' },
+      { k: '-', c: '#ffb42a', cat: 'elemental', zh: '天顶', en: 'Zenith', tipZh: '凝出烈日升上高空，松手朝准星方向投掷坠爆。', tipEn: 'Ascend beneath a growing sun and hurl it down toward your aim.' },
+      { k: '=', c: '#ff5a1a', cat: 'blade', zh: '陨石', en: 'Meteor', tipZh: '蓄力越久体型越大，从天穹砸向准星落点。', tipEn: 'Charge longer for a larger fiery meteor crashing straight onto your target.' },
+      { k: '[', c: '#ffe08a', cat: 'domain', zh: '符阵', en: 'Sky Judgment', tipZh: '凌空画符展开九重巨阵与 24 张浮符，降下天罚光柱。', tipEn: 'Inscribe 9 colossal sky sigils and 24 talismans before unleashing a judgment beam.' },
+      { k: ']', c: '#eae8ff', cat: 'domain', zh: '原子', en: 'I Am Atomic', tipZh: '黑刃魔剑、立体魔圈与真空静默后绽放蓝紫核光穹顶。', tipEn: 'Dark blade, 12-ring arcane sphere, vacuum silence, and a 78m blue-violet dome.' },
+      { k: 'B', c: '#b46bff', cat: 'domain', zh: '虚式茈', en: 'Hollow Purple', tipZh: '苍与赫对撞融合，发射湮灭沿途万物的虚数巨球。', tipEn: 'Fuse Blue and Red into an imaginary mass erasing everything in its path.' },
+      { k: 'C', c: '#4f8dff', cat: 'blade', zh: '苍', en: 'Lapse Blue', tipZh: '制造强引力奇点，将四周碎石建筑高速扯向中心。', tipEn: 'Create an intense attractive singularity ripping nearby debris inward.' },
+      { k: 'N', c: '#ff3b2f', cat: 'blade', zh: '赫', en: 'Reversal Red', tipZh: '凝压缩放斥力光球，向目标爆发出狂暴冲击波。', tipEn: 'Fire a compressed repulsive orb that detonates with violent shockwaves.' },
+      { k: 'G', c: '#ff2020', cat: 'domain', zh: '领域展开', en: 'Domain Expansion', tipZh: '左键「伏魔御厨子」神龛斩击与灶·开；右键「无量空处」绝对冻结。', tipEn: 'Left-click: Malevolent Shrine & Fuga. Right-click: Unlimited Void freeze.' },
+      { k: 'T', c: '#ffd35a', cat: 'domain', zh: '替身·世界', en: 'The World', tipZh: '左键开启/解除时停，时停中右键召唤金甲替身五连重拳。', tipEn: 'Left-click toggles time stop; right-click unleashes a 5-hit Stand barrage.' },
+      { k: 'K', c: '#5ce6ff', cat: 'elemental', zh: '麒麟', en: 'Kirin', tipZh: '长按引动雷云凝聚巨龙，松手天降雷霆轰碎大片街区。', tipEn: 'Gather storm clouds into a lightning dragon that strikes from the heavens.' },
+      { k: 'X', c: '#b4a2ff', cat: 'blade', zh: '神罗天征', en: 'Almighty Push', tipZh: '点按瞬发周身斥力波，长按浮空释放「超·神罗天征」。', tipEn: 'Tap for an instant shockwave; hold to levitate and flatten the village.' },
+      { k: 'Z', c: '#ffd154', cat: 'blade', zh: '王之财宝', en: 'Gate of Babylon', tipZh: '左键按住金色传送门万剑齐发；右键蓄力释放乖离剑·Ea。', tipEn: 'Left-click: golden portals firing sword rain. Right-click: Enuma Elish (Ea).' },
+      { k: 'J', c: '#72d4ff', cat: 'blade', zh: '次元斩·绝', en: 'Judgment Cut End', tipZh: '短按次元斩，长按展开满屏银蓝斩网，收刀后延迟集体崩解。', tipEn: 'Tap for a dimensional cut; hold for a full-screen slash web with delayed shatter.' },
+      { k: 'U', c: '#b46eff', cat: 'domain', zh: '须佐能乎', en: 'Perfect Susanoo', tipZh: '左键觉醒巨神并挥出三段紫炎斩波；右键蓄力射出「因陀罗之矢」。', tipEn: 'Left-click: awaken & slash with colossal chakra blade. Right-click: Indra’s Arrow.' },
+      { k: 'Q', c: '#90f2ff', cat: 'blade', zh: '空震', en: 'Quake', tipZh: '按住蓄力击碎空间，松手释放大气裂纹与震荡冲击。', tipEn: 'Hold to fracture the air itself and unleash a space-shattering tremor.' },
+      { k: 'I', c: '#ff7393', cat: 'elemental', zh: '绯晶花葬', en: 'Crimson Crystal Bloom', tipZh: '按住瞄准延伸绯红晶路，松开瞬间大片晶花绽放碎裂建筑。', tipEn: 'Hold to aim a crystalline path; release to erupt blooming crimson spires.' },
+      { k: 'O', c: '#9b6bff', cat: 'blade', zh: '地爆天星', en: 'Planetary Devastation', tipZh: '左键按住聚星悬停再按砸落；右键唤出「天碍震星」。', tipEn: 'Left-click: form and drop a rock moon. Right-click: Tengai Shinsei.' },
+      { k: ';', c: '#ff8ab8', cat: 'blade', zh: '千本樱景严', en: 'Senbonzakura Kageyoshi', tipZh: '落刀卍解化作亿万樱刃护身，松手樱花洪流席卷准星目标。', tipEn: 'Drop the blade into millions of petal blades; release to unleash a crimson storm.' },
+      { k: ',', c: '#ffb34a', cat: 'blade', zh: '日轮断界', en: 'Solar Blade', tipZh: '双手拔刀蓄力凝聚黑日，松手沿地面向前斩裂并终爆。', tipEn: 'Draw the solar blade, charge a dark sun, and cleave forward into a final blast.' },
+    ];
+
+    let currentLang = 'zh';
+    let currentCat = 'all';
+
+    function detectLang() {
+      const urlLang = new URLSearchParams(location.search).get('lang');
+      if (urlLang === 'en' || urlLang === 'zh') return urlLang;
+      try {
+        const saved = localStorage.getItem('magic_world_lang');
+        if (saved === 'en' || saved === 'zh') return saved;
+      } catch {}
+      return (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+    }
+
+    function renderControls() {
+      const table = document.getElementById('ctrl-table');
+      table.innerHTML = CONTROLS.map((c) => `
+        <tr>
+          <td>${currentLang === 'zh' ? c.zh : c.en}</td>
+          <td>${c.key}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderSpells() {
+      const grid = document.getElementById('spell-grid');
+      const items = currentCat === 'all' ? SPELLS : SPELLS.filter((s) => s.cat === currentCat);
+      grid.innerHTML = items.map((s) => `
+        <article class="spell-card" style="--c: ${s.c}">
+          <div class="keycap">${s.k}</div>
+          <div class="spell-meta">
+            <div class="spell-name">
+              <span class="dot"></span>
+              <span>${currentLang === 'zh' ? s.zh : s.en}</span>
+            </div>
+            <p class="spell-tip">${currentLang === 'zh' ? s.tipZh : s.tipEn}</p>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function applyLang(lang) {
+      currentLang = lang;
+      const dict = I18N[lang] || I18N.zh;
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      document.title = dict.pageTitle;
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const k = el.getAttribute('data-i18n');
+        if (dict[k]) el.textContent = dict[k];
+      });
+      document.getElementById('btn-zh').classList.toggle('active', lang === 'zh');
+      document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+      try { localStorage.setItem('magic_world_lang', lang); } catch {}
+      renderControls();
+      renderSpells();
+    }
+
+    document.getElementById('btn-zh').addEventListener('click', () => applyLang('zh'));
+    document.getElementById('btn-en').addEventListener('click', () => applyLang('en'));
+
+    document.getElementById('filters').addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-btn');
+      if (!btn) return;
+      currentCat = btn.dataset.cat;
+      document.querySelectorAll('.filter-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      renderSpells();
+    });
+
+    document.getElementById('copy-cmd').addEventListener('click', async () => {
+      const text = document.getElementById('cmd-block').textContent;
+      const btn = document.getElementById('copy-cmd');
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = I18N[currentLang].copiedBtn;
+        setTimeout(() => { btn.textContent = I18N[currentLang].copyBtn; }, 1600);
+      } catch {}
+    });
+
+    // Subtle rising arcane motes in hero
+    const motesBox = document.getElementById('motes');
+    for (let i = 0; i < 22; i++) {
+      const dot = document.createElement('i');
+      dot.style.left = `${(i * 4.7 + 3) % 96}%`;
+      dot.style.top = `${55 + (i * 17) % 42}%`;
+      dot.style.setProperty('--d', `${8 + (i % 7) * 1.4}s`);
+      dot.style.setProperty('--w', `${-(i * 0.9)}s`);
+      dot.style.setProperty('--x', `${(i % 2 ? 1 : -1) * (10 + (i % 5) * 6)}px`);
+      motesBox.appendChild(dot);
+    }
+
+    applyLang(detectLang());
+  </script>
+</body>
+</html>
