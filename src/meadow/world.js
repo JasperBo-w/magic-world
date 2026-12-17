@@ -185,6 +185,18 @@ function northValley(x, z) {
   return bench * (lower + upper) + summit + spur;
 }
 
+// A narrow saddle separates the mill hill from the higher eastern rim.
+// Start above the citadel road and fade out before the north valley.
+function eastRidge(x, z) {
+  if (x <= 95 || x >= 172 || z <= 37 || z >= 98) return 0;
+  const bend = 1.2 * noise(x * 0.06, z * 0.07 + 4);
+  const hill = Math.hypot((x - 118 + bend) / 23, (z - 66) / 25);
+  const rim = Math.hypot((x - 149) / 23, (z - 58 + bend) / 25);
+  const rise = 7.1 * sstep(1, 0.12, hill);
+  const crest = 6.4 * sstep(1, 0.12, rim) + 2.5 * sstep(1, 0.25, Math.hypot((x - 143) / 14, (z - 73) / 21));
+  return (rise + crest) * sstep(95, 100, x) * sstep(37, 46, z) * sstep(98, 90, z);
+}
+
 function raw(x, z) {
   const w = wet(x, z), r = Math.hypot(x - HOME[0], z - HOME[1]);
   // (the land lies low and level by the water, and rolls away from it)
@@ -198,6 +210,7 @@ function raw(x, z) {
   h += c3bGround(x, z, r, w);
   h += c3cGround(x, z, r, w);
   h += northValley(x, z);
+  h += eastRidge(x, z);
   const bed = sstep(-1.5, 1.0, w) * sstep(150, 95, r);
   h = h * (1 - bed) - 0.8 * bed;
   for (const [sx, sz] of STEPS) { const d = Math.hypot(x - sx, z - sz); if (d < 0.7) h = Math.max(h, WATER + 0.1 - 0.9 * sstep(0.42, 0.7, d)); }
@@ -486,8 +499,15 @@ export async function createWorld({ air, scene, say, turn }) {
       // flowers: thick in drifts, none on the path, the shore or among the stones
       // (and thickest of all in a garden)
       const drift = Math.max(0.07 + 0.62 * sstep(0.12, 0.6, noise(x * 0.035 + 50, z * 0.035) + 0.5 * noise(x * 0.11, z * 0.11 + 9)), sstep(0, 0.5, inside(GARDENS, x, z))) * (1 - path) * (1 - shore) * (1 - 0.8 * c1Clear) * (1 - 0.72 * c3Clear) * (1 - 0.68 * c3bClear) * (1 - 0.6 * c3cClear);
+      // Curved flower beds follow the two shoulders. Keep worn paths clear.
+      let beds = 0;
+      if (x > 99 && x < 135 && z > 55 && z < 76) {
+        const d = Math.hypot((x - 118) * 0.92, (z - 66) * 1.24);
+        const edge = sstep(55, 59, z) * sstep(76, 72, z) * sstep(7, 10, d) * sstep(15, 13, d);
+        beds = edge * sstep(-0.45, 0.55, Math.cos(d * 2.25)) * (1 - path);
+      }
       const grass = (1 - path) * sstep(WATER + 0.02, WATER + 0.22, y) * (1 - 0.55 * sstep(3.2, 1.6, ring)) * (1 - 0.26 * c1Clear) * (1 - 0.2 * c3Clear) * (1 - 0.16 * c3bClear) * (1 - 0.15 * c3cClear);
-      kind[k] = path * 255; kind[k + 1] = shore * 255; kind[k + 2] = drift * 255; kind[k + 3] = grass * 255;
+      kind[k] = path * 255; kind[k + 1] = shore * 255; kind[k + 2] = Math.max(drift, beds) * 255; kind[k + 3] = grass * 255;
     }
     const tex = (data, format, type) => { const t = new THREE.DataTexture(data, N, N, format, type); t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; return t; };
     U.tHeight.value = tex(h, THREE.RGBAFormat, THREE.HalfFloatType);

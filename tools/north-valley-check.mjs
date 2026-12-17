@@ -111,7 +111,7 @@ try {
   assert.equal(Object.keys(report.map.counts).length, 19);
   assert.ok(report.map.footingError < 0.01);
   assert.equal(report.map.broken, 0);
-  assert.equal(report.map.stops.at(-1).name, '北谷山门');
+  assert.equal(report.map.stops[7].name, '北谷山门');
   assert.ok(report.map.walks.every(p => p.minDry > 0));
   assert.ok(report.damage.start - report.damage.dug > 1);
   assert.ok(report.damage.broken > 0 && report.damage.moved.northGate && report.damage.moved.northQuarter_6);

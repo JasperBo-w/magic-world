@@ -193,7 +193,7 @@ try {
     assert(p.d > 118, `expected outer site ${p.name} beyond old 116m edge, got ${p.d}`);
     assert(p.dry, `expected outer site ${p.name} dry, got g=${p.g}`);
   }
-  assert.equal(info.townTours.length, 8);
+  assert.equal(info.townTours.length, 9);
   for (const t of info.townTours) {
     assert(t.dry, `expected town stop ${t.name} dry, got g=${t.g}`);
   }

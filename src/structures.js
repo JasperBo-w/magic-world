@@ -80,7 +80,17 @@ const northQuarter = [
   shop: i === 6 || i === 8 || i === 14, chimney: i % 3 === 0,
   wallMat: [0, 5, 10, 12, 17].includes(i) ? 'board' : 'plaster',
 }));
-const townHomes = [...highStreet, ...bridgeQuarter, ...westQuarter, ...southQuarter, ...northQuarter];
+// Leave the middle of each row open for the climb over the mill saddle.
+const ridgeHomes = [
+  [110, 40, 46, 2.4, 1], [123, 40, 46, 3.6, 2], [133, 40, 46, 2.4, 1],
+  [106, 52, 46, 2.4, 2], [125, 52, 46, 2.4, 1],
+  [106, 77, 83, 3.6, 1], [128, 77, 83, 2.4, 1],
+  [99, 89, 83, 2.4, 2], [109, 89, 83, 2.4, 1], [125, 89, 83, 3.6, 1],
+].map(([x, z, street, hw, storeys], i) => ({
+  name: 'ridgeHome_' + i, x, z, street, hw, storeys, reverse: z > street,
+  chimney: i % 3 === 1, shop: i === 3 || i === 8, wallMat: i % 2 ? 'board' : 'plaster',
+}));
+const townHomes = [...highStreet, ...bridgeQuarter, ...westQuarter, ...southQuarter, ...northQuarter, ...ridgeHomes];
 const roofTints = ['#cd6040', '#546778', '#a74732', '#805244', '#467071'];
 export const townRoofs = new Map(townHomes.map(({ name, x, z }) =>
   [name, roofTints[Math.abs(3 * x + Math.round(z) * 7) % roofTints.length]]));
@@ -107,6 +117,7 @@ export const SITES = {
   outpostW: [-120, -12],
   villageN: [10, 124],
   northGate: [56, 118],
+  ridgeMill: [118, 66],
   ...Object.fromEntries(townHomes.map(({ name, x, z }) => [name, [x, z]])),
 };
 /** Ground made level: about (x, z), so far each way, easing back into the meadow over `fall`. Those of one group lie at one height. */
@@ -133,6 +144,7 @@ export const PADS = [
   { name: 'outpostW', x: -120, z: -12, hx: 7.5, hz: 5.8, fall: 5.2 },
   { name: 'villageN', x: 10, z: 124, hx: 8.8, hz: 6.4, fall: 5.5 },
   { name: 'northGate', x: 56, z: 118, hx: 7.1, hz: 2.6, fall: 2.4 },
+  { name: 'ridgeMill', x: 118, z: 66, hx: 3.6, hz: 4.2, fall: 4 },
 ];
 /** Lanes, from the path to each door. */
 export const LANES = [
@@ -191,9 +203,18 @@ export const LANES = [
   [[83, 106], [68, 106], [56, 106], [32, 106], [18, 106], [8, 106], [4, 112], [1, 124], [8, 129]],
   [[55.5, 81], [55.5, 89], [56, 106], [56, 118], [56, 129], [55, 138], [50, 146]],
   [[18, 106], [19, 116], [21, 123], [21, 129]],
+  // East ridge loop, with a shorter climb past the west wall of the mill.
+  [[104, 34], [102, 41], [102, 46], [115, 46], [133, 46], [137, 51], [136, 64], [134, 76], [131, 83]],
+  [[102, 46], [99, 54], [97, 66], [98, 74], [94, 83], [86, 78]],
+  [[94, 83], [108, 83], [118, 83], [131, 83]],
+  [[115, 46], [114, 53], [111, 62], [112, 69], [118, 73], [118, 83], [117, 93], [107, 98], [94, 96], [83, 106]],
+  [[118, 73], [118, 69]],
+  [[137, 51], [144, 52], [148, 58], [146, 66], [136, 64]],
 ];
 /** Ground trodden bare (x0, z0, x1, z1), and ground sown with flowers. */
 export const YARDS = [
+  [102, 44.7, 133, 47.3], [94, 81.8, 131, 84.2], [114, 69, 122, 74],
+  [116.8, 73, 119.2, 84], [143, 56, 150, 61],
   [8, 104.5, 83, 107.5], [6, 127.7, 76, 130.3],
   [54.4, 92, 57.6, 130], [50, 103, 62, 109], [49, 126, 63, 132],
   [81.6, 103, 84.4, 123], [6, 126, 16, 129], [47, 144, 53, 148],
@@ -413,8 +434,8 @@ export function plan(gnd, trees = [], parts = []) {
   }
 
   // ============================================================================================================ the windmill
-  {
-    const s = site('mill'), H = 0.5;
+  function windmill(name) {
+    const s = site(name), H = 0.5;
     s.foot(-2.3, -2.3, 2.3, 2.3);
     // a base of stone five courses high, with a door in it
     ring(s, { n: 5, L: 0.8, courses: 5, H, openings: [{ wall: 'y-', c0: 0, c1: 4, w: 0.8 }], bands: [4] });
@@ -451,6 +472,8 @@ export function plan(gnd, trees = [], parts = []) {
     // sacks of flour by the door
     for (const [x, y, z] of [[1.0, -3.3, 0], [1.75, -3.25, 0], [1.35, -3.3, 0.42], [-2.2, -3.1, 0]]) s.box('board', x, y, G + z, x + 0.7, y + 0.5, G + z + 0.42, { role: 'sack', manual: true });
   }
+
+  windmill('mill');
 
   // ============================================================================================================ the abbey, what is left of it
   {
@@ -1036,6 +1059,8 @@ export function plan(gnd, trees = [], parts = []) {
     for (let i = 0; i < 4; i++) s.box('board', -2.6 + i * 1.3, -1.82, 5, -1.3 + i * 1.3, 1.82, 5.2, { role: 'floor' });
     gable(s, { h: 1.5, a0: -2.5, a1: 2.5, z0: 7.4, over: 0.1 });
   }
+
+  windmill('ridgeMill');
 
   // ============================================================================================================ the trees
   // Of each tree only its trunk is here, a piece for every stretch of it along its own line, and each is held fast where it stands: a thing to be struck, to stop what is
