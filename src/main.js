@@ -324,7 +324,7 @@ const TOWN_STOPS = [
   { name: '西翼哨所', x: -106, z: -18, fx: -120, fz: -12 },
   { name: '北谷远村', x: 18, z: 110, fx: 10, fz: 124 },
   { name: '北谷山门', x: 56, z: 99, fx: 56, fz: 118 },
-  { name: '东岭风车坡', x: 118, z: 87, fx: 118, fz: 66 },
+  { name: '东岭风车坡', x: 118, z: 87, fx: 118, fz: 66, pitch: -0.32 },
 ];
 const townTip = document.getElementById('town-tip');
 let tourTownAt = -1;
@@ -334,7 +334,7 @@ function tourTown(step = 1) {
   tourTownAt = (tourTownAt + step + TOWN_STOPS.length) % TOWN_STOPS.length;
   const s = TOWN_STOPS[tourTownAt];
   walker.place(s.x, s.z, Math.atan2(s.fx - s.x, s.fz - s.z));
-  walker.pitch = 0.02;
+  walker.pitch = s.pitch ?? 0.02;
   tick(1 / 60);
   if (townTip) {
     const w = townTip.querySelector('.w');
