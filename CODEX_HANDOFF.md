@@ -8,37 +8,37 @@
 | --- | --- |
 | 项目 | Small Magic remix，three.js 草地魔法游戏 |
 | 路径 | `D:\SmallMagic-Handoff-20261207` |
-| 构建 | `C6wUkzwX` |
-| 入口 | `dist/assets/index-C6wUkzwX.js` |
+| 构建 | `kIR3XqTe` |
+| 入口 | `dist/assets/index-kIR3XqTe.js` |
 | three.js | `0.186.1` |
 | Vite | `8.3.5` |
 | Node 要求 | 20 或更高 |
 | 当前预览 | `http://127.0.0.1:5551/?sandbox` |
-| 源码 | `src/`，64 个文件 |
-| 法术 | 24 个正常入口（含原版还原 `]` 原子、升级 `[` 符阵、双形态重做 `G` 领域展开及新增 `K` 麒麟、`X` 神罗天征、`Z` 王之财宝、`J` 次元斩·绝、`U` 须佐能乎）+ `L` 昼夜星河切换 + 沙盒无限跳/连按冲刺 + 右键防误触返回/前进；未完成的巨人仅在 `?colossus` 下出现 |
+| 源码 | `src/`，88 个文件 |
+| 法术 | 29 个正常入口（含原版还原 `]` 原子、升级 `[` 符阵、双形态重做 `G` 领域展开及新增 `K` 麒麟、`X` 神罗天征、`Z` 王之财宝、`J` 次元斩·绝、`U` 须佐能乎）+ `L` 昼夜星河切换 + 沙盒无限跳/连按冲刺 + 右键防误触返回/前进；未完成的巨人仅在 `?colossus` 下出现 |
 
 `dist/index.html` 当前 SHA-256：
 
 ```text
-627075F161D309E7DC1C66CD6B6608D79E7D4BBB0B636CBA3A1DB5F1CFBFBF9F
+D0DEB282BE0F93D2B5ADA2BBA9F3578B2F18EEB153C36723D1B7CD90008D9DD2
 ```
 
-`dist/assets/index-C6wUkzwX.js` 当前 SHA-256：
+`dist/assets/index-kIR3XqTe.js` 当前 SHA-256：
 
 ```text
-E45C267A12F00F9AA03E3DC1CAED98F2373A0E53B82810CB270226803A72AAE2
+FE9B71E9B14723E65BA79D01E3480D663A5141B3C20EB27FBDD9A6C3E3D6AE88
 ```
 
 `src/atomic.js` 当前 SHA-256：
 
 ```text
-04420946F679087EAF323CBDD0FC80932873304066ED5DE9A482DA97012A8A03
+8C1444A56A615A6F3AE7CFF88C2B081381FED534A1DDDCFBBDF1BFB1805C72E1
 ```
 
 `src/skyJudgment.js` 当前 SHA-256：
 
 ```text
-02B1396F0337A51B49A85283CE27AA8126598AA8CD2C7A1D7799824A308096BC
+9694F1C8DEC147336B3AD1039DB5731CB175A6CBD1A6BD2E52D2367A1233507F
 ```
 
 `src/domain.js` 当前 SHA-256：
@@ -50,19 +50,19 @@ E45C267A12F00F9AA03E3DC1CAED98F2373A0E53B82810CB270226803A72AAE2
 `src/susanoo.js` 当前 SHA-256：
 
 ```text
-00F434FF5841CF84B49DF353F8881506FFCC87981476011F39B835EF3F3C36D4
+EC6B51D8BF3A02CF6C6365FDB5AC667F4F4FD8BB88A9AB1FF51A1420C5627819
 ```
 
 `src/spells.js` 当前 SHA-256：
 
 ```text
-4A31D7C44FC74270AF2B37500FC19BEA31DF8B7F3450EFA398B4E3B73D71EF01
+08F6AB6BB7153D5431B82404116F2ACA5C1D8D13427FA6B47F1299E3203167B8
 ```
 
 `src/meadow/world.js` 当前 SHA-256：
 
 ```text
-16B2C9B8AE33F2BEC4F3DF7E7C6EEEF6BCBE1000D314E2542A68CCB13240BA0B
+47BC2719318F9DF8E3421014C8225F354DB8AD218EEF9B8B2BA3168607DF8175
 ```
 
 `src/babylon.js` 当前 SHA-256：
@@ -74,7 +74,7 @@ E45C267A12F00F9AA03E3DC1CAED98F2373A0E53B82810CB270226803A72AAE2
 `src/jce.js` 当前 SHA-256：
 
 ```text
-38F79EE50D26841ABD315E44ABA1076602155A63358378CFB944473E0C0E0310
+14A92B20CB413C0FF3D66D3668F4160D220D9A4236F17E4E3587953E43E1DC3A
 ```
 
 `src/kirin.js` 当前 SHA-256：
@@ -92,7 +92,7 @@ E45C267A12F00F9AA03E3DC1CAED98F2373A0E53B82810CB270226803A72AAE2
 `src/sound.js` 当前 SHA-256：
 
 ```text
-F07E8266E916800522DF79EA676A6FA268ED8E62F89CC7332CA4A0AD7DD22DB6
+35BFEA0989CE557F5499A081E916089EF4A63C3D12F30F8A3F66BADBA6F8CC6B
 ```
 
 ## 2. 如何运行
@@ -181,7 +181,7 @@ npm run build
 - 默认 `auto` / smooth 画质会关闭阴影；高画质阴影和长时间帧率仍需实机确认。
 - C2 只把 12 个重叠挖掘压力点推到 `556/2304` 物理瓦片，尚未真实压满 2304。
 - 虚式茈已有多视角自动验证，但最新用户实机手感结论没有记录在交接中。
-- `jasperbo.top` 已于 2026-12-07 发布构建 `p3qcUAeP`（Worker 版本 `deef087a-cbc5-4990-b5c9-eee65ea8bdf8`），本次本地新版本尚未发布；后续改动仍需重新发布，不要假定自动同步。
+- `jasperbo.top` 已于 2026-12-17 发布构建 `BTm7HtAg`。后续改动仍需用户明确要求才发布，不会自动同步。
 - 原始工程不是当前可依赖的 git 仓库；不要声称某提交包含这些改动。
 
 ## 7. 发布信息
@@ -338,7 +338,88 @@ src/limitless.js 提供三个技能的动态着色与立体流线。main.js 和 
 ## 2026-12-16 第二版电影级宣传片交付（待用户审片）
 
 沿用 `Cg9ZadQT`（未改 `src/`、`dist/` 与 V1 成片，未发布，不开 C3-D）。在 `promo/` 新增 `shoot-v2.mjs`、`score-v2.mjs`、`edit-v2.mjs`，全部输出隔离在 `promo/v2/`：
-- 主片：`promo/v2/exports/Small-Magic-V2.mp4`（1920×1080、24 fps、1248 帧、52.02s、199,758,147 字节、SHA-256 `FB3AAB70A648A3CD419DE31D96A48C3AB43300E54C51BF1DE6BFBBA2048E04AB`）
-- 分享版：`promo/v2/exports/Small-Magic-V2-share.mp4`（1920×1080、48,850,626 字节、SHA-256 `CD2D74A594DA48262936DCB5E7F76F366D491706DA0364697B78EECEF979B2C9`）
-- 审阅资产：`promo/v2/review/overview.jpg`、`promo/v2/review/atomic.jpg`、`promo/v2/review/cover-v2.jpg`、`promo/v2/shots/manifest.json`
-- 验证结果：1248 帧全量 1080p 渲染 0 报错；音频已升级为游戏内置实录管弦/竖琴曲目（`evening-fall.ogg`、`fate-and-fortune.ogg`、`agnus-dei-x.ogg`）配全部离线采集真实游戏法术原声（冰河时代、生长、日轮断界、符阵、原子与草地脚步声）及动态侧链避让混音，FFmpeg `-xerror` 解码与 `volumedetect`（均值 `-17.9 dB`、峰值 `-1.8 dB`）通过，V1 文件 SHA-256 不变。宣传片待用户实机审片；游戏本体 `Cg9ZadQT` 实机验收状态不变。
+- 主片：`promo/v2/exports/Small-Magic-V2.mp4`（1920×1080、24 fps、1248 帧、52.02s、194,791,331 字节、SHA-256 `63BED04DC9DF57265B066D728420F41E687CDC5D559C34B5536DBCD68FACA283`）
+- 分享版：`promo/v2/exports/Small-Magic-V2-share.mp4`（1920×1080、48,633,742 字节、SHA-256 `B0CBB3C33CF261F6665B47DECB9EBF39A7006D96C748A7A8CFAE38DA358F8767`）
+- 审阅资产：`promo/v2/review/overview.jpg`、`promo/v2/review/jce.jpg`、`promo/v2/review/atomic.jpg`、`promo/v2/review/cover-v2.jpg`、`promo/v2/shots/manifest.json`
+- 验证结果：1248 帧全量 1080p 渲染 0 报错（第 23–29s 已按用户确认由「符阵」替换为星夜「次元斩·绝」，第 648 帧精确收刀「咔哒」并延迟崩解）；音频采用实录管弦/竖琴曲目（`evening-fall.ogg`、`fate-and-fortune.ogg`、`agnus-dei-x.ogg`）配离线采集的全部真实游戏法术原声（冰河时代、生长、日轮断界、次元斩·绝、原子与草地脚步声），FFmpeg `-xerror` 解码与 `volumedetect`（均值 `-18.1 dB`、峰值 `-1.8 dB`）通过，V1 文件 SHA-256 不变。宣传片待用户实机审片；游戏本体 `Cg9ZadQT` 实机验收状态不变。
+
+
+## 2026-12-16 游戏封面
+
+2026-12-16 构建 BzbwHJdk。仅重做进入游戏前的封面。index.html、src/interface.css 和 public/ui/moonrise.webp 使用原创月夜草甸插画、星芒徽记、金色标题及横竖屏布局。保留原图和进入逻辑。npm run build、tools/cover-check.mjs 和 5551 HTTP 200 通过。加载前后标题位置一致，检查 1440×810、1024×768、844×390、390×844、320×568，设置、Esc 返回和点击进入通过。截图在 AI_HANDOFF/evidence/cover/。Vite 提示封面与 Logo 路径运行时解析，预览已显示。待用户实机确认，未发布，不开 C3-D。
+
+## 2026-12-16 魔法世界动态封面
+
+2026-12-16 构建 DSOnZ-jc。游戏显示名改为《魔法世界》，保留原作署名。封面保留月夜插画，新增月光、杖尖脉动、星流、流星和徽记动画。进入时暂停，支持系统减少动态效果。npm run build、tools/cover-check.mjs 和 5551 HTTP 200 通过。五种尺寸截图、星流位移、减少动态效果、设置返回和入场后动画停止已检查。证据在 AI_HANDOFF/evidence/cover-motion/。用户实机体验待确认，未发布，不开 C3-D。
+
+## 2026-12-17 统一游戏内界面
+
+2026-12-17 构建 B84yyIG0。统一《魔法世界》自由沙盒游戏内界面。常驻法术栏和右侧快捷操作、暂停菜单、操作说明、游戏设置、法术书统一深蓝暖金、键帽和标题。29 个法术共用矢量徽章，保留彩绘资源，金色标记已装备、浅蓝边框标记当前焦点。没有改变技能、输入绑定和设置存储。npm run build、node tools/ui-check.mjs、5551 HTTP 200 通过。覆盖 1280×720、640×480、390×844 法术书，检查所有键帽和图标、鼠标键盘选择、飞行提示、设置重载，页面无异常。证据在 AI_HANDOFF/evidence/ui-unified/。普通入口缺少对战角色，仍回退沙盒。未测真实对战和手柄，待用户实机验收。未发布，不开 C3-D。
+
+2026-12-17 构建 C9QEKkxb。Q 空震保留左键翻动地形，增强左右裂响。右键大地震撼，右拳蓄力、下砸、冲击波与径向地裂，满蓄半径 45 米。两招使用原创合成音效，未使用原版录音。src/quake.js、quake-slam.js、slam-seams.js、meadow/world.js、spells.js、hands.js、avatar.js、main.js、hud.js、sound.js。npm run build、node tools/quake-slam-check.mjs、5551 HTTP 200 通过。含第一和第三人称、短按、蓄力、切换取消、自动释放不连发、左键回归和音频导出。地形采样 2986 点抬高、2142 点下沉，无新增淹水，lab.reset() 后恢复。AI_HANDOFF/evidence/quake-slam/ 含两段 WAV、截图和 result.json。实际手感和听感待用户确认。未发布，不开 C3-D。
+
+2026-12-17 构建 DwZvQ8fW。只调整 Q 空震音效。音效素材/白胡子技能.mp3 和 白胡子技能1.mp3 原样复制到 public/sfx/quake-air.mp3 与 quake-ground.mp3，原文件和两段霸气未动。src/sound.js 起手用长录音 0.48 至 1.33 秒，左键释放从短录音 0.094 秒播放，右键落拳从长录音 1.34 秒播放，保留低频，未加载时回退合成声。src/quake.js 取消淡出，tools/serve.mjs 支持 MP3。未修改 Worklet、watchdog、send()。构建和 node tools/quake-slam-check.mjs 通过，实际按键流程的采样起点、时长与两段导出音频峰值已检查。AI_HANDOFF/evidence/quake-slam/quakeBreak.wav、quakeSlam.wav 和 result.json 已更新。5551 页面和两个音频 HTTP 200。未对外发布，用户实机听感待确认，不开 C3-D。
+
+## 2026-12-17 暮色封面与布料动态
+
+2026-12-17 构建 CkNcqD2-（dist/assets/index-CkNcqD2-.js）。仅调整《魔法世界》入场封面。index.html、src/interface.css 和 public/ui/dusk-still.webp 使用手绘暮色山谷、米白标题和简化按钮，保留原月夜资源。public/ui/dusk-wind.js 独立绘制领口固定、向右飘的双尾红围巾和延迟起伏的披风、褶皱。进入后停绘，支持减少动态效果。npm run build、node tools/cover-check.mjs --record 通过，7 种尺寸、载入、设置返回、进入、布料位移与停绘已查。5551 沙盒、底图、脚本均 HTTP 200。AI_HANDOFF/evidence/cover-dusk/ 有截图、result.json、8 秒录屏 wind.mp4 和美术提示词。窄竖屏偶尔裁到围巾末端。未改玩法和音频，未发布，观感待用户实机确认，不开 C3-D。
+
+
+## 2026-12-17 符阵视觉重做
+
+2026-12-17 构建 B96-A6ic（dist/assets/index-B96-A6ic.js）。仅重做现有 [ 符阵的画面与镜头，待用户实机验收。src/skyJudgment.js 九层高度 12 至 60 米，间隔 6 米，最大直径 92 米，两层轻倾斜，星核 69 米。中段留空，金色主印与两翼 24 张朱砂、深青符箓收拢，青金光柱同步落下。缩短震动，取消蓄满切镜跳变。保留四层松手、满蓄自动释放、伤害、冷却和音效。npm run build、node tools/sigil-check.mjs 与 5551 沙盒 HTTP 200 通过。1024×576 第一人称白天与第三人称夜间起手、短按取消、排队释放、蓄满、命中破坏和复位已检查，页面与 lab 无报错。AI_HANDOFF/evidence/sigil-remake/ 保存截图与 result.json，before/ 是 CkNcqD2- 同场景基线。未发布，不开 C3-D。
+
+## 2026-12-17 风技能优化
+
+2026-12-17 构建 BTm7HtAg（dist/assets/index-BTm7HtAg.js）。仅重做 3 风。src/wind.js 聚风与弧形风面共用一次绘制，沿地形和水面取样，两翼回卷。src/elements.js、spells.js、staff.js、avatar.js 接入双视角挥杖、扬尘、卷叶和水雾，修复同帧按下松开漏发。保留 1.35 秒蓄满、松手发射、推进速度、冷却、摇树、推物、助燃和原音效。npm run build、node tools/wind-check.mjs、node tools/elements-check.mjs 及 5551 沙盒 HTTP 200 通过。AI_HANDOFF/evidence/wind/ 有双视角白天、第三人称夜间截图与 result.json，before/ 为 B96-A6ic 对照（旧版三连发计数取样偏晚，已改探针）。检查短按、蓄满、换技能、三道并行和复位，页面与 lab 无异常。基础技能探针仍有已知 people/wizard.glb 404。未发布，待用户实机确认，不开 C3-D。
+
+## 2026-12-17 《魔法世界》宣传片《风起星河》
+
+独立工程 [promo/v3](./promo/v3/README.md)。本地 5551 和 dist/index.html 都指向 BTm7HtAg。逐帧拍摄钟楼、溪谷、风、昼夜变化、绯晶花葬、九层符阵和星空，用花冠接阵盘。原创立体声配乐叠加按剪辑时长离线采集的游戏原声。风发出、花开、光柱命中分别在第 234、485、720 帧，画音事件核对一致。未改 src、dist、前两版宣传片和音频防护，未发布。
+
+交付在 promo/v3/exports/。两份 MP4 视频均 38 秒、24 fps、912 帧，H.264 与 AAC 双声道。母版 2560×1072，225182255 字节。分享版 1920×1080，45838048 字节。另有 World-of-Magic-Poster.jpg。完整解码、抽帧、黑场、音量和同步检查通过，响度为 −14.3 / −14.4 LUFS，真峰值为 −0.8 / −1.1 dBTP。详见 promo/v3/review/QC.json、master/timeline.jpg 和 share/timeline.jpg。未外放试听，待用户审片和听感确认。原有游戏验收状态不变，不开 C3-D。
+
+## 2026-12-17 《魔法世界》宣传片 V4《崩界》
+
+按用户关于技能数量和破坏力的反馈，新剪 60 秒 13 招。大地震撼开场，风、冰河时代、绯晶花葬、符阵、日轮断界、陨石、龙卷风、麒麟、次元斩·绝、奇点、地爆天星和原子。BTm7HtAg 本轮新拍 1272 帧，沿用同版 V3 的风、花和符阵原始帧 168 帧。镜头独立重置，建筑移动数据不可跨段相加。补拍被树冠与房屋遮挡的次元斩、原子，重新制作配乐并按剪辑时间采集法术原声。第 804 帧收刀，第 807 帧崩解，第 1045 帧双星碰撞，第 1060 帧落地，第 1193 帧原子爆发。双版本各 24 fps、1440 帧。片名、分镜、重制步骤见 [promo/v4/README.md](./promo/v4/README.md)。
+
+交付在 promo/v4/exports/。World-of-Magic-Rupture.mp4 为 2560×1072 母版，324396177 字节。World-of-Magic-Rupture-Share.mp4 为 1920×1080 分享版，71445083 字节。另有 World-of-Magic-Rupture-Poster.jpg。node promo/v4/verify.mjs 完整解码，核对原始帧清单、音效阶段、音画事件、音轨、黑场及 V3 成片散列，通过。两版响度 −16.3 / −16.4 LUFS，真峰值 −2.2 / −2.5 dBTP。已复查成片抽帧。未外放试听，待用户审片。未改 src、dist、音频防护和旧片，未发布。5551 仍返回 HTTP 200，原游戏实机验收状态不变，不开 C3-D。
+
+## 2026-12-17 《魔法世界》网站同步
+
+按用户要求更新现有 Cloudflare Worker `music-player-download`。原线上构建 `p3qcUAeP`，本次 `BTm7HtAg`，生产版本 `b6444a70-50af-4022-ad9c-fa0228ebd68d` 已承接 100% 流量。只发布游戏 `dist/`，保留原配置与域名，未上传宣传片。Vite 内存构建和项目附带文件共 57 项，与磁盘逐字节一致。公网实测首页与沙盒均能进入草甸，29 项法术入口可读，3 键能切换到风。仅见已知对战模型缺失，未发现新增页面异常。发布与回退版本见 [发布记录](./AI_HANDOFF/BUILD_TEST_DEPLOY.md)，[上线验证](./AI_HANDOFF/evidence/publish-BTm7HtAg/) 为自动检查。未改玩法、音频或用户验收状态。
+
+## 2026-12-17 U 须佐能乎重做
+
+本地 `dist/assets/index-C2j413RO.js`，5551 沙盒 HTTP 200。用户明确指《火影忍者》中佐助的招式。保留原 U 入口，用项目自身的 three.js 模型与合成声音表达分段觉醒和雷遁大弓。未使用原片、外部角色或音频。未发布，未改地图，不开 C3-D。
+
+- `src/susanoo-guard.js` 按关节合并铠片与羽翼，增加独立半身骨架、双臂关节、手掌、发光眼、额前位置和弓弦。完全体高约 22 米。`src/susanoo-effects.js` 共用动态网格绘制肋骨、流焰、刀尖轨迹、九股聚能、翼间雷弧与落雷。
+- `src/susanoo.js` 控制 1.68 秒觉醒、跟随镜头、收翼让出准星、三段斩击命中帧、雷箭从弓把向准星交点做连续碰撞检测。沿用原有 38 米雷暴与建筑、地表破坏。`src/spells.js` 接入准星落点、同帧点击和取消清理。`src/main.js` 仅渲染时移动施术者至额前，物理位置不变。`src/hud.js` 更新操作提示。`src/sound.js` 仅新增展翼音和短按撤销时停止蓄力声，未改 Worklet、watchdog 或 send() 防护。
+- `npm run build`、`node tools/susanoo-check.mjs` 13/13、带 no-pointer-lock 的 `tools/check-view-toggle.mjs` 通过。白天第一人称和夜间第三人称起手，觉醒后共用巨人跟随视角。三斩产生三道波，独立复位场景中雷箭命中塔墙，400 个地形采样中 271 个降低超过 10 厘米，复位后恢复。飞行、短按取消、换技能和重置均检查。页面和 lab 无异常，已有 people/wizard.glb 404 仍在。
+- `node tools/susanoo-clip.mjs` 录制游戏 192 帧 720p24 与原声，输出 [Susanoo.mp4](./AI_HANDOFF/evidence/susanoo-remake/Susanoo.mp4)。复查抽帧、完整解码、黑场、音量与 [事件帧](./AI_HANDOFF/evidence/susanoo-remake/clip.json)。[截图和探针](./AI_HANDOFF/evidence/susanoo-remake/) 中 before/ 为 BTm7HtAg 旧版取证。flyingFront.jpg 是飞行状态的固定观察机位。林边起手镜头可能穿过树叶，未测真实设备帧率或外放听感。自动检查不代替用户实机验收。
+
+## 2026-12-17 风、火与房屋实际破坏范围
+
+当前本地构建 `D_JfjtvE`，5551 沙盒 HTTP 200。旧版 `C2j413RO` 的短风沿街扫过时，主街两排 6,688 件中有 1,131 件位移至少 25 厘米，涉及 10 栋。风的水平圆形推力忽略高度，风和火又会用扩大过的边界唤醒整组建筑。火球在每帧末尾检测，短按时穿过了前门。
+
+- `src/spells.js` 接入当前风浪宽度、蓄力及行程。火球沿每帧轨迹扫掠，在首次接触处爆开，保留燃烧、融霜、树木和陨石原有路径。
+- `src/ruin.js` 让风作用于近地散件，强风核心以遮挡检查筛选迎风窗件。火球按入射角、蓄力和到旋转包围盒表面的距离，只对命中建筑局部外层解开连接。共享 blast 按实际受力部件唤醒结构，飞散物要有足够动能且朝向近处实体表面才会引起二次结构响应。没有更改地图、基础材料或音频。
+- 构建、`node tools/element-damage-check.mjs` 9 项和 `node tools/wind-check.mjs` 双视角、短按、取消、连发、重置、夜间检查通过。[旧版记录](./AI_HANDOFF/evidence/element-damage/before/report.json) · [新版记录](./AI_HANDOFF/evidence/element-damage/report.json) · [蓄力直击](./AI_HANDOFF/evidence/element-damage/fireCharged.jpg)。擦墙用指定角度的真实扫掠与物理接口，沿街和正面施法用游戏输入。每组从完整房屋复位。新版沿街短风、墙旁落火、普通火球打门和小角度擦墙都无断裂。强风直击有 2 个窗件、蓄力火球有门和 1 块墙板位移至少 25 厘米，承重件无明显位移。独立 6 米重爆仍能拆房，重物可波及近邻，结果随物理模拟变化。未逐一回归其他法术，待用户实机确认。仅更新本地，未发布，不开 C3-D。
+
+## 2026-12-17 北谷山门和上下街
+
+本地构建 `9P3cZ_-A`，基于 `D_JfjtvE`。[沙盒](http://127.0.0.1:5551/?sandbox) HTTP 200。E 第 8 站「北谷山门」位于 (56,99)，面朝双塔门楼。沿原钟楼与拱廊之间的路穿过门洞，越过上街后可登顶回看城镇。前 7 站保留。
+
+- `src/structures.js` 新增 northQuarter 的 18 栋房屋与 northGate，接入原有地基、街道、院落与物理结构。门楼两侧有石砌塔身、木构瞭望层和板岩尖顶，中部为过街廊，门洞地面可挖。合计新增 5,877 个非固定建筑部件。地块中心从 89 处增至 108 处。初测近邻地基高度相互影响，调整间距和门楼缓坡后 19 处新地基四角采样高差为 0。
+- `src/meadow/world.js` 在 raw 内加入两级坡台、山顶和东侧山脊，沿用 ground、tHeight、行走与挖掘。钟楼侧路至山顶取样约从 2.47 米升到 12.36 米。保持 EDGE、MAP、DN 和 C 系列步道逻辑。[对比数据](./AI_HANDOFF/evidence/north-valley/terrain.json) 中旧 89 处建筑中心和 4 处步道空地中心高度均未变化。`src/main.js` 追加巡游点。
+- `npm run build` 和 `node tools/north-valley-check.mjs` 通过。[专项记录](./AI_HANDOFF/evidence/north-valley/report.json) 含 6 段 Walker 行走、建筑碰撞、门楼及沿街房重爆、挖坑和重置。上街地面从 6.63 米挖至 4.83 米后恢复，开场及重置后断裂数为 0。[街区全景](./AI_HANDOFF/evidence/north-valley/overview.jpg) · [门洞](./AI_HANDOFF/evidence/north-valley/gate.jpg) · [上街](./AI_HANDOFF/evidence/north-valley/upper.jpg) · [爆破](./AI_HANDOFF/evidence/north-valley/blast.jpg)。
+- `tools/town-check.mjs` 和 `tools/high-street-check.mjs` 的落点数量断言同步至 8。两项均通过，独立保存[城镇回归](./AI_HANDOFF/evidence/north-valley/regression/AI_HANDOFF/evidence/town/report.json)与[主街回归](./AI_HANDOFF/evidence/north-valley/regression/AI_HANDOFF/evidence/market-lane/report.json)。实际游玩帧率、坡度体感及大范围连锁破坏待用户确认。未发布，未改技能、音频及之前的验收状态，不开 C3-D。
+
+## 2026-12-17 东岭风车坡与 Git 同步
+
+按用户确认将游戏文件推送到 JasperBo-w/magic-world 的 main。975b83d 保存北谷及此前累积的运行文件，9d23119 新增东岭，a29e059 仅调整第九站取景，最终构建 kIR3XqTe。未提交原始音效目录、取证截图或部署凭据。
+
+- src/meadow/world.js 沿原有高度链加入风车山丘、东侧山脊与弧形花带。src/structures.js 新增 10 栋住宅，复用风车结构，在原城塞、东区和北谷道路间接入 6 段路线。共 2,861 件非固定部件。src/main.js 在 (118,87) 追加 E 第 9 站，仰角 0.32 弧度。保留原边界、C 系列步道和原 8 站。
+- 与 9P3cZ_-A 比较，原 108 处地块和 4 处步道空地中心高度不变。风车地基从 5.39 米升至 12.49 米，东侧观景点约 16.94 米。npm run build 和 node tools/east-ridge-check.mjs 通过，11 处地基四角高差为 0。Walker 实走 6 段均畅通，重爆可拆风车和房屋，地面挖至 9.64 米后复位至 11.55 米，断裂数恢复为 0。
+- DFBPxkxC 已通过北谷、城镇和主街回归，后续只改第 9 站默认取景。kIR3XqTe 已复跑东岭专项，并查看双视角截图。见 [专项](./AI_HANDOFF/evidence/east-ridge/report.json)、[高度对照](./AI_HANDOFF/evidence/east-ridge/terrain.json)和[旧街区回归](./AI_HANDOFF/evidence/east-ridge/regression/)。实机体感和大范围破坏帧率待确认，不开 C3-D。
+- 已发布到 [jasperbo.top](https://jasperbo.top/?sandbox)，线上首页、沙盒及本地 5551 均返回 kIR3XqTe。版本与回退记录见 [BUILD_TEST_DEPLOY.md](./AI_HANDOFF/BUILD_TEST_DEPLOY.md)。
