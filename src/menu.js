@@ -22,7 +22,16 @@ export function createMenu({ root, name, under = '', pages, act, hear = () => {}
   const el = { page: root.querySelector('.page'), body: root.querySelector('.body'), foot: root.querySelector('.foot') };
   const can = (i) => lines[i] && !lines[i].off;
   const pc = (v) => `${(Math.min(1, Math.max(0, v)) * 100).toFixed(2)}%`;
-  const inner = (l) => `${l.slide !== undefined ? `<span class="name">${l.text}</span><span class="bar">${l.home !== undefined ? `<b style="left:${pc(l.home)}"></b>` : ''}<i style="width:${pc(l.slide)}"></i></span>` : l.text}${l.value ? `<small>${l.value}</small>` : ''}`;
+  const icons = {
+    resume:'M6 4L19 12L6 20Z',
+    book:'M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20',
+    controls:'M2 5H22V19H2Z M6 9h1m3 0h1m3 0h1m3 0h.1M6 12h1m3 0h1m3 0h1m3 0h.1M8 15h8',
+    settings:'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0',
+    leave:'M10 4H4V20H10M9 12H21M16 7L21 12L16 17',
+  };
+  const icon = (action) => page === 'pause' && icons[action]
+    ? `<svg aria-hidden="true" class="menu-icon" viewBox="0 0 24 24"><path d="${icons[action]}"/></svg>` : '';
+  const inner = (l) => `${icon(l.do)}${l.slide !== undefined ? `<span class="name">${l.text}</span><span class="bar">${l.home !== undefined ? `<b style="left:${pc(l.home)}"></b>` : ''}<i style="width:${pc(l.slide)}"></i></span>` : l.text}${l.value ? `<small>${l.value}</small>` : ''}`;
   const mark = () => { for (const b of el.body.querySelectorAll('button')) b.classList.toggle('at', Number(b.dataset.i) === at); };
   function draw() {
     if (!page || !pages[page]) return;

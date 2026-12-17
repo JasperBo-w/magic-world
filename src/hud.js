@@ -1,8 +1,6 @@
 // What is drawn over the picture while they play: the spells, as a row of medallions at the top left.
-// Each is a painted medallion (public/ui/1.webp to 9.webp, made with an image model in the style of the cover).
-// The one in hand is larger and lit, its rim fills as the spell is gathered, and its name is written under the row.
-// Under each picture is a plain medallion drawn here, a dark disc with a gold rim and the spell's emblem in line
-// work: it is what is seen if a picture is missing.
+// All spells share the same vector emblem and charge rim in the HUD and book.
+// Passing a painted art directory opts into the original illustrations where available.
 const NS = 'http://www.w3.org/2000/svg';
 const P = (r, a) => `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`;
 const TAU = Math.PI * 2;
@@ -155,13 +153,13 @@ const EMBLEMS = {
 const el = (tag, at, to) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); to?.appendChild(e); return e; };
 
 /** Fills `box` with the spells. Gives back `select(i)` and `charge(v)` (how far the spell in hand is gathered, 0 to 1). */
-export function spellBar(box, spells, art = 'ui/') {
+export function spellBar(box, spells, art = null) {
   if (!box) return { select() {}, charge() {} };
   box.innerHTML = '';
   const row = document.createElement('div'); row.className = 'row'; box.appendChild(row);
   const name = document.createElement('div'); name.className = 'name'; box.appendChild(name);
   const action = document.createElement('span'); action.className = 'action'; box.appendChild(action);
-  const tips = { solar: '按住左键凝聚黑日 · 松手沿地面碾碎前方', chibaku: '左键按住聚星悬停 · 再按左键砸落  /  右键 天碍震星', bloom: '按住瞄准晶路，松开绽放', domain: '左键 伏魔御厨子  /  右键 无量空处', babylon: '左键 万剑  /  右键 Ea', susanoo: '左键 觉醒与巨刃斩  /  右键 因陀罗之矢', cleave: '拖动画线，最多三道（停手约 1 秒自动释放）  /  右键 取消', gather: '面向太阳蓄力', quake: '按住蓄力，松开释放', senbon: '按住卍解·樱花护身  /  松手洪流冲向准星' };
+  const tips = { solar: '按住左键凝聚黑日 · 松手沿地面碾碎前方', chibaku: '左键按住聚星悬停 · 再按左键砸落  /  右键 天碍震星', bloom: '按住瞄准晶路，松开绽放', domain: '左键 伏魔御厨子  /  右键 无量空处', babylon: '左键 万剑  /  右键 Ea', susanoo: '左键觉醒，再按连斩 · 按住右键蓄力，松开射箭', cleave: '拖动最多画三道，停笔约 1 秒释放 · 右键取消', gather: '面向太阳蓄力', quake: '左键空震 · 右键大地震撼', senbon: '按住卍解·樱花护身  /  松手洪流冲向准星' };
   const items = spells.map((s, i) => {
     const it = document.createElement('div');
     it.className = 'spell'; it.style.setProperty('--c', s.colour);
@@ -176,12 +174,15 @@ export function spellBar(box, spells, art = 'ui/') {
     for (const p of EMBLEMS[s.key] ?? []) el('path', { d: p.d, class: p.fill ? 'full' : p.dark ? 'dark' : p.thin ? 'thin' : '' }, g);
     it.appendChild(svg);
     // The painted medallion, over what is drawn here. If its picture is not there, the drawn one stands in for it.
-    const img = document.createElement('img');
-    img.alt = ''; img.draggable = false; img.decoding = 'async';
-    img.addEventListener('load', () => it.classList.add('painted'));
-    img.addEventListener('error', () => img.remove());
-    if (s.key !== 'bloom' && s.key !== 'chibaku' && s.key !== 'senbon' && s.key !== 'solar') img.src = `${art}${i + 1}.webp`;
-    it.appendChild(img);
+    // Only the first eleven spells have painted assets. The rest use their vector emblems.
+    if (art && i < 11) {
+      const img = document.createElement('img');
+      img.alt = ''; img.draggable = false; img.decoding = 'async';
+      img.addEventListener('load', () => it.classList.add('painted'));
+      img.addEventListener('error', () => img.remove());
+      img.src = `${art}${i + 1}.webp`;
+      it.appendChild(img);
+    }
     // 键帽要和 spells.js 的 keydown 表一一对应（不是简单的序号）
     const keyCaps = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', '[', ']', 'B', 'C', 'N', 'G', 'T', 'K', 'X', 'Z', 'J', 'U', 'Q', 'I', 'O', ';', ','];
     const key = document.createElement('i'); key.textContent = keyCaps[i] ?? String(i + 1); it.appendChild(key);

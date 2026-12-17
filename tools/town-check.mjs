@@ -38,7 +38,7 @@ try {
       return { name, x: +lab.player.feet.x.toFixed(1), z: +lab.player.feet.z.toFixed(1), d: +d.toFixed(1), g: +g.toFixed(2), dry: g > lab.world.water };
     });
 
-    // Cycle all 7 quick-warp town stops and verify each lands on dry ground
+    // Cycle all quick-warp town stops and verify each lands on dry ground
     const townTours = lab.townStops().map(() => {
       const stop = lab.tourTown(1);
       const g = lab.ground(lab.player.feet.x, lab.player.feet.z);
@@ -107,7 +107,7 @@ try {
     assert(p.d > 118, `expected outer site ${p.name} beyond old 116m edge, got ${p.d}`);
     assert(p.dry, `expected outer site ${p.name} dry, got g=${p.g}`);
   }
-  assert.equal(info.townTours.length, 7);
+  assert.equal(info.townTours.length, 8);
   for (const t of info.townTours) {
     assert(t.dry, `expected town stop ${t.name} dry, got g=${t.g}`);
   }

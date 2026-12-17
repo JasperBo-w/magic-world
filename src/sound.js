@@ -494,6 +494,14 @@ export function createSound({ offline = 0 } = {}) {
     await Promise.all(names.map(async (name) => {
       try { const r = await fetch(`${RECORDINGS}${name}.ogg`); if (r.ok) buffers[name] = await ctx.decodeAudioData(await r.arrayBuffer()); } catch { /* that one is done without */ }
     }));
+    if (!new URLSearchParams(location.search).has('bare')) {
+      await Promise.all(['quake-air', 'quake-ground'].map(async name => {
+        try {
+          const r = await fetch(`sfx/${name}.mp3`);
+          if (r.ok) buffers[name] = await ctx.decodeAudioData(await r.arrayBuffer());
+        } catch { /* quakeSound can synthesize each missing cue independently */ }
+      }));
+    }
     await Promise.all([1, 2, 3, 4, 5].map(async (i) => { try { const r = await fetch(`sfx/step${i}.ogg`); if (r.ok) buffers[`free${i}`] = await ctx.decodeAudioData(await r.arrayBuffer()); } catch { /* none */ } }));
     // (turned round now, not in the middle of a spell)
     // (said once, where an agent or a person looking will see it; not an error)
@@ -3002,6 +3010,19 @@ export function createSound({ offline = 0 } = {}) {
     env(rg.gain, at, [[0, 0.0001], [0.1, 0.42], [1.25, 0.0001]], true);
     send(chain(roar, bp, rg, P(pan)), { air: 0.55, hills: 0.35 });
   }
+  function susanooUnfoldSound(at) {
+    for (const side of [-1, 1]) {
+      const wind = noise('pink', at, at + .68), filter = F('bandpass', 960, .84), gain = G(.0001);
+      env(filter.frequency, at, [[0, 1580], [.17, 440], [.65, 115]], true);
+      env(gain.gain, at, [[0, .0001], [.026, .29], [.63, .0001]], true);
+      send(chain(wind, filter, gain, P(side * .76)), { air: .53, hills: .22 });
+    }
+    const thud = O('sine', 87), gain = G(.0001);
+    env(thud.frequency, at, [[0, 87], [.15, 43], [.67, 29]], true);
+    env(gain.gain, at, [[0, .0001], [.02, .47], [.67, .0001]], true);
+    send(chain(thud, gain), { hills: .21 });
+    thud.start(at); thud.stop(at + .71);
+  }
   function susanooSlashSound(at, o) {
     const combo = o?.combo ?? 0;
     const pitch = combo === 0 ? 1.0 : combo === 1 ? 1.16 : 0.84;
@@ -3248,7 +3269,26 @@ export function createSound({ offline = 0 } = {}) {
   }
   // A dry, very short attack over a long torn-stone tail. The two fronts
   // leave the centre together and reach the sides slightly out of sync.
-  function quakeSound(now, release, charge) {
+  let quakeVoice;
+  function fadeQuake(now) {
+    if (!quakeVoice) return;
+    const {source, bus} = quakeVoice;
+    env(bus.gain, now, [[0,1],[.036,0]]);
+    source.stop(now+.04);
+    quakeVoice=null;
+  }
+  function quakeSample(now, name, options) {
+    const bus=G(1);
+    bus.connect(head);
+    const source=play(name,{at:now,to:bus,...options});
+    quakeVoice={source,bus};
+    source.onended=()=>{
+      bus.disconnect();
+      if(quakeVoice?.source===source) quakeVoice=null;
+    };
+  }
+  function quakeSound(now, release, charge, slam) {
+    fadeQuake(now);
     const strength=release ? .8+.2*charge : .55;
     function fracture(delay,seconds,lo,hi,gain,pan,q=.76,attack=.001){
       const at=now+delay, band=F('bandpass',lo,q), amp=G(0);
@@ -3264,6 +3304,12 @@ export function createSound({ offline = 0 } = {}) {
       wave.start(at);wave.stop(at+seconds+.02);
     }
     if(!release){
+      // The long take opens with a resonant wind-up. Cut before the rubble at 1.35s.
+      if(buffers['quake-ground']){
+        quakeSample(now,'quake-ground',{from:.48,gain:1.26,shape:[[0,1],[.65,.94],[.84,.0001]]});
+        quakeVoice.source.stop(now+.85);
+        return;
+      }
       fracture(0,.21,180,880,1.55,0,1,.06);
       for(const side of [-1,1]){
         fracture(.13+side*.022,.12,3600,760,1.02,side*.48,1.5);
@@ -3273,8 +3319,40 @@ export function createSound({ offline = 0 } = {}) {
       return;
     }
     duck(now,.17,.62);
+    if(slam && buffers['quake-ground']){
+      quakeSample(now,'quake-ground',{from:1.34,gain:1.94*strength,
+        shape:[[0,.02],[.008,1],[1.34,1],[2.75,.43],[4.36,.0001]]});
+      pressure(0,176,36,.71,.77);
+      return;
+    }
+    if(!slam && buffers['quake-air']){
+      quakeSample(now,'quake-air',{from:.094,gain:.91*strength,
+        shape:[[0,1],[1.34,1],[1.48,.0001]]});
+      pressure(.09,186,42,.74,.49);
+      return;
+    }
+    if(slam){
+      pressure(0,192,36,.78,1.45);
+      pressure(.014,313,76,.31,.74);
+      fracture(0,.14,2380,183,3.3,0);
+      fracture(.018,1.58,248,48,4.7,0);
+      for(let i=0;i<9;i++){
+        const time=.045+i*.064, pan=(i%2?1:-1)*(.16+i*.083);
+        fracture(time,.12,1860-i*125,223,1.68,pan);
+        fracture(time+.015,.56,420,66,1.96,pan,.81,.014);
+      }
+      return;
+    }
     // Initial snap, a short gap, then the mass of the two plates moving.
     fracture(0,.062,4600,690,1.75,0);
+    // Short inharmonic overtones spread from the first split to both hands.
+    for(const [i,hz] of [976,1520,2227,3510,2683,1250,4310,1803].entries()){
+      const at=now+.012+i*.023, tone=O('sine',hz), amp=G(0);
+      env(tone.frequency,at,[[0,hz],[.18,hz*.91]],true);
+      env(amp.gain,at,[[0,.0001],[.002,.077*strength],[.052,.017],[.29,.0001]],true);
+      chain(tone,amp,P((i%2?1:-1)*(.25+i*.09)),head);
+      tone.start(at);tone.stop(at+.30);
+    }
     fracture(.009,.071,980,300,2.8,0);
     pressure(.089,234,45,.77,1.34);
     pressure(.093,327,89,.36,.66);
@@ -3309,8 +3387,9 @@ export function createSound({ offline = 0 } = {}) {
       chibakuCue(what, o, t());
       return;
     }
-    if (what === 'quakeGrip' || what === 'quakeBreak') {
-      quakeSound(t(),what==='quakeBreak',o?.charge??0);
+    if (what === 'quakeCancel') { fadeQuake(t()); return; }
+    if (what === 'quakeGrip' || what === 'quakeBreak' || what === 'quakeSlam') {
+      quakeSound(t(),what!=='quakeGrip',o?.charge??0,what==='quakeSlam');
       return;
     }
     if (what.startsWith('gather')) { moonCue(what, o); return; }
@@ -3380,6 +3459,8 @@ export function createSound({ offline = 0 } = {}) {
     if (what === 'susanooSlash') { try { susanooSlashSound(t(), o); } catch (e) {} return; }
     if (what === 'susanooWaveHit') { try { susanooWaveHitSound(t(), o); } catch (e) {} return; }
     if (what === 'susanooIndraCharge') { try { susanooIndraChargeSound(t()); } catch (e) {} return; }
+    if (what === 'susanooIndraCancel') { susanooStopLoop(t(), 0.065); return; }
+    if (what === 'susanooUnfold') { susanooUnfoldSound(t()); return; }
     if (what === 'susanooIndraFire') { try { susanooIndraFireSound(t(), o); } catch (e) {} return; }
     if (what === 'susanooIndraBoom') { try { susanooIndraBoomSound(t(), o); } catch (e) {} return; }
     if (what === 'susanooDismiss') { try { susanooDismissSound(t()); } catch (e) {} return; }

@@ -1,11 +1,13 @@
 import * as T from 'three';
+import { createWind } from './wind.js';
 
-// Reuse one strip buffer for swept flames, pressure fronts and implosion streaks.
+// Reuse one strip buffer for swept flames and implosion streaks.
 export function createElements(scene, world) {
   const {sin,cos,PI}=Math, clamp=T.MathUtils.clamp;
   const root=new T.Group();
   root.name='ElementCasts';
   scene.add(root);
+  const wind=createWind(root,world);
   const geo=new T.BufferGeometry(), steps=24, limit=192;
   const attr=()=>new T.BufferAttribute(new Float32Array(limit*(steps+1)*6),3).setUsage(T.DynamicDrawUsage);
   const pos=attr(), rgb=attr(), indices=[];
@@ -49,7 +51,7 @@ export function createElements(scene, world) {
     pos.setXYZ(cursor++,x-dx,y-dy,z-dz);
     pos.setXYZ(cursor++,x+dx,y+dy,z+dz);
   }
-  function coil(p,d,r,len,flame){
+  function coil(p,d,r,len){
     axis.copy(d).normalize();
     right.set(0,1,0);
     if(Math.abs(axis.y)>.98)right.set(1,0,0);
@@ -57,17 +59,18 @@ export function createElements(scene, world) {
     up.crossVectors(axis,right);
     for(let j=0;j<7;j++){
       const hot=j%2===0;
-      strip(flame?3:.32,flame?(hot?1.35:.19):1.2,flame?.035:1.1,(t,f)=>{
-        const a=now*(flame?11:-8)+j*2.4+t*5;
+      strip(3,hot?1.35:.19,.035,(t,f)=>{
+        const a=now*11+j*2.4+t*5;
         const radius=r*f*(.55+.12*j)*(1-.48*t);
         v.copy(p).addScaledVector(axis,r*.42-t*len)
           .addScaledVector(right,cos(a)*radius).addScaledVector(up,sin(a)*radius);
-        const w=f*r*(flame?.39:.1);
+        const w=f*r*.39;
         edge(v.x,v.y,v.z,right.x*w, right.y*w+sin(a)*w,right.z*w);
       });
     }
   }
-  function clear(){
+  function clear(dt){
+    wind.begin(dt);
     cursor=count=ice.count=0;
     root.visible=false;
   }
@@ -81,7 +84,7 @@ export function createElements(scene, world) {
     drop(){falling=true},
     clear(){clear();flares.length=0;falling=false},
     begin(dt,blast){
-      clear();
+      clear(dt);
       now+=dt;
       if(falling && blast.phase!=='fall'){
         falling=false;
@@ -102,8 +105,11 @@ export function createElements(scene, world) {
         }
       }
     },
-    charge(p,d,q,fire){coil(p,d,.055+.095*q,.07+.11*q,fire)},
-    bolt(b){coil(b.p,b.v,.24+.37*b.big,Math.min(b.life*26,2.4+3*b.big),true)},
+    charge(p,d,q,fire,third){
+      if(fire) coil(p,d,.055+.095*q,.07+.11*q);
+      else wind.charge(p,d,q,third);
+    },
+    bolt(b){coil(b.p,b.v,.24+.37*b.big,Math.min(b.life*26,2.4+3*b.big))},
     frost(p,r,hold){
       for(let j=0;j<48;j++){
         const a=j*2.39996, u=Math.sqrt((j+.5)/48);
@@ -117,18 +123,7 @@ export function createElements(scene, world) {
         ice.setMatrixAt(ice.count++,obj.matrix);
       }
     },
-    gust(g,y,fade){
-      for(let j=0;j<6;j++){
-        const wave=(now*1.6+j/6)%1, width=g.wide*(.69+.32*wave);
-        strip(.44,1.45,1.17,(t,f)=>{
-          const s=2*t-1, back=width*.68*s*s+wave*3;
-          const x=g.x-g.dz*s*width-g.dx*back,z=g.z+g.dx*s*width-g.dz*back;
-          const h=y+.34+wave*1.7+.5*sin(4*s+now*5+j)+.8*s*s;
-          const w=fade*f*(1-wave)*.34;
-          edge(x,h,z,g.dx*w,w,g.dz*w);
-        });
-      }
-    },
+    gust:wind.gust,
     gather(p,q){
       for(let j=0;j<18;j++){
         const phase=(now*(.6+q)+j*.618)%1;
@@ -140,7 +135,7 @@ export function createElements(scene, world) {
       }
     },
     end(){
-      root.visible=!!(count||ice.count);
+      root.visible=wind.end()||!!(count||ice.count);
       sheet.visible=count>0;
       ice.visible=ice.count>0;
       if(ice.visible)ice.instanceMatrix.needsUpdate=true;

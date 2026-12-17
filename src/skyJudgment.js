@@ -1,9 +1,4 @@
-// ═══ 天空审判·万符大阵（Celestial Sky Judgment — Exaggerated Sigil & Talisman Array）═══
-// 按住左键凌空画符：
-//   - 角色剑指凌空挥毫，身前舞动 3D 金青符光笔迹并冲天射出引阵光束，脚下展开 16 米聚灵金阵；
-//   - 苍穹层层炸开 9 重超大立体星盘法阵（最宽 92 米、倾角交错反旋、三笔锋流光实时篆刻、成阵瞬间金环震响）；
-//   - 24 张巨型凌空浮符（3.4m × 9.2m 竖卷朱砂金纹符箓）双环环绕苍穹，逐笔点亮并随蓄力极速旋聚；
-//   - 松手或满蓄后 66 米星核贯通九重巨阵轰下 11 米粗天罚光柱、五重金蓝冲击波与 84 米大地符印！
+// 天空审判 · 万符大阵。近景挥毫，九层阵盘分三组升起，金印收束后天光贯穿。
 import * as THREE from 'three';
 import { SIGIL } from './sigil.js';
 
@@ -17,35 +12,26 @@ const smooth = (a, b, v) => {
 const smooth5 = (t) => { const x = clamp01(t); return x * x * x * (x * (x * 6 - 15) + 10); };
 
 const SIGIL_LAYOUT = Object.freeze({
-  coreY: 66.0,
-  camera: Object.freeze({
-    eyeBack: 58,
-    eyeSide: -10,
-    eyeY: 16.5,
-    targetAhead: 4.0,
-    targetY: 38,
-  }),
-  connector: Object.freeze({
-    count: 12,
-    opacity: 0.42,
-  }),
+  coreY: 69,
+  camera: { eyeBack: 73, eyeSide: 0, eyeY: 23, targetAhead: 0, targetY: 32 },
+  connector: { count: 4, opacity: 0.36 },
+  seal: { y: 37, size: 44 },
+  // 宽阔的阵基、留空的中层和托住星核的上层。中层仅在两翼刻弧。
   layers: Object.freeze([
-    { y: 14.0, size: 92.0, sides: 12, tilt:  0.000, yaw:  0.00, speed:  0.11, colour: '#ffcf48', draw: 0.00, brightness: 1.05 },
-    { y: 21.0, size: 78.0, sides:  8, tilt:  0.145, yaw:  0.45, speed: -0.16, colour: '#2ea8ff', draw: 0.18, brightness: 0.96 },
-    { y: 28.0, size: 68.0, sides:  6, tilt: -0.175, yaw: -0.82, speed:  0.20, colour: '#ff4838', draw: 0.36, brightness: 0.95 },
-    { y: 35.0, size: 58.0, sides:  9, tilt:  0.220, yaw:  1.35, speed: -0.24, colour: '#7858ff', draw: 0.54, brightness: 0.94 },
-    { y: 41.5, size: 49.0, sides: 12, tilt: -0.125, yaw: -1.60, speed:  0.28, colour: '#ffbe32', draw: 0.72, brightness: 1.00 },
-    { y: 48.0, size: 40.0, sides:  5, tilt:  0.255, yaw:  2.10, speed: -0.32, colour: '#2ee2ff', draw: 0.90, brightness: 0.98 },
-    { y: 54.0, size: 32.0, sides:  8, tilt: -0.200, yaw: -0.50, speed:  0.36, colour: '#ff7024', draw: 1.08, brightness: 1.00 },
-    { y: 59.5, size: 25.0, sides:  6, tilt:  0.155, yaw:  0.90, speed: -0.42, colour: '#ffe27a', draw: 1.26, brightness: 1.04 },
-    { y: 65.0, size: 19.0, sides: 12, tilt:  0.000, yaw:  0.00, speed:  0.52, colour: '#66d8ff', draw: 1.44, brightness: 1.08 },
+    { y: 12, size: 92, sides: 12, tilt: 0, yaw: 0, speed: .062, colour: '#ffbc56', draw: 0, brightness: 1.18 },
+    { y: 18, size: 83, sides: 8, tilt: 0, yaw: 0, speed: -.085, colour: '#64e6ee', draw: .18, brightness: .78 },
+    { y: 24, size: 76, sides: 6, tilt: .025, yaw: .3, speed: .095, colour: '#ffcc72', draw: .36, brightness: .9 },
+    { y: 30, size: 70, sides: 8, tilt: 0, yaw: 0, speed: -.11, colour: '#79ebf6', draw: .54, brightness: .72 },
+    { y: 36, size: 65, sides: 12, tilt: 0, yaw: 0, speed: .078, colour: '#ffce71', draw: .72, brightness: .86 },
+    { y: 42, size: 60, sides: 8, tilt: 0, yaw: 0, speed: -.104, colour: '#6df2ee', draw: .9, brightness: .82 },
+    { y: 48, size: 54, sides: 6, tilt: -.032, yaw: -.25, speed: .126, colour: '#ffd47e', draw: 1.08, brightness: .94 },
+    { y: 54, size: 42, sides: 8, tilt: 0, yaw: 0, speed: -.14, colour: '#88eeee', draw: 1.26, brightness: .82 },
+    { y: 60, size: 30, sides: 12, tilt: 0, yaw: 0, speed: .165, colour: '#ffc563', draw: 1.44, brightness: 1 },
   ]),
   orbits: Object.freeze([
-    { radius:  7.8, tube: 0.11, tilt:  0.00, yaw:  0.00, speed:  0.38, colour: 0xffe082, opacity: 0.68 },
-    { radius: 10.6, tube: 0.09, tilt:  0.58, yaw:  0.42, speed: -0.48, colour: 0x5cc4ff, opacity: 0.58 },
-    { radius: 13.4, tube: 0.08, tilt: -0.74, yaw: -0.68, speed:  0.42, colour: 0xff6b42, opacity: 0.50 },
-    { radius: 16.5, tube: 0.07, tilt:  1.05, yaw:  1.15, speed: -0.32, colour: 0xa682ff, opacity: 0.44 },
-    { radius: 19.8, tube: 0.06, tilt: -0.36, yaw:  2.10, speed:  0.26, colour: 0xffd25a, opacity: 0.38 },
+    { radius: 6, tube: .09, tilt: 0, yaw: 0, speed: .18, colour: 0xffd77d, opacity: .76 },
+    { radius: 8, tube: .10, tilt: .48, yaw: .4, speed: -.32, colour: 0x6ceafa, opacity: .75 },
+    { radius: 10, tube: .09, tilt: -.58, yaw: -.55, speed: .26, colour: 0xffc96b, opacity: .83 },
   ]),
 });
 
@@ -69,17 +55,16 @@ const QUAD_VERT = /* glsl */ `
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }`;
 
-// Exaggerated Celestial Mandala Sigil Shader: blazing 3-head laser carving + snap lock-in flare!
 const ARRAY_FRAG = 'uniform sampler2D tRunes;\n' + SIGIL + /* glsl */ `
   uniform float uNow;
   uniform float uPower;
   uniform float uWrite;
+  uniform float uFacing;
   uniform float uSides;
   uniform float uLayer;
   uniform float uPulse;
   uniform float uSnap;
   uniform vec3 uCool;
-  uniform vec3 uWarm;
   varying vec2 vUv;
 
   void main() {
@@ -90,40 +75,90 @@ const ARRAY_FRAG = 'uniform sampler2D tRunes;\n' + SIGIL + /* glsl */ `
     float a = atan(q.y, q.x);
     float px = max(fwidth(r) * 1.4, 0.0014);
     float written = clamp(uWrite, 0.0, 1.0);
-    float I = sigil(q, uSides, uNow * (0.09 + 0.02 * uLayer) + uLayer * 0.37, written, px);
-
-    // Bold ornate outer celestial rim + twin filigree arcs + sweeping star chevrons
-    float outer = sgLine(abs(r - 0.98), 0.014, px);
-    float braces = sgLine(abs(r - 0.93), 0.006, px) + sgLine(abs(r - 0.86), 0.004, px);
-    float chevrons = pow(max(0.0, sin(a * (12.0 + 2.0 * uLayer) + uNow * (1.2 + 0.16 * uLayer))), 12.0);
-    chevrons *= smoothstep(0.85, 0.92, r) * (1.0 - smoothstep(0.975, 1.0, r));
-    float spokes = pow(max(0.0, sin(a * (uSides < 4.5 ? 6.0 : 12.0) - uNow * 0.65)), 20.0);
-    spokes *= smoothstep(0.18, 0.42, r) * (1.0 - smoothstep(0.74, 0.85, r)) * 0.24;
-    float innerArc = pow(max(0.0, sin(a * 4.0 + r * 24.0 - uNow * 2.2)), 10.0);
-    innerArc *= smoothstep(0.08, 0.24, r) * (1.0 - smoothstep(0.36, 0.42, r)) * 0.22;
-    I += outer * (1.15 + 0.55 * uPulse) + braces * 0.42 + chevrons * 0.52 + spokes + innerArc;
-
-    // 3 blazing calligraphy pen-heads racing around the circle while drawing!
-    float drawing = smoothstep(0.0, 0.03, written) * (1.0 - smoothstep(0.92, 1.0, written));
-    float head = 0.0;
-    for (int k = 0; k < 3; k++) {
-      float phase = fract(a / 6.2831853 - written * 1.4 - float(k) * 0.33333 + uLayer * 0.17);
-      head += exp(-pow(min(phase, 1.0 - phase) * 16.0, 2.0));
+    // Ground imprints keep the full rosette. Sky tiers have a real aperture.
+    float line = 0.0;
+    float glow = 0.0;
+    if (uLayer < 0.0) {
+      line = sigil(q, uSides, uNow * .09, written, px);
+    } else {
+      float angle = a + uFacing;
+      float sector = fract(a * uSides / 6.2831853 + .5) - .5;
+      float split = abs(cos(angle));
+      float sweep = smoothstep(0., .06, written - acos(clamp(split,0.,1.)) / 1.68);
+      float band = sgLine(abs(r - .966), .009, px);
+      float trim = sgLine(abs(r - .905), .004, px);
+      float diamond = sgLine(abs(abs(sector) * .38 + abs(r-.936) - .048), .006, px);
+      float ticks = sgLine(abs(fract(sector*8.)-.5)*.058, .004, px) * smoothstep(.912,.93,r) * (1.-smoothstep(.94,.955,r));
+      float mask = 1.;
+      if (uLayer > 1.5 && uLayer < 6.5) {
+        mask = smoothstep(.66,.81,split);
+      }
+      if (uLayer == 0. || uLayer == 8.) {
+        float k = a * 24. / 6.2831853;
+        float letters = sgGlyph(floor(k)*7.+3.,vec2(fract(k)*1.3-.15,(r-.708)/.167));
+        line += letters + sgLine(abs(r-.68), .006, px);
+        float theta = sector * 6.2831853 / uSides;
+        float leaf = abs(r*sin(theta)) + abs(r*cos(theta)-.52)*.68;
+        line += sgLine(abs(leaf-.113),.006,px) + sgLine(abs(r-.345),.006,px);
+      } else {
+        band *= .34 + .66 * smoothstep(.04,.10,abs(sector));
+        trim *= 1.-smoothstep(.2,.36,abs(sector));
+      }
+      line = (line + band + trim*.85 + diamond + ticks*.58) * sweep * mask;
+      glow = exp(-abs(r-.95)*21.) * (.17 + .45*uSnap) * mask * sweep;
     }
-    I += head * drawing * (outer * 3.0 + 0.42);
-    // Lock-in snap shockwave across the sigil when completed!
-    float snapRing = exp(-pow((r - (0.35 + 0.65 * (1.0 - uSnap))) * 14.0, 2.0)) * uSnap;
-    I += snapRing * 1.65;
-
-    vec3 cold = mix(uCool, uWarm, 0.12 + 0.18 * sin(a * 3.0 + uLayer + uNow * 0.6));
-    vec3 hot = mix(uWarm, vec3(1.0, 0.97, 0.88), 0.42);
-    vec3 col = mix(cold, hot, clamp((1.0 - r) * 0.22 + head * drawing * 0.6 + snapRing * 0.7, 0.0, 1.0));
-    float energy = (I + smoothstep(0.86, 1.0, r) * 0.06) * uPower * (1.0 - smoothstep(0.992, 1.0, r));
-    float alpha = clamp(energy * 1.05, 0.0, 0.86);
-    gl_FragColor = vec4(col * (0.82 + min(I, 1.8) * 0.16 + uSnap * 0.35), alpha);
+    vec3 col = mix(uCool, vec3(1.,.94,.72), .15 + .25*uSnap);
+    float power = uPower * (1. + .18*uPulse);
+    gl_FragColor = vec4(col * (1.25 + uSnap*.35), min(.97,(line+glow)*power));
   }`;
 
-// Giant Floating Glowing 3D Arcane/Daoist Talisman Banner (凌空巨符) Shader!
+// A sun seal in the plane perpendicular to the cast direction. Its ink darkens
+// the sky locally so the gold filigree reads equally well at noon and at night.
+const SEAL_FRAG = 'uniform sampler2D tRunes;\n' + SIGIL + /* glsl */ `
+  varying vec2 vUv;
+  uniform float uTime, uOpen, uFocus;
+  void main() {
+    vec2 p = (vUv-.5)*2.;
+    float r = length(p);
+    float a = atan(p.y,p.x);
+    float px = max(.002, fwidth(r));
+    if (r>1.) discard;
+    float k = (a + uTime*.085) * 16. / 6.2831853;
+    float d = (fract(k+.5)-.5)*.392699;
+    vec2 petal = vec2(cos(d),sin(d))*r;
+    float lens = length(vec2(petal.x-.43,abs(petal.y)+.34))-.416;
+    float veins = sgLine(abs(lens),.007,px) + sgLine(abs(lens+.038),.003,px);
+    float rune = sgGlyph(floor(k)*3.+7., vec2(fract(k)*1.35-.175,(r-.745)/.13));
+    float rim = sgLine(abs(r-.90),.009,px) + sgLine(abs(r-.72),.005,px)
+              + sgLine(abs(r-.33),.008,px) + sgLine(abs(r-.296),.004,px);
+    float notch = abs(petal.y) + abs(petal.x-.91)*.55;
+    rim += sgLine(abs(notch-.042),.006,px);
+    vec2 axis = abs(p);
+    float star = min(axis.x+axis.y*.12,axis.y+axis.x*.18);
+    float sun = (1.-smoothstep(.068,.085,star)) + exp(-r*9.)*2.;
+    float diamond = sgLine(abs(axis.x+axis.y*.63-.255),.011,px);
+    float shine = exp(-abs(r-.9)*43.) + exp(-abs(r-.33)*38.) + .54*exp(-abs(lens)*31.);
+    float reveal = smoothstep(0.,.16,uOpen*1.16-abs(r-.55)*1.7);
+    vec3 ink = mix(vec3(.006,.022,.068),vec3(.01,.15,.19),smoothstep(.0,.8,r));
+    vec3 gold = vec3(1.,.53,.115);
+    vec3 col = ink + gold*(rim*1.45 + rune + veins*.85 + shine*.39 + sun*.8)
+             + vec3(1.,.88,.53)*(diamond + sun*(.8+uFocus) + .4*rim);
+    float edge = 1.-smoothstep(.89,1.,r);
+    gl_FragColor = vec4(col, reveal * min(1.,.87*edge + rim + sun + veins + rune));
+  }`;
+
+// Pin the head of each scroll and let the lower hem trail.
+const SCROLL_VERT = /* glsl */ `
+  varying vec2 vUv;
+  uniform float uNow, uSeed;
+  void main() {
+    vUv = uv;
+    vec3 p = position;
+    float t = uSeed * 5. + uNow * 2.8 - uv.y * 5.;
+    p.z += (1.-uv.y) * (.31*sin(t)+.16) * abs(position.x) * 2.;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.);
+  }`;
+
 const TALISMAN_FRAG = 'uniform sampler2D tRunes;\n' + /* glsl */ `
   uniform float uNow;
   uniform float uPower;
@@ -146,41 +181,19 @@ const TALISMAN_FRAG = 'uniform sampler2D tRunes;\n' + /* glsl */ `
     float reveal = smoothstep(topDown - 0.08, topDown + 0.02, uWrite * 1.08);
     if (reveal <= 0.002) discard;
 
-    // Sacred rectangular border & double inner calligraphy frame
-    float bx = min(vUv.x, 1.0 - vUv.x);
-    float by = min(vUv.y, 1.0 - vUv.y);
-    float border = smoothstep(0.08, 0.045, min(bx, by)) * step(0.01, min(bx, by));
-    float innerFrame = smoothstep(0.018, 0.004, abs(min(bx, by) - 0.11)) * step(0.09, min(bx, by));
-
-    // Top sacred three-dot / tri-crown Daoist header seal
-    float crown = exp(-pow(length((vUv - vec2(0.5, 0.87)) * vec2(1.0, 2.4)) * 7.0, 2.0))
-                + exp(-pow(length((vUv - vec2(0.32, 0.85)) * vec2(1.0, 2.4)) * 9.0, 2.0))
-                + exp(-pow(length((vUv - vec2(0.68, 0.85)) * vec2(1.0, 2.4)) * 9.0, 2.0));
-
-    // Vertical column of 5 blazing calligraphic runes + sweeping thunder zig-zag spine
-    float colRune = 0.0;
-    if (vUv.x > 0.18 && vUv.x < 0.82 && vUv.y > 0.12 && vUv.y < 0.80) {
-      float ry = (vUv.y - 0.12) / 0.68 * 5.0;
-      float idx = floor(ry);
-      vec2 guv = vec2((vUv.x - 0.18) / 0.64, fract(ry));
-      colRune = glyphAt(idx * 5.0 + uSeed * 19.0, guv);
-    }
-    // Stylized flowing brush spine connecting the vertical runes
-    float zig = sin(vUv.y * 26.0 + uSeed * 9.0) * 0.18;
-    float spine = exp(-pow((vUv.x - 0.5 - zig) * 20.0, 2.0)) * step(0.14, vUv.y) * step(vUv.y, 0.82);
-
-    float ink = clamp(border * 1.15 + innerFrame * 0.9 + crown * 1.1 + colRune * 1.35 + spine * 0.65, 0.0, 1.5);
-
-    // Blazing calligraphy pen-tip glow right along the reveal frontier!
-    float tip = exp(-pow((topDown - uWrite) * 14.0, 2.0)) * (1.0 - smoothstep(0.92, 1.0, uWrite));
-    float flameEdge = (1.0 - smoothstep(0.0, 0.14, min(bx, by))) * (0.65 + 0.35 * sin(vUv.y * 18.0 - uNow * 14.0 + uSeed * 7.0));
-
-    vec3 paperCol = uPaper * (0.62 + 0.38 * sin(vUv.y * 9.0 - uNow * 3.5 + uSeed * 5.0));
-    vec3 col = mix(paperCol, uInk * 1.65, clamp(ink, 0.0, 1.0));
-    col += vec3(1.0, 0.92, 0.65) * (tip * 2.2 + flameEdge * 0.55);
-
-    float alpha = clamp((0.68 + ink * 0.28 + tip * 0.4) * reveal * uPower, 0.0, 0.95);
-    gl_FragColor = vec4(col, alpha);
+    float x = abs(vUv.x-.5);
+    float edge = min(.48-x, min(vUv.y-.10+x*.18, .99-vUv.y)*3.);
+    float px = max(fwidth(edge),.008);
+    float frame = 1.-smoothstep(.013,.013+px,abs(edge-.058));
+    float gy = (vUv.y-.19)*4.6;
+    float glyph = glyphAt(floor(gy)*5.+uSeed*19.,vec2((vUv.x-.5)*1.47+.5,fract(gy)));
+    glyph *= step(0.,gy)*step(gy,3.);
+    float stamp = abs(x + abs(vUv.y-.89)*2.8 - .185);
+    float ink = frame*.8 + glyph + (1.-smoothstep(.026,.063,stamp));
+    float tip = (1.-smoothstep(0.,.08,abs(topDown-uWrite))) * (1.-smoothstep(.85,1.,uWrite));
+    vec3 paper = uPaper * (.86+.14*sin(vUv.y*6.-uNow*2.+uSeed));
+    vec3 col = mix(paper,uInk*1.45,min(1.,ink)) + vec3(1.,.66,.24)*tip;
+    gl_FragColor = vec4(col, smoothstep(-px,px,edge)*reveal*min(1.,uPower));
   }`;
 
 const CORE_VERT = /* glsl */ `
@@ -233,7 +246,6 @@ const BEAM_VERT = /* glsl */ `
 const BEAM_FRAG = /* glsl */ `
   uniform float uNow;
   uniform float uPower;
-  uniform float uFront;
   uniform float uLayer;
   uniform vec3 uCool;
   uniform vec3 uWarm;
@@ -253,14 +265,16 @@ const BEAM_FRAG = /* glsl */ `
     float ribbons = pow(max(0.0, sin(around * (15.0 + uLayer * 4.0) + uNow * (13.0 + uLayer) + h * 26.0)), 6.0);
     ribbons += pow(max(0.0, sin(around * 7.0 - uNow * 10.0 - h * 38.0 + uLayer)), 9.0) * 0.75;
     float grain = noise(h * 74.0 - uNow * 26.0 + around * 0.55);
-    float vertical = smoothstep(uFront - 0.16, uFront, h);
+    // Mesh length already tracks the falling front. A second UV cut separated the shells.
+    float facing = abs(dot(normalize(cross(dFdx(vP),dFdy(vP))),normalize(vP)));
+    float edge = smoothstep(0.,.85,facing);
     float foot = smoothstep(0.0, 0.04, h);
     float head = 1.0 - smoothstep(0.95, 1.0, h);
     float bands = pow(max(0.0, sin(h * 90.0 + uNow * 30.0 + uLayer * 2.0)), 9.0);
     vec3 col = mix(uWarm, uCool, 0.42 + 0.3 * grain);
     col = mix(col, uCool * 1.4, ribbons * 0.5);
-    float alpha = uPower * vertical * foot * head * (0.24 + ribbons * 0.72 + grain * 0.14 + bands * 0.12);
-    gl_FragColor = vec4(col * (1.1 + ribbons * 0.55 + bands * 0.3), min(0.92, alpha));
+    float alpha = uPower * foot * head * edge * (.26 + ribbons*.46 + grain*.14 + bands*.12);
+    gl_FragColor = vec4(col * (1.2 + ribbons*.48 + bands*.3), min(.94,alpha));
   }`;
 
 const SHELL_VERT = /* glsl */ `
@@ -305,13 +319,13 @@ const MOTE_VERT = /* glsl */ `
     float g = clamp(uGather, 0.0, 1.0);
     float angle = aAngle + uNow * (0.26 + g * 2.2) * (aSeed > 0.5 ? 1.0 : -1.0);
     float radius = mix(aRadius, 0.65 + 2.8 * aSeed, smoothstep(0.0, 0.92, g));
-    float y = mix(aHeight, 52.0 + (aSeed - 0.5) * 6.0, smoothstep(0.0, 0.9, g));
+    float y = mix(aHeight, 69.0 + (aSeed - 0.5) * 6.0, smoothstep(0.0, 0.9, g));
     vec3 p = vec3(cos(angle) * radius, y, sin(angle) * radius);
     p.y += sin(uNow * (2.4 + aSeed * 5.0) + aAngle * 7.0) * (0.15 + 0.85 * g);
 
     if (uBeam > 0.001) {
       float stream = fract(aSeed * 17.13 + uNow * (0.38 + aSeed * 0.28));
-      float fall = mix(64.0, 0.7, stream);
+      float fall = mix(69.0, 0.7, stream);
       p = vec3((aSeed - 0.5) * (2.2 + 5.5 * aSeed), fall, (fract(aSeed * 31.7) - 0.5) * 7.0);
       p.xz *= 0.35 + uBeam;
     }
@@ -383,12 +397,23 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
   casterRoot.visible = false;
   scene?.add(casterRoot);
 
-  const cool = new THREE.Color('#2aa8ff');
-  const deep = new THREE.Color('#133088');
-  const violet = new THREE.Color('#5a32cc');
-  const gold = new THREE.Color('#ffbe32');
+  const cool = new THREE.Color('#5ce6f2');
+  const deep = new THREE.Color('#187793');
+  const gold = new THREE.Color('#ffc35a');
 
-  // === 1. NINE COLOSSAL INTERLOCKING SKY SIGIL MANDALAS (Up to 92m wide!) ===
+  const sealMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 }, uOpen: { value: 0 }, uFocus: { value: 0 },
+      tRunes: { value: world.atlas ?? null },
+    },
+    vertexShader: QUAD_VERT, fragmentShader: SEAL_FRAG,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const seal = new THREE.Mesh(new THREE.PlaneGeometry(SIGIL_LAYOUT.seal.size, SIGIL_LAYOUT.seal.size), sealMat);
+  seal.position.y = SIGIL_LAYOUT.seal.y;
+  seal.renderOrder = 17;
+  root.add(seal);
+
   const layers = LAYER_SPECS.map((spec, index) => {
     const mat = new THREE.ShaderMaterial({
       uniforms: {
@@ -397,10 +422,10 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
         uWrite: { value: 0 },
         uSides: { value: spec.sides },
         uLayer: { value: index },
+        uFacing: { value: 0 },
         uPulse: { value: 0 },
         uSnap: { value: 0 },
         uCool: { value: new THREE.Color(spec.colour) },
-        uWarm: { value: gold.clone() },
         tRunes: { value: world.atlas ?? null },
       },
       vertexShader: QUAD_VERT,
@@ -421,18 +446,16 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
     return { ...spec, index, mesh, mat, spin: index * 0.43, snapT: 0, lockedIn: false };
   });
 
-  // === 2. 24 GIANT FLOATING 3D CALLIGRAPHY TALISMAN BANNERS (凌空巨符) ===
-  const talismanGeo = new THREE.PlaneGeometry(3.4, 9.2);
+  const talismanGeo = new THREE.PlaneGeometry(2.55, 7.8, 1, 12);
   const talismanPalettes = [
-    { paper: new THREE.Color('#3b1c04'), ink: new THREE.Color('#ffd84d') }, // Imperial Gold
-    { paper: new THREE.Color('#380a08'), ink: new THREE.Color('#ff482e') }, // Vermilion Crimson
-    { paper: new THREE.Color('#071f3b'), ink: new THREE.Color('#54d8ff') }, // Celestial Azure
+    { paper: new THREE.Color('#7f2116'), ink: new THREE.Color('#ffca67') },
+    { paper: new THREE.Color('#092c42'), ink: new THREE.Color('#ffdb81') },
   ];
   const talismans = [];
   for (let i = 0; i < 24; i++) {
     const outerRing = i >= 12;
     const idxInRing = i % 12;
-    const pal = talismanPalettes[i % 3];
+    const pal = talismanPalettes[outerRing ? 0 : 1];
     const mat = new THREE.ShaderMaterial({
       uniforms: {
         uNow: { value: 0 },
@@ -443,7 +466,7 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
         uInk: { value: pal.ink },
         tRunes: { value: world.atlas ?? null },
       },
-      vertexShader: QUAD_VERT,
+      vertexShader: SCROLL_VERT,
       fragmentShader: TALISMAN_FRAG,
       transparent: true,
       depthWrite: false,
@@ -459,11 +482,9 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
       mesh,
       mat,
       outerRing,
-      baseAngle: (idxInRing / 12) * TAU + (outerRing ? Math.PI / 12 : 0),
-      baseRadius: outerRing ? 45.0 : 27.5,
-      baseY: outerRing ? 22.0 + (idxInRing % 3) * 5.2 : 30.0 + (idxInRing % 3) * 5.8,
-      drawAt: 0.08 + (i / 24) * 1.45,
-      spinDir: outerRing ? -1 : 1,
+      side: idxInRing % 2 ? 1 : -1,
+      rank: Math.floor(idxInRing / 2),
+      drawAt: .55 + Math.floor(idxInRing / 2)*.16 + (outerRing ? .26 : 0),
     });
   }
 
@@ -475,11 +496,11 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
       uPower: { value: 0 },
       uWrite: { value: 0 },
       uSides: { value: 8 },
-      uLayer: { value: 0 },
+      uLayer: { value: -1 },
+      uFacing: { value: 0 },
       uPulse: { value: 1 },
       uSnap: { value: 0 },
       uCool: { value: gold.clone() },
-      uWarm: { value: cool.clone() },
       tRunes: { value: world.atlas ?? null },
     },
     vertexShader: QUAD_VERT,
@@ -552,11 +573,11 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
   brushTipSprite.renderOrder = 23;
   casterRoot.add(brushTipSprite);
 
-  // 4 Mini Floating Talisman Cards Orbiting Right Around the Caster while Drawing!
-  const miniTalismanGeo = new THREE.PlaneGeometry(0.52, 1.35);
+  // Six small scrolls flank the caster.
+  const miniTalismanGeo = new THREE.PlaneGeometry(.32, .94, 1, 10);
   const miniTalismans = [];
   for (let i = 0; i < 6; i++) {
-    const pal = talismanPalettes[i % 3];
+    const pal = talismanPalettes[i < 2 ? 0 : 1];
     const mat = new THREE.ShaderMaterial({
       uniforms: {
         uNow: { value: 0 },
@@ -567,7 +588,7 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
         uInk: { value: pal.ink },
         tRunes: { value: world.atlas ?? null },
       },
-      vertexShader: QUAD_VERT,
+      vertexShader: SCROLL_VERT,
       fragmentShader: TALISMAN_FRAG,
       transparent: true,
       depthWrite: false,
@@ -578,7 +599,7 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
     m.frustumCulled = false;
     m.renderOrder = 21;
     casterRoot.add(m);
-    miniTalismans.push({ mesh: m, mat, offset: (i / 6) * TAU });
+    miniTalismans.push({ mesh: m, mat, side: i % 2 ? 1 : -1, rank: Math.floor(i / 2) });
   }
 
   // Ascending Golden-Cyan Ignition Beam Shooting from Caster Hand up to Sky Array!
@@ -673,6 +694,7 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
       additive(spec.colour, 0),
     );
     mesh.position.y = CORE_Y;
+    mesh.rotation.order = 'YXZ';
     mesh.rotation.set(Math.PI / 2 + spec.tilt, spec.yaw, 0);
     mesh.renderOrder = 18;
     mesh.frustumCulled = false;
@@ -726,7 +748,7 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
   const beamMats = [];
   const beamMeshes = [];
   const beamSpecs = [
-    { radius: 7.4, layer: 0, colour: violet },
+    { radius: 7.4, layer: 0, colour: cool },
     { radius: 5.2, layer: 1, colour: cool },
     { radius: 3.1, layer: 2, colour: gold },
   ];
@@ -735,17 +757,16 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
       uniforms: {
         uNow: { value: 0 },
         uPower: { value: 0 },
-        uFront: { value: 0 },
         uLayer: { value: spec.layer },
         uCool: { value: spec.colour.clone() },
-        uWarm: { value: deep.clone() },
+        uWarm: { value: spec.layer === 2 ? new THREE.Color(0xfff5cb) : deep.clone() },
       },
       vertexShader: BEAM_VERT,
       fragmentShader: BEAM_FRAG,
       transparent: true,
       depthWrite: false,
-      side: THREE.DoubleSide,
-      blending: THREE.NormalBlending,
+      side: THREE.FrontSide,
+      blending: spec.layer === 1 ? THREE.NormalBlending : THREE.AdditiveBlending,
     });
     const mesh = new THREE.Mesh(new THREE.CylinderGeometry(spec.radius, spec.radius * 0.85, 1, 64, 26, true), mat);
     mesh.position.y = CORE_Y * 0.5;
@@ -764,6 +785,10 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
   beamCore.renderOrder = 28;
   beamGroup.add(beamCore);
 
+  // A hot leading edge, held briefly at contact.
+  const beamTip = new THREE.Sprite(glow.material.clone());
+  beamTip.renderOrder = 30;
+  beamGroup.add(beamTip);
   const beamBands = [];
   for (let i = 0; i < 10; i++) {
     const ring = new THREE.Mesh(
@@ -783,11 +808,11 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
       uPower: { value: 0 },
       uWrite: { value: 1 },
       uSides: { value: 12 },
-      uLayer: { value: 5 },
+      uLayer: { value: -1 },
+      uFacing: { value: 0 },
       uPulse: { value: 1 },
       uSnap: { value: 0 },
       uCool: { value: gold.clone() },
-      uWarm: { value: cool.clone() },
       tRunes: { value: world.atlas ?? null },
     },
     vertexShader: QUAD_VERT,
@@ -885,7 +910,7 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
   const baseForward = V(0, 0, -1);
   const baseSide = V(1, 0, 0);
   const drawEyeStart = V(), drawTgtStart = V(), wideEyeEnd = V(), wideTgtEnd = V();
-  const brushHistory = [];
+  let castYaw = 0;
   let say = () => {};
   let lastPhase = 'idle';
   let lastLayer = -1;
@@ -894,26 +919,23 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
     return [
       [1.0, 0.86, 0.36],
       [0.42, 0.84, 1.0],
-      [1.0, 0.42, 0.28],
+      [1.0, 0.68, 0.18],
     ][index % 3];
   }
 
-  function updateConnectors(now, power) {
+  function updateConnectors(power) {
     const array = lineGeo.attributes.position.array;
     let at = 0;
     for (let strand = 0; strand < lineCount; strand++) {
-      const a = (strand / lineCount) * TAU + now * 0.08;
+      const a = castYaw + (strand % 2) * Math.PI + (strand < 2 ? .38 : -.38);
       for (let s = 0; s < lineSegments; s++) {
-        const from = layers[s];
-        const to = layers[s + 1];
-        const r0 = from.size * 0.47;
-        const r1 = to.size * 0.47;
-        array[at++] = Math.cos(a) * r0;
-        array[at++] = from.y;
-        array[at++] = Math.sin(a) * r0;
-        array[at++] = Math.cos(a + 0.08) * r1;
-        array[at++] = to.y;
-        array[at++] = Math.sin(a + 0.08) * r1;
+        for (let j = s; j <= s + 1; j++) {
+          const layer = layers[j];
+          const r = layer.size * .483 * layer.mesh.scale.x;
+          array[at++] = Math.cos(a) * r;
+          array[at++] = layer.y + r * Math.sin(a + layer.yaw) * Math.tan(layer.tilt);
+          array[at++] = Math.sin(a) * r;
+        }
       }
     }
     lineGeo.attributes.position.needsUpdate = true;
@@ -921,28 +943,27 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
   }
 
   function updateCalligraphyBrush(now, power) {
-    // Sweeping figure-8 + soaring sacred circle calligraphy curve right in front of the caster!
-    const omega = now * 5.8;
-    const rad = 1.65 + 0.45 * Math.sin(now * 2.4);
-    const px = baseForward.x * (1.85 + 0.35 * Math.cos(omega * 0.5)) + baseSide.x * (Math.sin(omega) * rad);
-    const py = 1.95 + Math.sin(omega * 2.0) * 0.72 + Math.cos(omega) * 0.38;
-    const pz = baseForward.z * (1.85 + 0.35 * Math.cos(omega * 0.5)) + baseSide.z * (Math.sin(omega) * rad);
-
-    brushHistory.push(V(px, py, pz));
-    while (brushHistory.length > BRUSH_SEGS + 1) brushHistory.shift();
-
+    // Sample by elapsed time so the ink trail keeps its length at low frame rates.
     const pos = brushGeo.attributes.position.array;
-    const n = brushHistory.length;
+    let px, py, pz;
     for (let i = 0; i <= BRUSH_SEGS; i++) {
-      const pt = brushHistory[Math.min(n - 1, Math.floor((i / BRUSH_SEGS) * n))] ?? V(px, py, pz);
       const u = i / BRUSH_SEGS;
-      const w = 0.04 + 0.14 * u;
-      pos[i * 6]     = pt.x;
-      pos[i * 6 + 1] = pt.y - w;
-      pos[i * 6 + 2] = pt.z;
-      pos[i * 6 + 3] = pt.x;
-      pos[i * 6 + 4] = pt.y + w;
-      pos[i * 6 + 5] = pt.z;
+      const t = Math.max(0, now - .67 * (1-u));
+      const a = t * 5.1;
+      const side = Math.sin(a) * 1.23;
+      const forward = 1.45 + .21 * Math.cos(a);
+      px = baseForward.x * forward + baseSide.x * side;
+      pz = baseForward.z * forward + baseSide.z * side;
+      py = 1.95 + .54 * Math.sin(a * 2) + .32 * Math.cos(a);
+      const dx = 1.23 * Math.cos(a), dy = 1.08 * Math.cos(2*a) - .32 * Math.sin(a);
+      const w = (.008 + .074 * u) / Math.hypot(dx,dy);
+      for (let j = 0; j < 2; j++) {
+        const h = (2*j-1) * w;
+        const at = i*6+j*3;
+        pos[at] = px - baseSide.x * dy * h;
+        pos[at+1] = py + dx * h;
+        pos[at+2] = pz - baseSide.z * dy * h;
+      }
     }
     brushGeo.attributes.position.needsUpdate = true;
     brushMat.uniforms.uNow.value = now;
@@ -1121,8 +1142,8 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
       emitImpact();
       state.struck = true;
       state.impactStage = 0;
-      state.shake = 3.6;
-      state.white = 0.62;
+      state.shake = .54;
+      state.white = .3;
     } else if (phase === 'after') {
       say('sigilAfter', { x: state.target.x, y: state.ground + 3, z: state.target.z });
     }
@@ -1166,7 +1187,7 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
       wave.mesh.visible = false;
       wave.mat.opacity = 0;
     }
-    brushHistory.length = 0;
+    seal.visible = false;
   }
 
   function finish(silent = false) {
@@ -1211,7 +1232,7 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
     get white() { return state.white; },
     get heat() { return state.heat; },
     get dark() { return state.dark; },
-    get fov() { return state.phase === 'impact' ? 10 * Math.exp(-Math.max(0, state.t - SKY.IMPACT) * 2.1) : view.k * 6.5; },
+    get fov() { return view.k * 3.5; },
     get view() { return view; },
     get post() { return post; },
     get gesture() {
@@ -1284,7 +1305,7 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
       state.firstPerson = !(isThird?.() ?? false);
       lastLayer = -1;
       lastPhase = 'idle';
-      brushHistory.length = 0;
+      seal.visible = false;
 
       if (camera) {
         camera.getWorldDirection(baseForward);
@@ -1292,8 +1313,10 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
         if (baseForward.lengthSq() < 1e-5) baseForward.set(0, 0, -1);
         else baseForward.normalize();
         baseSide.set(-baseForward.z, 0, baseForward.x);
+        castYaw = Math.atan2(baseSide.z, baseSide.x);
+        seal.rotation.y = -castYaw;
 
-        // Heroic stylish close-up shot framing the CASTER sweeping golden calligraphy brush + orbiting talismans with sky sigils rising behind!
+        // Start near the caster, then frame the array from the locked cast direction.
         drawEyeStart.copy(state.casterPos)
           .addScaledVector(baseForward, -5.8)
           .addScaledVector(baseSide, -2.2);
@@ -1301,9 +1324,9 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
         drawTgtStart.copy(state.casterPos).addScaledVector(baseForward, 7.5);
         drawTgtStart.y = state.casterPos.y + 4.6;
 
-        // Grand celestial wide shot framing all 92m sky sigils + 24 floating talismans + judgment pillar!
+        const distance = SIGIL_LAYOUT.camera.eyeBack * Math.max(1, 1.36 / camera.aspect);
         wideEyeEnd.copy(state.target)
-          .addScaledVector(baseForward, -SIGIL_LAYOUT.camera.eyeBack)
+          .addScaledVector(baseForward, -distance)
           .addScaledVector(baseSide, SIGIL_LAYOUT.camera.eyeSide);
         wideEyeEnd.y = ground + SIGIL_LAYOUT.camera.eyeY;
         wideTgtEnd.copy(state.target).addScaledVector(baseForward, SIGIL_LAYOUT.camera.targetAhead);
@@ -1349,6 +1372,7 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
         tal.mat.uniforms.uPower.value = 0.05;
       }
       connectors.visible = true;
+      seal.visible = true;
       core.visible = true;
       pressureShell.visible = true;
       glow.visible = true;
@@ -1404,16 +1428,16 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
         casterSeal.rotation.z = now * 0.65;
         const tipWorld = updateCalligraphyBrush(now, drawPower);
 
-        // Orbiting 6 miniature glowing talismans swirling around the caster while drawing!
-        miniTalismans.forEach((mt, idx) => {
-          const a = mt.offset + now * (2.4 + state.charge * 3.2);
-          const rr = 2.15 + 0.35 * Math.sin(now * 3.2 + idx);
-          mt.mesh.position.set(Math.cos(a) * rr, 1.55 + Math.sin(now * 2.8 + idx) * 0.45, Math.sin(a) * rr);
-          mt.mesh.rotation.set(0, -a + Math.PI / 2, Math.sin(now * 4 + idx) * 0.12);
+        for (const mt of miniTalismans) {
+          const a = .36 * now + mt.rank * .57;
+          const x = mt.side * (1.32 + mt.rank * .56 + .12 * Math.sin(a));
+          mt.mesh.position.copy(baseSide).multiplyScalar(x).addScaledVector(baseForward, 1.42 - mt.rank * .86);
+          mt.mesh.position.y = 1.26 + mt.rank * .45 + Math.sin(a*4.) * .12;
+          mt.mesh.rotation.set(0, -castYaw - mt.side*.34, -mt.side*(.12+.07*mt.rank), 'YXZ');
           mt.mat.uniforms.uNow.value = now;
-          mt.mat.uniforms.uPower.value = drawPower * 0.95;
-          mt.mat.uniforms.uWrite.value = clamp01(now * 2.8 - idx * 0.12);
-        });
+          mt.mat.uniforms.uPower.value = drawPower * (1-smooth(.9,1.6,now));
+          mt.mat.uniforms.uWrite.value = clamp01(now * 3.1 - mt.rank * .32);
+        }
 
         // Shooting laser beam from brush tip up to newly ignited sky sigil layer!
         skyShootLine.visible = state.shootFlash > 0.02;
@@ -1435,11 +1459,11 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
         if (local >= 0.98 && !layer.lockedIn) {
           layer.lockedIn = true;
           layer.snapT = 1.0;
-          state.shake = Math.max(state.shake, 0.24);
         }
         layer.snapT = Math.max(0, layer.snapT - step * 3.8);
 
-        const burn = smooth(SKY.IMPACT + 0.4 + i * 0.14, SKY.END - 0.55, now);
+        const drain = smooth(SKY.BREAK + (8-i)*.05, SKY.IMPACT + .4 + (8-i)*.06, now);
+        const burn = smooth(SKY.IMPACT + .15 + (8-i)*.07, SKY.BEAM_END + 1.05, now);
         const power = smooth(0, 0.14, local) * (1 - burn) * (0.76 + 0.32 * state.charge);
         layer.mat.uniforms.uNow.value = now;
         layer.mat.uniforms.uWrite.value = local;
@@ -1447,15 +1471,10 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
         layer.mat.uniforms.uPulse.value = state.charge;
         layer.mat.uniforms.uSnap.value = layer.snapT;
 
-        layer.spin = (layer.spin ?? i * 0.43) + step * layer.speed * (0.85 + state.charge * 3.4 + (state.struck ? 4.2 : 0));
-        layer.mesh.rotation.order = 'YXZ';
-        layer.mesh.rotation.x = -Math.PI / 2 + layer.tilt;
-        layer.mesh.rotation.y = layer.yaw;
+        layer.spin = i*.43 + layer.speed * (now + .65 * state.charge);
         layer.mesh.rotation.z = layer.spin;
-
-        // Snappy dramatic expand-punch when locking in!
-        const open = 0.72 + 0.28 * smooth5(local) + layer.snapT * 0.14;
-        layer.mesh.scale.setScalar(open * (1 + 0.03 * Math.sin(now * 2.2 + i)));
+        layer.mat.uniforms.uFacing.value = layer.spin + layer.yaw + castYaw;
+        layer.mesh.scale.setScalar((.84 + .16*smooth5(local)) * (1 - .58*drain));
 
         if (local >= 0.04 && i > lastLayer) {
           lastLayer = i;
@@ -1466,29 +1485,34 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
         }
       });
 
-      // Update 24 Giant Floating 3D Talisman Banners (凌空巨符)!
-      const talFade = 1 - smooth(SKY.IMPACT + 0.5, SKY.END - 0.9, now);
       const converge = smooth(SKY.CHARGE, SKY.FALL, now);
-      talismans.forEach((tal, i) => {
-        const tw = clamp01((now - tal.drawAt) / 0.36);
-        tal.mesh.visible = tw > 0.002 && talFade > 0.01;
-        if (!tal.mesh.visible) return;
-        const spinSpd = (tal.outerRing ? 0.16 : 0.28) * (1 + state.charge * 2.6 + converge * 2.8);
-        const ang = tal.baseAngle + now * spinSpd * tal.spinDir;
-        const rad = tal.baseRadius * (1 - converge * 0.48);
-        const y = tal.baseY + Math.sin(now * 2.4 + i) * 1.15 + converge * (CORE_Y - tal.baseY) * 0.35;
-        tal.mesh.position.set(Math.cos(ang) * rad, y, Math.sin(ang) * rad);
-        tal.mesh.rotation.set(
-          converge * 0.38 * (tal.outerRing ? 1 : -1),
-          -ang + Math.PI / 2,
-          Math.sin(now * 3.1 + i) * 0.08,
-        );
-        const sc = 0.75 + 0.25 * smooth5(tw) + converge * 0.25;
-        tal.mesh.scale.setScalar(sc);
+      const inscription = smooth(.92, 2.23, now) * (1 - smooth(SKY.BREAK, SKY.FALL+.05, now));
+      seal.visible = inscription > .001;
+      seal.scale.setScalar(.78 + .22*smooth(.85,2.3,now) - .72*converge);
+      sealMat.uniforms.uTime.value = now;
+      sealMat.uniforms.uOpen.value = inscription;
+      sealMat.uniforms.uFocus.value = state.charge + 2*converge;
+
+      // Two mirrored fans. Their inner edges stay outside the seal until it closes.
+      for (const tal of talismans) {
+        const tw = clamp01((now - tal.drawAt) / .46);
+        const fade = 1 - smooth(SKY.CHARGE+.19 + tal.rank*.038, SKY.FALL+.14, now);
+        tal.mesh.visible = tw > .002 && fade > .005;
+        if (!tal.mesh.visible) continue;
+        const a = .18 + tal.rank*.21 + .035*Math.sin(now*1.7);
+        const arc = Math.pow(tal.rank/5, 1.46);
+        const lateral = (tal.outerRing ? 58-20*arc : 46-18*arc) + .7*Math.sin(now*2+a);
+        const x = tal.side * (lateral + 5*(1-smooth5(tw))) * (1-.56*converge);
+        const ahead = (tal.outerRing ? 6 : 10) + tal.rank * 1.25;
+        tal.mesh.position.copy(baseSide).multiplyScalar(x).addScaledVector(baseForward, ahead);
+        tal.mesh.position.y = 20 + tal.rank*7 + (tal.outerRing ? 4 : 0)
+          + Math.sin(now*2+a)*.62 + 4*converge - 4*(1-smooth5(tw));
+        tal.mesh.rotation.set(.05, -castYaw - tal.side*.19, -tal.side*(a*.52+converge*.8), 'YXZ');
+        tal.mesh.scale.setScalar((.7+.3*smooth5(tw))*(1-.78*converge));
         tal.mat.uniforms.uNow.value = now;
         tal.mat.uniforms.uWrite.value = tw;
-        tal.mat.uniforms.uPower.value = smooth(0, 0.15, tw) * talFade * (0.88 + 0.25 * state.charge);
-      });
+        tal.mat.uniforms.uPower.value = smooth(0,.22,tw)*fade;
+      }
 
       if (!state.drawCount) state.drawCount = Math.min(layers.length, Math.floor(state.draw * 5.2));
       if (!state.armed && state.t > state.audioTick) {
@@ -1496,12 +1520,14 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
         say('sigilCharge', { charge: state.charge, x: state.target.x, y: state.ground + 58, z: state.target.z });
       }
 
-      updateConnectors(now, smooth(0.45, 1.5, now) * (1 - smooth(SKY.IMPACT, SKY.END - 1.1, now)) * SIGIL_LAYOUT.connector.opacity);
-      emitDrawMotes(now);
-      if (state.charge > 0.06) emitGatherMotes(state.charge);
+      updateConnectors(smooth(1.56, 2.26, now) * (1 - smooth(SKY.BREAK, SKY.FALL, now)) * SIGIL_LAYOUT.connector.opacity);
+      if (now < SKY.BREAK) {
+        emitDrawMotes(now);
+        if (state.charge > .06) emitGatherMotes(state.charge);
+      }
 
-      // Update Celestial Core & 5 Thick Glowing Astrolabe Rings
-      const coreVisible = now > SKY.DRAW * 0.35 && now < SKY.IMPACT + 0.25;
+      const coreLife = smooth(1.42,2.04,now) * (1-smooth(SKY.FALL, SKY.IMPACT+.24,now));
+      const coreVisible = coreLife > .001;
       core.visible = coreVisible;
       pressureShell.visible = coreVisible;
       glow.visible = coreVisible;
@@ -1510,25 +1536,21 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
       coreMat.uniforms.uNow.value = now;
       coreMat.uniforms.uCharge.value = coreCharge;
       coreMat.uniforms.uBurst.value = smooth(SKY.BREAK, SKY.IMPACT, now);
-      coreMat.uniforms.uPower.value = coreVisible ? 0.18 + coreCharge * 0.9 + 0.2 * Math.sin(now * 14) ** 2 : 0;
-      const coreScale = 0.75 + coreCharge * 4.2 + (state.armed ? 0.8 * smooth(SKY.BREAK, SKY.IMPACT, now) : 0);
-      core.scale.setScalar(coreScale * (0.95 + 0.07 * Math.sin(now * 11)));
-      core.position.y = CORE_Y - 0.6 * smooth(SKY.BREAK, SKY.IMPACT, now);
-
+      coreMat.uniforms.uPower.value = coreLife * (.36 + coreCharge);
+      const coreScale = .75 + coreCharge*3.5 - 1.25*converge;
+      core.scale.setScalar(coreScale);
+      core.position.y = CORE_Y;
       shellMat.uniforms.uNow.value = now;
-      shellMat.uniforms.uPower.value = coreVisible ? 0.12 + coreCharge * 0.42 : 0;
-      pressureShell.scale.setScalar(2.0 + coreCharge * 5.2 + smooth(SKY.BREAK, SKY.IMPACT, now) * 3.8);
-      glow.material.opacity = coreVisible ? 0.22 + coreCharge * 0.38 : 0;
+      shellMat.uniforms.uPower.value = coreLife * .52;
+      pressureShell.scale.setScalar(coreScale*1.3);
+      glow.material.opacity = coreLife * (.45 + coreCharge*.46);
       glow.position.copy(core.position);
-      glow.scale.setScalar(5.5 + coreCharge * 8.5 + smooth(SKY.BREAK, SKY.IMPACT, now) * 5.2);
-
-      coreRings.forEach(({ mesh: ring, spec }, i) => {
-        ring.position.copy(core.position);
-        ring.rotation.x = Math.PI / 2 + spec.tilt + Math.sin(now * 0.4 + i) * 0.04;
-        ring.rotation.y = spec.yaw - now * spec.speed * 0.35;
-        ring.rotation.z = now * spec.speed * (1 + coreCharge * 1.8);
-        ring.material.opacity = coreVisible ? spec.opacity * (0.75 + coreCharge * 0.55) * (1 - smooth(SKY.IMPACT, SKY.IMPACT + 0.5, now)) : 0;
-      });
+      glow.scale.setScalar(8.5 + coreCharge*12);
+      for (const { mesh: ring, spec } of coreRings) {
+        ring.rotation.y = spec.yaw + now * spec.speed - castYaw;
+        ring.material.opacity = coreLife * spec.opacity;
+        ring.scale.setScalar(.62+.38*coreCharge-.35*converge);
+      }
 
       moteMat.uniforms.uNow.value = now;
       moteMat.uniforms.uGather.value = smooth(SKY.DRAW * 0.4, SKY.BREAK, now);
@@ -1553,13 +1575,16 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
           mesh.scale.set(rScale * (1 + 0.05 * Math.sin(now * 16 + i)), Math.max(0.1, length), rScale * (1 + 0.05 * Math.cos(now * 14 + i)));
           mesh.position.y = CORE_Y - length * 0.5;
           mat.uniforms.uNow.value = now;
-          mat.uniforms.uFront.value = Math.max(0, 1 - front);
           mat.uniforms.uPower.value = fade * [0.84, 0.90, 0.98][i] * (0.76 + 0.24 * Math.sin(now * 9 + i) ** 2);
         }
+        beamTip.position.y = CORE_Y - length;
+        const tipLife = 1 - smooth(SKY.IMPACT, SKY.IMPACT+.42, now);
+        beamTip.scale.set(17+front*15, 16+front*5, 1);
+        beamTip.material.opacity = tipLife * 1.45;
         beamCore.visible = true;
         beamCore.scale.set(1 + 0.14 * Math.sin(now * 20), Math.max(0.1, length), 1 + 0.14 * Math.cos(now * 18));
         beamCore.position.y = CORE_Y - length * 0.5;
-        beamCore.material.opacity = fade * 0.34 * (0.82 + 0.18 * Math.sin(now * 22) ** 2);
+        beamCore.material.opacity = fade * .66 * (.92 + .08 * Math.sin(now * 12) ** 2);
         beamBands.forEach((band, i) => {
           const k = (band.offset + now * band.speed) % 1;
           band.mesh.visible = front >= 1;
@@ -1615,19 +1640,13 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
         for (const wave of shockWaves) wave.mesh.visible = false;
       }
 
-      // Dynamic Heroic Camera: stylish foreground calligraphy hero shot (0..0.75s) → grand celestial wide panorama!
-      const sweepU = smooth5(clamp01((now - 0.65) / (SKY.CHARGE - 0.65)));
+      // A single continuous pullback. Keep the same framing through auto-release.
+      const sweepU = smooth5((now-.52)/2.18);
       view.eye.lerpVectors(drawEyeStart, wideEyeEnd, sweepU);
       view.target.lerpVectors(drawTgtStart, wideTgtEnd, sweepU);
-      // Subtle heroic orbital drift so the sky array feels alive and monumental
-      const orbitDrift = Math.sin(now * 0.45) * 3.8 * sweepU;
-      view.eye.addScaledVector(baseSide, orbitDrift);
-
-      const warp = Math.max(
-        smooth(SKY.DRAW * 0.55, SKY.BREAK, now) * 0.62,
-        state.armed ? smooth(SKY.BREAK, SKY.IMPACT, now) * 1.12 : 0,
-        state.struck ? Math.exp(-(now - SKY.IMPACT) * 1.45) * 1.42 : 0,
-      );
+      view.target.y -= 5 * smooth(SKY.FALL, SKY.BEAM_END+.35, now);
+      const warp = .12 * state.charge * (1-smooth(SKY.BREAK, SKY.IMPACT, now))
+        + .32 * smooth(SKY.FALL, SKY.IMPACT, now) * (1-smooth(SKY.IMPACT, SKY.BEAM_END, now));
       const postReturn = state.armed ? smooth(SKY.BEAM_END + 0.75, SKY.END - 0.08, now) : 0;
       const postFade = 1 - postReturn;
       post.on = true;
@@ -1639,8 +1658,7 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
       post.warp = warp * postFade;
       post.glow = (warp * 0.34 + state.white * 0.32) * postFade;
 
-      if (state.armed) view.k = 1 - smooth(SKY.BEAM_END + 0.35, SKY.END - 0.08, now);
-      else view.k = smooth5(clamp01(now / 0.65)) * 0.92;
+      view.k = smooth5(now/.72) * (1-smooth5((now-4.85)/2.49));
 
       if (now >= SKY.END - 0.02) {
         say('sigilEnd');
@@ -1651,8 +1669,6 @@ export function createSkyJudgment({ scene, world, fx, ruin, isThird }) {
   };
 
   function armedOrDark(now) {
-    if (now < SKY.BREAK) return 0.24 + 0.62 * smooth(0.45, SKY.BREAK, now);
-    if (now < SKY.END - 1.2) return 0.82 * (1 - smooth(SKY.BEAM_END + 0.3, SKY.END - 1.2, now));
-    return 0.04;
+    return .78 * smooth(.08, 2.72, now) * (1-smooth(SKY.BEAM_END, SKY.END-.5, now));
   }
 }

@@ -154,6 +154,7 @@ lap('start');
 const air = createAir();
 const world = await createWorld({ air, renderer, scene, say, turn });
 const camera = new THREE.PerspectiveCamera(world.fov, innerWidth / innerHeight, 0.12, world.far);
+const guardGroundPose = new THREE.Vector3();
 fitting.push(() => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 // ?marks: a burnt patch and a frozen one by the start, to see that the ground takes what magic will write to it
 if (q.has('marks')) { world.mark(-5, 27, 4.5, 0, 1); world.mark(5.5, 26, 4.5, 1, 1); }
@@ -322,6 +323,7 @@ const TOWN_STOPS = [
   { name: '南区庄园', x: -40, z: -38, fx: -52, fz: -52 },
   { name: '西翼哨所', x: -106, z: -18, fx: -120, fz: -12 },
   { name: '北谷远村', x: 18, z: 110, fx: 10, fz: 124 },
+  { name: '北谷山门', x: 56, z: 99, fx: 56, fz: 118 },
 ];
 const townTip = document.getElementById('town-tip');
 let tourTownAt = -1;
@@ -353,7 +355,7 @@ function syncFlyTip(pulse = false) {
     lastFlying = on;
     flyTip.classList.toggle('on', on);
     const w = flyTip.querySelector('.w');
-    if (w) w.textContent = on ? '飞行中 · Space升 Alt降' : '自由飞行';
+    if (w) w.textContent = on ? '飞行中 · 空格上升 / Alt 下降' : '自由飞行';
   }
   if (pulse) {
     flyTip.classList.remove('done'); void flyTip.offsetWidth; flyTip.classList.add('done');
@@ -570,6 +572,11 @@ function tick(dt) {
   if (wide > 0) { camera.updateMatrixWorld(true); wideQ.setFromRotationMatrix(wideM.lookAt(farView.eye, farView.target, camera.up)); camera.position.lerp(farView.eye, wide); camera.quaternion.slerp(wideQ, wide); }
   // (and shakes the eye)
   if (blast.shake + hole.shake + twister.shake + (spells?.shake ?? 0) + (gather?.shake ?? 0) + (zenith?.shake ?? 0) + (duel?.shake ?? 0) + (cleave?.shake ?? 0) + (giant?.shake ?? 0) > 0.002) { const s = shakeScale * (blast.shake + hole.shake + (spells?.shake ?? 0) + (gather?.shake ?? 0) + (zenith?.shake ?? 0) + twister.shake * 0.5 + (duel?.shake ?? 0) + (cleave?.shake ?? 0) * 0.8 + (giant?.shake ?? 0) * 0.6); shaking += dt; camera.rotateX(Math.sin(shaking * 61) * Math.sin(shaking * 37 + 1) * 0.03 * s); camera.rotateY(Math.sin(shaking * 53 + 2) * Math.sin(shaking * 29) * 0.03 * s); camera.rotateZ(Math.sin(shaking * 47 + 4) * 0.018 * s); }
+  if (!free && spells?.quakeDip) {
+    const dip=spells.quakeDip;
+    camera.rotateX((walker.pitch-(third ? .36 : .82))*dip);
+    if (!third) camera.position.y-=.48*dip;
+  }
   const fault = spells?.quakeLens;
   if (fault?.z>0) camera.rotateZ(.045*fault.z*Math.cos(fault.w*6));
   // (and the Cleave's blows)
@@ -676,7 +683,11 @@ function tick(dt) {
   post.sear(camera, zenith?.sear, air.uniforms.uNow.value);
   // (in stopped time the eye has all the time it wants to get used to a glare: the blaze over the whole view and the closing of the eye for fire ease off)
   post.heat = Math.min(1, fire.glare * 0.85 + (spells?.glare ?? 0) * 0.6 + (spells?.atomicHeat ?? 0)) * (1 - 0.6 * time.on);
+  // Only the rendered caster rides in the forehead. Keep locomotion and anchors on the walker.
+  const seat = me?.body.visible && spells?.susanooSeat;
+  if (seat) { guardGroundPose.copy(me.body.position); me.body.position.copy(seat); }
   safe('post.render', () => post.render(scene, camera, free || skyShot.k > .04 || (third && me) || (giant?.view.k ?? 0) > 0.03 || (zenith?.view.k ?? 0) > 0.03 || (spells?.atomicView?.k ?? 0) > 0.03 ? null : staff, SUN));
+  if (seat) { me.body.position.copy(guardGroundPose); me.body.updateMatrixWorld(true); }
 }
 
 // (the measuring tools were written for a figure seen from behind: these are the same handles on one seen from within)
@@ -826,12 +837,12 @@ if (!capture) {
     shownAs = as;
     document.body.classList.toggle('gamepad', as !== 'keys');
     hint.innerHTML = as === 'keys' ? keysTold : padTold();
-    if (resetTip) { resetTip.querySelector('.k').innerHTML = as === 'keys' ? '<span class="pb pill">R</span>' : G('north'); resetTip.querySelector('.w').textContent = as === 'keys' ? '重置' : '按住重置'; }
+    if (resetTip) { resetTip.querySelector('.k').innerHTML = as === 'keys' ? '<span class="pb pill">R</span>' : G('north'); resetTip.querySelector('.w').textContent = as === 'keys' ? '重置草甸' : '按住重置'; }
     if (treeTip) treeTip.hidden = as !== 'keys' || Boolean(duel) || !spells || capture;
     resume.textContent = as === 'keys' ? '点击继续' : '按 Start 键继续';
     if (cutTip) cutTip.innerHTML = as === 'keys' ? '拖动切割' : `按住 ${G('r2')}，移动 ${G('rs')} 切割`;
     if (duel) duel.device = as;
-    menu?.foot(as === 'keys' ? `方向键移动${dot}Enter 确认${dot}Esc 返回` : `${G('dpad')} 移动${dot}${G('south')} 确认${dot}${G('east')} 返回`);
+    menu?.foot(as === 'keys' ? `<kbd>方向键</kbd> 移动　<kbd>Enter</kbd> 确认　<kbd>Esc</kbd> 返回` : `${G('dpad')} 移动${dot}${G('south')} 确认${dot}${G('east')} 返回`);
     if (menu?.shown) menu.draw();
     told();
   };
@@ -987,7 +998,7 @@ if (!capture) {
   lab.music = music; lab.sound = sound;
   if (!testing) settle();
   const BACK = { do: 'back', text: '返回' };
-  const key = (k, what) => `<i>${k}</i><span>${what}</span>`;
+  const key = (k, what) => `<div class="binding"><i>${k}</i><span>${what}</span></div>`;
   const pages = {
     main: () => ({
       text: net?.state.why ? `<p><b>${WHY[net.state.why] ?? '连接失败'}</b></p>` : '',
@@ -998,7 +1009,7 @@ if (!capture) {
         { do: 'practise', text: '练习' },
         dev && { do: 'rules', text: '对战规则', value: duel.sets[rulesKey].name },
         { do: 'controls', text: '操作说明' },
-        { do: 'settings', text: '设置' },
+        { do: 'settings', text: '游戏设置' },
         { do: 'credits', text: '制作人员' },
       ],
       after: online ? '' : '<p class="small">与其他玩家的对战由 Patch 提供</p>',
@@ -1015,11 +1026,11 @@ if (!capture) {
         ? [[G('ls'), '移动'], [G('rs'), '瞄准'], [G('south'), '跳跃，空中可再跳一次'], [G('r2'), `冲刺；按住 ${G('south')} 时向上冲`], [`轻按 ${G('r1')}`, '闪电'], [`按住 ${G('r1')}`, '火焰，蓄力越久越大'], [G('l2'), '护盾'], [G('west'), '石墙'], [G('north'), '爆炸'], [`按住 ${G('l1')}`, '霜冻'], [G('r3'), '切换视角'], [G('start'), '暂停']]
         : [[G('ls'), '移动'], [G('rs'), '观察'], [G('l3'), '冲刺'], [G('south'), '跳跃'], [G('east'), `冲刺；按住 ${G('south')} 时向上冲`], [G('r2'), '施法；按住蓄力'], [`${G('l1')} / ${G('r1')}`, '切换法术'], [`${G('r2')}，再按住 ${G('r2')} 并移动 ${G('rs')}`, '斩击：时间暂停；画线后松手切割'], [G('l2'), '斩击：取消'], ...(gather ? [[`面向太阳按住 ${G('r2')}`, '聚日：松手后落下'], ...(zenith ? [[`按住 ${G('r2')}`, '天顶：瞄准后松手投掷']] : [])] : []), [`按住 ${G('north')}`, '重置草甸'], [G('r3'), '切换视角'], [G('start'), '暂停']])
         : duel ? [['W A S D', '移动'], ['Space', '跳跃，空中可再跳一次'], ['Shift', '冲刺；按住空格时向上冲'], ['左键轻按', '闪电'], ['左键按住', '火焰，蓄力越久越大'], ['右键', '护盾'], ['F', '石墙'], ['Q 或滚轮', '爆炸'], ['E 按住', '霜冻'], ['V', '切换视角'], ['P 或 Esc', '暂停'], ['M', '声音开关']]
-        : [['W A S D', '移动'], ['Shift', '冲刺；按住时空格可向上冲'], ['Space', '无限跳跃'], ['F', '自由飞行 / 悬停（Space 升、Alt 降、Shift 加速）'], ['E', '切换街区传送'], ['Tab', '法术书 · 选择后继续'], ['L', '切换昼夜'], ['Y', '下一棵试点树'], ['左键', '施法；按住蓄力'], [zenith ? '1 到 0、-，或滚轮' : gather ? '1 到 0，或滚轮' : '1 到 9，或滚轮', '切换法术'], ['9：按住并拖动', '斩击：时间暂停；画线后松手切割'], ['右键', '斩击：取消'], ...(gather ? [['0：面向太阳按住', '聚日：松手后落下'], ...(zenith ? [['-：按住', '天顶：瞄准后松手投掷']] : [])] : []), ['R', '重置草甸'], ['V', '切换视角'], ['P 或 Esc', '暂停'], ['M', '声音开关'], ['H', '显示或隐藏提示']]).map(([a, b]) => key(a, b)).join('')}</div>`,
+        : [['WASD', '移动'], ['Shift', '冲刺，配合空格向上冲'], ['空格', '连续跳跃'], ['F', '飞行 / 悬停，空格升、Alt 降、Shift 加速'], ['E', '切换街区传送'], ['Tab', '法术书，选择后继续游戏'], ['L', '切换昼夜'], ['Y', '下一棵试点树'], ['左键', '施法；按住蓄力'], ['滚轮', '切换法术，快捷键见法术书'], ['9', '斩击，按住左键画线后松开'], ['右键', '取消斩击'], ...(gather ? [['0', '聚日，面向太阳蓄力后松开'], ...(zenith ? [['-', '天顶，瞄准后松手投掷']] : [])] : []), ['R', '重置草甸'], ['V', '切换视角'], ['P / Esc', '暂停'], ['M', '声音开关'], ['H', '显示或隐藏提示']]).map(([a, b]) => key(a, b)).join('')}</div>`,
       lines: [BACK],
     }),
     book: () => ({
-      title: '法术书', grid: true, text: '<p class="book-note">选择法术后继续游戏</p>',
+      title: '法术书', grid: true, text: '<p class="book-note">已装备　<b>' + SPELLS[spells.selected].name + '</b></p>',
       lines: [...SPELLS.map((s, i) => ({ do: 'equip', index: i, text: spellsBar.entry(i), on: spells.selected === i })), BACK],
     }),
     settings: () => ({
@@ -1034,10 +1045,10 @@ if (!capture) {
         dev && { do: 'menus', text: '菜单音效', value: MENUS.find(([k]) => k === SET.menu)?.[1] ?? '纸页', off: !SET.sound },
         music && { do: 'music', text: '音乐', value: SET.music ? '开' : '关' },
         music && !begun && { do: 'piece', text: '曲目', value: music.pieces.find((p) => p.id === SET.piece)?.name ?? '', off: !SET.music || !SET.sound },
-        { do: 'view', text: '视角', value: SET.behind ? '角色后方' : '第一人称' },
+        { do: 'view', text: '视角', value: SET.behind ? '第三人称' : '第一人称' },
         { do: 'mouse', text: '鼠标灵敏度', slide: mouseAt() / (MOUSE.length - 1), home: MOUSE.indexOf(100) / (MOUSE.length - 1), value: `${MOUSE[mouseAt()]}%` },
         dev && { do: 'look', text: '视角灵敏度', value: LOOKS[SET.look] ?? '默认' },
-        { do: 'padkind', text: '手柄显示为', value: KINDS.find(([k]) => k === SET.pad)?.[1] ?? KINDS[0][1] },
+        { do: 'padkind', text: '手柄图标', value: KINDS.find(([k]) => k === SET.pad)?.[1] ?? KINDS[0][1] },
         { do: 'defaults', text: '恢复默认设置' },
         BACK,
       ],
@@ -1045,11 +1056,11 @@ if (!capture) {
     // (in a game: stopped, or, against another player, only the mouse let go, for their page goes on)
     pause: () => ({
       title: net?.playing ? '' : '已暂停', esc: 'resume',
-      lines: [{ do: 'resume', text: '继续游戏' }, spells && { do: 'book', text: '法术书', value: 'Tab' }, { do: 'controls', text: '操作说明' }, { do: 'settings', text: '设置' }, { do: 'leave', text: net?.playing ? '离开对战' : '返回标题界面' }],
+      lines: [{ do: 'resume', text: '继续游戏' }, spells && { do: 'book', text: '法术书', value: device === 'pad' ? '' : 'Tab' }, { do: 'controls', text: '操作说明' }, { do: 'settings', text: '游戏设置' }, { do: 'leave', text: net?.playing ? '离开对战' : '返回标题界面' }],
     }),
     credits: () => ({
       title: '制作人员',
-      text: '<p><b>Small Magic</b> 由 blendi 制作，Patch 参与开发。</p><p>音乐：“Achaidh Cheide”“Enchanted Valley”“Evening Fall (Harp)”，作者 Kevin MacLeod（incompetech.com），依 Creative Commons 署名 4.0 许可使用。</p><p>聚日合唱：“Agnus Dei X”，作者 Kevin MacLeod，许可同上。天顶音乐：“Fate and Fortune”，作者 Scott Buckley，依 CC-BY 4.0 许可使用。</p><p>草地、法杖、法术与符阵均由代码绘制；徽章与生命值边框由图像模型生成。</p><p>巫师模型及动作来自 Mixamo，录音素材来自 Sonniss GDC Game Audio Bundles。</p><p>基于 three.js 与 Steven Bobyn 的 three-avbd 构建。</p>',
+      text: '<p><b>魔法世界</b> 基于原作《Small Magic》改编。原作由 blendi 制作，Patch 参与开发。</p><p>音乐：“Achaidh Cheide”“Enchanted Valley”“Evening Fall (Harp)”，作者 Kevin MacLeod（incompetech.com），依 Creative Commons 署名 4.0 许可使用。</p><p>聚日合唱：“Agnus Dei X”，作者 Kevin MacLeod，许可同上。天顶音乐：“Fate and Fortune”，作者 Scott Buckley，依 CC-BY 4.0 许可使用。</p><p>草地、法杖、法术与符阵均由代码绘制；徽章与生命值边框由图像模型生成。</p><p>巫师模型及动作来自 Mixamo，录音素材来自 Sonniss GDC Game Audio Bundles。</p><p>基于 three.js 与 Steven Bobyn 的 three-avbd 构建。</p>',
       lines: [BACK],
     }),
   };
@@ -1070,7 +1081,7 @@ if (!capture) {
     toTitle('main');
   };
   const menu = !testing ? createMenu({
-    root: lobby, name: '<span class="logo" role="img" aria-label="Small Magic"></span>', under: duel ? '巫师对决' : '自由沙盒', pages,
+    root: lobby, name: '<span class="logo">魔法世界</span>', under: duel ? '巫师对决' : '自由沙盒', pages,
     hear: (what, l) => { if (l?.do !== 'menus') sound?.cue('menu', { set: SET.menu, what: what === 'choose' && ['practise', 'friend', 'quick', 'sandbox'].includes(l?.do) ? 'start' : what }); },
     act: (l) => {
       const act = l.do;

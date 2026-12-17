@@ -126,6 +126,14 @@ export function createHands() {
       left:{pos:[-.202,-.012,-.57],rot:[-.44,2.33,-.22]},
       right:{pos:[.202,-.012,-.57],rot:[-.44,-2.33,.22]},
     },
+    quakeRaise: {
+      left:{pos:[-.245,-.174,-.67],rot:[-.62,2.42,-.46]},
+      right:{pos:[.218,.012,-.60],rot:[-.41,-2.45,.48]},
+    },
+    quakeSmash: {
+      left:{pos:[-.31,-.21,-.63],rot:[-.65,2.31,-.5]},
+      right:{pos:[.079,-.116,-.69],rot:[-.67,-2.54,.14]},
+    },
     quakePull: {
       left:{pos:[-.335,-.127,-.59],rot:[-.88,2.08,-.59]},
       right:{pos:[.335,-.127,-.59],rot:[-.88,-2.08,.59]},
@@ -246,11 +254,11 @@ export function createHands() {
   function blendHand(hand, pose, key, charge, push, dt) {
     const oneHandPose = key === 'red' || key === 'redReturn' || key === 'redIdle' || key === 'kirinCharge' || key === 'kirinDrop' || key === 'kirinIdle' || key === 'babylonIdle' || key === 'babylonOpen' || key === 'babylonEa' || key === 'domainVoidCharge' || key === 'domainVoidLive';
     const poseKey = oneHandPose && hand.side < 0 ? 'idle' : key;
-    const k = 1 - Math.exp(-dt * 14);
+    const k = 1 - Math.exp(-dt * (key==='quakeSmash'?24:14));
     hand.root.position.lerp(V(pose.pos[0], pose.pos[1], pose.pos[2]), k);
     hand.target.setFromEuler(hand.angles.set(...pose.rot));
     hand.root.quaternion.slerp(hand.target,k);
-    const grip = key==='quakeReach'?'open':key==='quakeIdle'?'idle':key.startsWith('quake')?'fist':key==='chibakuClap'?'domainShrineCharge':key==='chibakuHold'?'open':key==='chibakuDrop'?'fist':key==='chibakuIdle'?'idle':poseKey;
+    const grip = hand.side<0 && (key==='quakeRaise'||key==='quakeSmash')?'open':key==='quakeReach'?'open':key==='quakeIdle'?'idle':key.startsWith('quake')?'fist':key==='chibakuClap'?'domainShrineCharge':key==='chibakuHold'?'open':key==='chibakuDrop'?'fist':key==='chibakuIdle'?'idle':poseKey;
     hand.rig.setPose(grip);
     if(grip!=='solarGrip') shapeFingers(hand, grip, charge, 1);
     hand.rig.update(dt);

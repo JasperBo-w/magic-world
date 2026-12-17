@@ -1,12 +1,15 @@
 // 完全体·须佐能乎（Complete Body Susanoo）+ 因陀罗之矢（Indra's Arrow）
 // 切到 U 键后：
-//   - 左键（未开启时）：觉醒 13.5 米高的紫色完全体须佐能乎，玩家驾驭巨型武神自由行走、无限跳翱翔、连按冲刺！
-//   - 左键（开启期间）：挥舞 15 米查克拉太刀释放三段连斩，斩出横跨 22 米的紫炎剑气波沿 3D 准星方向劈碎塔楼与大地！
+//   - 左键：肋骨护体、半身骨架、覆甲和展翼。形态改变不接管玩家移动。
+//   - 再按左键：三段连斩，剑气沿准星劈碎塔楼与大地。
 //   - 右键按住 → 松手（开启期间）：须佐左臂拉开雷电大弓凝聚「因陀罗之矢」，松手以超音速沿 3D 准星轰穿远方并爆发 38 米紫蓝雷暴巨爆！
 import * as THREE from 'three';
+import { createChakraGuard } from './susanoo-guard.js';
+import { createGuardEffects } from './susanoo-effects.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const TAU = Math.PI * 2;
+const AWAKEN = 1.68, SCALE = 1.7;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth5 = (t) => { const x = clamp(t, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
 
@@ -88,44 +91,13 @@ function makeWaveMat() {
         if (uAlpha <= 0.001) discard;
         // Crescent arc across U (0..1) and sharp leading edge across V (0..1)
         float edge = sin(vUv.x * 3.14159265);
-        float front = exp(-pow((vUv.y - 0.82) / 0.18, 2.0));
+        float front = exp(-pow(abs(vUv.y - 0.86) / 0.115, 2.0));
         float tail = smoothstep(0.0, 0.88, vUv.y) * (1.0 - smoothstep(0.88, 1.0, vUv.y));
         float flare = 0.7 + 0.3 * sin(vUv.x * 28.0 - uTime * 24.0);
         vec3 col = mix(vec3(0.45, 0.12, 0.95), vec3(0.92, 0.78, 1.0), front);
         col += vec3(0.45, 0.85, 1.0) * front * flare * 0.55;
-        float a = clamp((front * 1.1 + tail * 0.55) * edge * uAlpha, 0.0, 1.0);
+        float a = clamp((front * 1.45 + tail * 0.78) * edge * uAlpha, 0.0, 1.0);
         gl_FragColor = vec4(col * 1.65, a);
-      }`,
-  });
-}
-
-// Electric Indra's Arrow lightning spear shader
-function makeIndraMat() {
-  return new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-    uniforms: {
-      uTime: { value: 0 },
-      uAlpha: { value: 0 },
-    },
-    vertexShader: /* glsl */ `
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }`,
-    fragmentShader: /* glsl */ `
-      varying vec2 vUv;
-      uniform float uTime;
-      uniform float uAlpha;
-      void main() {
-        if (uAlpha <= 0.001) discard;
-        float arc = 0.5 + 0.5 * sin(vUv.y * 42.0 - uTime * 36.0 + sin(vUv.x * 18.0) * 2.2);
-        vec3 col = mix(vec3(0.32, 0.58, 1.0), vec3(0.88, 0.96, 1.0), pow(arc, 2.0));
-        col += vec3(0.7, 0.32, 1.0) * (1.0 - arc) * 0.8;
-        gl_FragColor = vec4(col * 2.2, uAlpha);
       }`,
   });
 }
@@ -160,176 +132,12 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
   root.visible = false;
   scene?.add(root);
 
-  const armorMat = makeChakraMat('#1b053f', '#a85aff', 0.66, THREE.NormalBlending);
-  const brightMat = makeChakraMat('#340d7e', '#d89eff', 0.78, THREE.NormalBlending);
-  const bladeMat = makeChakraMat('#4a14b8', '#f0d8ff', 0.88, THREE.AdditiveBlending);
-  const wingMat = makeChakraMat('#1f064d', '#a254ff', 0.56, THREE.NormalBlending);
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffe97d, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-  const gemMat = new THREE.MeshBasicMaterial({ color: 0x8ef2ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  root.name = 'AstralGuard';
+  const guard = createChakraGuard(root), arcs = createGuardEffects(root);
+  const { titan, projectile: indraProj } = guard;
+  titan.scale.setScalar(SCALE);
 
-  // === Sculpted 13.5m Complete-Body Susanoo Samurai ===
-  const titan = new THREE.Group();
-  root.add(titan);
-
-  const addPart = (parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    m.rotation.set(rx, ry, rz);
-    m.frustumCulled = false;
-    m.renderOrder = 9;
-    parent.add(m);
-    return m;
-  };
-
-  // Pelvis & Samurai Tasset Skirt (y = 4.6)
-  const hips = new THREE.Group();
-  hips.position.y = 4.8;
-  titan.add(hips);
-  addPart(hips, new THREE.CylinderGeometry(1.55, 1.95, 1.35, 8), armorMat, 0, 0, 0);
-  // Layered Samurai tasset plates (草摺)
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * TAU + Math.PI / 6;
-    addPart(hips, new THREE.BoxGeometry(1.35, 2.2, 0.22), brightMat, Math.sin(a) * 1.85, -1.15, Math.cos(a) * 1.85, -0.22 * Math.cos(a), a, 0.22 * Math.sin(a));
-  }
-
-  // Articulated Armored Legs
-  function makeLeg(side) {
-    const pivot = new THREE.Group();
-    pivot.position.set(side * 1.15, 4.5, 0);
-    titan.add(pivot);
-    addPart(pivot, new THREE.CylinderGeometry(0.68, 0.52, 2.35, 7), armorMat, 0, -1.15, 0);
-    addPart(pivot, new THREE.OctahedronGeometry(0.58, 0), brightMat, 0, -2.3, 0.25); // knee plate
-    const shin = new THREE.Group();
-    shin.position.set(0, -2.35, 0);
-    pivot.add(shin);
-    addPart(shin, new THREE.CylinderGeometry(0.52, 0.42, 2.25, 7), armorMat, 0, -1.1, 0);
-    addPart(shin, new THREE.BoxGeometry(0.85, 0.48, 1.45), brightMat, 0, -2.1, 0.35); // samurai greave foot
-    return { pivot, shin };
-  }
-  const legL = makeLeg(-1);
-  const legR = makeLeg(1);
-
-  // Upper Torso (Heroic V-Tapered Samurai Chest + Ribcage + Pauldrons)
-  const torso = new THREE.Group();
-  torso.position.y = 0.65;
-  hips.add(torso);
-  addPart(torso, new THREE.CylinderGeometry(2.55, 1.45, 3.65, 8), armorMat, 0, 2.0, 0);
-  // Glowing Samurai Chest Plates & Rib Stripes
-  addPart(torso, new THREE.BoxGeometry(2.85, 1.6, 1.65), brightMat, 0, 2.7, 0.42, 0.12, 0, 0);
-  for (let i = 0; i < 3; i++) {
-    addPart(torso, new THREE.TorusGeometry(1.65 + i * 0.26, 0.11, 6, 16, Math.PI * 1.35), brightMat, 0, 0.95 + i * 0.65, 0.25, Math.PI / 2, 0, -Math.PI * 0.175);
-  }
-  // Massive Layered Samurai Shoulder Pauldrons (大袖肩甲)
-  for (const s of [-1, 1]) {
-    addPart(torso, new THREE.BoxGeometry(1.9, 0.45, 2.25), brightMat, s * 2.95, 3.65, 0, 0, 0, -s * 0.32);
-    addPart(torso, new THREE.BoxGeometry(2.2, 0.42, 2.05), armorMat, s * 3.3, 3.15, 0, 0, 0, -s * 0.55);
-    addPart(torso, new THREE.ConeGeometry(0.32, 1.35, 4), brightMat, s * 3.15, 4.2, -0.1, 0, 0, -s * 0.45);
-  }
-
-  // Head: Fierce Tengu Samurai Kabuto Helmet + Glowing Forehead Diamond Crystal Chamber
-  const head = new THREE.Group();
-  head.position.set(0, 4.35, 0.2);
-  torso.add(head);
-  addPart(head, new THREE.OctahedronGeometry(1.22, 1), armorMat, 0, 0.65, 0);
-  // Sweeping Kabuto V-Horns (兜前立)
-  for (const s of [-1, 1]) {
-    addPart(head, new THREE.ConeGeometry(0.24, 2.55, 4), brightMat, s * 1.05, 1.85, 0.55, 0.25, 0, -s * 0.65);
-    addPart(head, new THREE.BoxGeometry(0.42, 0.95, 1.25), armorMat, s * 1.15, 0.45, -0.25, 0, 0, -s * 0.18);
-  }
-  // Iconic Tengu Long Nose & Chin Guard
-  addPart(head, new THREE.ConeGeometry(0.22, 1.1, 5), brightMat, 0, 0.52, 1.32, Math.PI / 2 + 0.15, 0, 0);
-  // Fierce Glowing Eyes
-  addPart(head, new THREE.BoxGeometry(0.46, 0.14, 0.18), eyeMat, -0.44, 0.72, 1.05, 0, 0, -0.22);
-  addPart(head, new THREE.BoxGeometry(0.46, 0.14, 0.18), eyeMat, 0.44, 0.72, 1.05, 0, 0, 0.22);
-  // Luminous Forehead Diamond Crystal (眉心晶核)
-  const crownGem = addPart(head, new THREE.OctahedronGeometry(0.48, 0), gemMat, 0, 1.32, 0.92);
-  crownGem.scale.set(0.85, 1.35, 0.65);
-
-  // Colossal Twin Feathered-Blade Chakra Wings (18m wingspan — broad layered samurai pinions!)
-  function makeWing(side) {
-    const wing = new THREE.Group();
-    wing.position.set(side * 1.75, 3.35, -1.25);
-    torso.add(wing);
-    // Upper armored wing-spar ridge
-    const spar = new THREE.BoxGeometry(4.6, 0.55, 0.34);
-    spar.translate(side * 2.1, 0, 0);
-    addPart(wing, spar, brightMat, 0, 0.85, -0.2, -0.18, -side * 0.25, side * 0.38);
-    // 6 broad layered Tengu samurai blade-feathers
-    for (let i = 0; i < 6; i++) {
-      const len = 5.4 + (5 - i) * 0.92;
-      const w = 1.12 - i * 0.08;
-      const feather = new THREE.ConeGeometry(w, len, 4);
-      feather.scale(1.0, 1.0, 0.16);
-      feather.translate(0, len * 0.48, 0);
-      const angZ = -side * (0.72 + i * 0.22);
-      const angX = -0.26 - i * 0.05;
-      addPart(wing, feather, i % 2 === 0 ? wingMat : brightMat, side * (0.65 + i * 0.42), 1.05 - i * 0.48, -0.25 - i * 0.14, angX, -side * 0.22, angZ);
-    }
-    return wing;
-  }
-  const wingL = makeWing(-1);
-  const wingR = makeWing(1);
-
-  // Right Arm + 15m Glowing Purple Chakra Odachi Greatsword
-  const armR = new THREE.Group();
-  armR.position.set(3.25, 3.25, 0.15);
-  torso.add(armR);
-  addPart(armR, new THREE.CylinderGeometry(0.62, 0.50, 2.75, 7), armorMat, 0.35, -1.25, 0, 0, 0, 0.18);
-  const foreR = new THREE.Group();
-  foreR.position.set(0.62, -2.55, 0);
-  armR.add(foreR);
-  addPart(foreR, new THREE.CylinderGeometry(0.52, 0.44, 2.65, 7), brightMat, 0, -1.2, 0.25, -0.22, 0, 0);
-  // Colossal 15m Chakra Odachi Greatsword
-  const swordGroup = new THREE.Group();
-  swordGroup.position.set(0, -2.45, 0.55);
-  foreR.add(swordGroup);
-  addPart(swordGroup, new THREE.CylinderGeometry(0.16, 0.16, 2.6, 8), armorMat, 0, 0, -0.5, Math.PI / 2, 0, 0); // hilt
-  addPart(swordGroup, new THREE.TorusGeometry(0.52, 0.11, 6, 16), brightMat, 0, 0, 0.72); // tsuba guard
-  const odachiBlade = new THREE.ConeGeometry(0.56, 13.8, 4);
-  odachiBlade.scale(0.28, 1.0, 1.0);
-  odachiBlade.rotateX(Math.PI / 2);
-  odachiBlade.translate(0, 0, 7.6);
-  addPart(swordGroup, odachiBlade, bladeMat, 0, 0, 0);
-
-  // Left Arm + 9m Chakra Thunder Bow + Chargeable Indra's Arrow
-  const armL = new THREE.Group();
-  armL.position.set(-3.25, 3.25, 0.15);
-  torso.add(armL);
-  addPart(armL, new THREE.CylinderGeometry(0.62, 0.50, 2.75, 7), armorMat, -0.35, -1.25, 0, 0, 0, -0.18);
-  const foreL = new THREE.Group();
-  foreL.position.set(-0.62, -2.55, 0);
-  armL.add(foreL);
-  addPart(foreL, new THREE.CylinderGeometry(0.52, 0.44, 2.65, 7), brightMat, 0, -1.2, 0.25, -0.22, 0, 0);
-
-  // Chakra Thunder Bow mounted on left hand: rotate +90deg around X so when armL raises forward (rx = -PI/2),
-  // bowGroup +Z aims STRAIGHT FORWARD along the crosshair and bowArc stands vertically bulging forward!
-  const bowGroup = new THREE.Group();
-  bowGroup.position.set(0, -2.55, 0.42);
-  bowGroup.rotation.x = Math.PI / 2;
-  foreL.add(bowGroup);
-  const bowArc = addPart(bowGroup, new THREE.TorusGeometry(4.2, 0.24, 8, 28, Math.PI * 1.15), bladeMat, 0, 0, -1.6, 0, -Math.PI / 2, -Math.PI * 0.575);
-  bowArc.scale.set(1.0, 1.12, 1.0);
-  // Charged Indra's Arrow hovering along bowGroup +Z (points dead-forward when aiming!)
-  const indraMat = makeIndraMat();
-  const indraShaftGeo = new THREE.CylinderGeometry(0.16, 0.30, 13.5, 8);
-  indraShaftGeo.rotateX(Math.PI / 2);
-  const indraTipGeo = new THREE.ConeGeometry(0.68, 2.9, 6);
-  indraTipGeo.rotateX(Math.PI / 2);
-  indraTipGeo.translate(0, 0, 7.8);
-  const bowArrow = new THREE.Group();
-  bowArrow.add(new THREE.Mesh(indraShaftGeo, indraMat), new THREE.Mesh(indraTipGeo, indraMat));
-  // Glowing upper & lower bowstring lines meeting the arrow nock
-  const bowStrTop = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 4.9, 6), indraMat);
-  bowStrTop.position.set(0, 2.3, -2.6);
-  bowStrTop.rotation.x = -0.35;
-  const bowStrBot = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 4.9, 6), indraMat);
-  bowStrBot.position.set(0, -2.3, -2.6);
-  bowStrBot.rotation.x = 0.35;
-  bowArrow.add(bowStrTop, bowStrBot);
-  bowArrow.visible = false;
-  bowGroup.add(bowArrow);
-
-  // Awakening Aura Pillar + Ground Chakra Ring
+  // A soft backlight for the rising ribs.
   const pillarMat = makeChakraMat('#3a0d82', '#d286ff', 0.54, THREE.AdditiveBlending);
   const auraPillar = new THREE.Mesh(new THREE.CylinderGeometry(4.8, 6.2, 26, 20, 1, true), pillarMat);
   auraPillar.position.y = 13;
@@ -350,12 +158,7 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
     waves.push({ mesh, mat, active: false, pos: V(), vel: V(), dir: V(), life: 0, maxLife: 1.3, hitStep: 0, roll: 0 });
   }
 
-  // Flying Indra's Arrow Projectile + Cataclysmic Lightning Sphere
-  const indraProj = new THREE.Group();
-  indraProj.add(new THREE.Mesh(indraShaftGeo, indraMat), new THREE.Mesh(indraTipGeo, indraMat));
-  indraProj.visible = false;
-  root.add(indraProj);
-
+  // Lightning impact shell and ground pressure front.
   const indraBoomMat = makeChakraMat('#1b2478', '#8ad8ff', 0.76, THREE.AdditiveBlending);
   const indraBoomSphere = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 3), indraBoomMat);
   indraBoomSphere.visible = false;
@@ -386,13 +189,17 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
   let indraPos = V();
   let indraVel = V();
   let indraDir = V(0, 0, -1);
-  let indraLife = 0;
+  let indraLife = 0, initialReach = 0;
   let indraBoomT = -1;
   let indraBoomPos = V();
   let indraBoomWaves = 0;
   let indraFiredCount = 0;
   let titanYaw = 0;
-  let strideT = 0;
+  let draw = 0, recoil = 0, currentCut = 0, cutPending = false, chase = 0;
+  let lastCut = -2, blastRadius = 0, waveCount = 0;
+  const cutTarget = V(), cutOrigin = V(), cutDir = V(), aimPoint = V();
+  const pivot = V(), wantEye = V(), wantTgt = V();
+  const cutDuration = .46;
   let camK = 0;
   let dark = 0;
   let shake = 0;
@@ -407,22 +214,23 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
   const post = { on: false, centre: V(), radius: 1, power: 0, time: 0, warp: 0, glow: 0 };
   const light = { x: 0, y: -999, z: 0, power: 0, radius: 28, colour: [1.5, 0.65, 2.8] };
   const shockPost = { at: V(), r: 1, p: 0 };
-  const up = V(0, 1, 0), fwd = V(), right = V(), aimDir = V(0, 0, -1), mLook = new THREE.Matrix4();
+  const up = V(0, 1, 0), fwd = V(), right = V(), forwardAxis = V(0, 0, 1), mLook = new THREE.Matrix4();
 
   function say(what, o) {
     try { api.say?.(what, o); } catch (e) {}
   }
 
   function spawnSwordWave(origin, dirVec, comboIdx) {
+    waveCount++;
     const slot = waves.find((w) => !w.active) ?? waves[0];
     slot.active = true;
     slot.life = 0;
     slot.maxLife = 1.25;
     slot.hitStep = 0;
     slot.dir.copy(dirVec).normalize();
-    slot.pos.copy(origin).addScaledVector(slot.dir, 5.5);
+    slot.pos.copy(origin).addScaledVector(slot.dir, 6.8);
     slot.vel.copy(slot.dir).multiplyScalar(64);
-    slot.roll = comboIdx === 0 ? 0.16 : comboIdx === 1 ? -0.34 : Math.PI * 0.48;
+    slot.roll = comboIdx === 0 ? .16 : comboIdx === 1 ? -.43 : Math.PI * .48;
     slot.mesh.position.copy(slot.pos);
     mLook.lookAt(slot.pos.clone().add(slot.dir), slot.pos, up);
     slot.mesh.quaternion.setFromRotationMatrix(mLook);
@@ -443,8 +251,8 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
     indraBoomRing.position.copy(pos);
     indraBoomRing.scale.setScalar(2.2);
     indraBoomRing.visible = true;
-    white = 0.88;
-    shake = 2.1;
+    white = 0.32;
+    shake = 1.34;
     shockPost.at.copy(pos); shockPost.r = 44; shockPost.p = 1.0;
     say('susanooIndraBoom', { p: pos });
   }
@@ -455,9 +263,10 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
     const dur = 1.65;
     const u = clamp(indraBoomT / dur, 0, 1);
     const rad = 4 + 34 * smooth5(Math.min(1, u / 0.55));
+    blastRadius = rad;
     indraBoomSphere.scale.setScalar(rad);
     indraBoomMat.uniforms.uTime.value = t;
-    indraBoomMat.uniforms.uAlpha.value = (1 - smooth5(clamp((u - 0.35) / 0.65, 0, 1))) * 0.78;
+    indraBoomMat.uniforms.uAlpha.value = (1 - smooth5(clamp((u - 0.35) / 0.65, 0, 1))) * 0.46;
     indraBoomMat.uniforms.uSurge.value = (1 - u) * 0.7;
     indraBoomRing.scale.setScalar(rad * 1.18);
     indraRingMat.uniforms.uTime.value = t;
@@ -516,7 +325,9 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
     view.k = 0; post.on = false; shockPost.p = 0; light.power = 0;
     root.visible = false;
     auraPillar.visible = false;
-    bowArrow.visible = false;
+    guard.reset(); arcs.clear();
+    draw = recoil = chase = slashCombo = currentCut = indraBoomWaves = 0;
+    cutPending = false; lastCut = -2;
     indraProj.visible = false;
     indraBoomSphere.visible = false;
     indraBoomRing.visible = false;
@@ -530,7 +341,8 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
     get phase() { return phase; },
     get blocking() { return phase === 'awaken' && phaseT < 0.65; },
     get locked() { return false; }, // Player walks, infinite-jumps, dashes & aims freely inside Susanoo!
-    get charge() { return phase === 'indraCharge' ? indraCharge : phase === 'awaken' ? clamp(phaseT / 0.85, 0, 1) : phase === 'active' ? 1 : 0; },
+    get charge() { return phase === 'indraCharge' ? indraCharge : phase === 'awaken' ? clamp(phaseT / AWAKEN, 0, 1) : phase === 'active' ? 1 : 0; },
+    get seat() { return api.awakened && t > AWAKEN*.18 ? guard.seat : null; },
     get dark() { return dark; },
     get shake() { return shake; },
     get white() { return white; },
@@ -547,9 +359,13 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
     get debug() {
       return {
         phase,
+        form: phase === 'idle' ? 'idle' : t<AWAKEN*.23 ? 'ribs' : t<AWAKEN*.53 ? 'skeleton' : t<AWAKEN*.8 ? 'armor' : 'complete',
         awakened: api.awakened,
         alpha: +alpha.toFixed(2),
-        slashCount,
+        slashCount, waveCount, currentCut, cutPending,
+        draw: +draw.toFixed(3), recoil: +recoil.toFixed(3),
+        tip: guard.arrowTip.toArray(), grip: guard.bowGrip.toArray(),
+        impact: indraBoomPos.toArray(), target: aimPoint.toArray(),
         indraCharge: +indraCharge.toFixed(2),
         indraFiredCount,
         indraFlying,
@@ -561,20 +377,22 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
     cool() { if (!api.active) root.visible = false; },
     awaken(walkerFeet, walkerYaw, camera) {
       root.visible = true;
+      guard.show();
       phase = 'awaken';
       phaseT = 0;
       surge = 1.0;
       titanYaw = walkerYaw;
       titan.position.copy(walkerFeet);
       titan.rotation.y = titanYaw;
+      guard.seat.copy(walkerFeet);
       auraPillar.visible = true;
       auraPillar.position.copy(walkerFeet).setY(walkerFeet.y + 13);
       camCurEye.copy(camera.position);
       camera.getWorldDirection(fwd);
       camCurTgt.copy(camera.position).addScaledVector(fwd, 20);
       camInit = true;
-      shake = 1.25;
-      white = 0.42;
+      shake = .76;
+      white = .14;
       // Burst of royal-purple chakra flames around feet
       for (let i = 0; i < 42; i++) {
         const a = Math.random() * TAU, rr = 1.5 + 5.5 * Math.random();
@@ -587,52 +405,45 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
       try { ruin?.blast?.(V(walkerFeet.x, walkerFeet.y + 1.5, walkerFeet.z), 9, 2.4); } catch (e) {}
       say('susanooAwaken', { p: walkerFeet });
     },
-    slash(walkerFeet, dirVec) {
-      if ((phase !== 'active' && phase !== 'awaken') || slashCooldown > 0) return false;
-      slashT = 0.52;
-      slashCooldown = 0.46;
-      const combo = slashCombo;
+    slash(target) {
+      if (phase !== 'active' || slashCooldown > 0 || draw > .45) return false;
+      if (t - lastCut > 1.12) slashCombo = 0;
+      lastCut = t;
+      currentCut = slashCombo;
       slashCombo = (slashCombo + 1) % 3;
       slashCount++;
-      surge = 0.85;
-      shake = Math.max(shake, 0.65);
-      const origin = walkerFeet.clone().setY(walkerFeet.y + 7.2);
-      spawnSwordWave(origin, dirVec, combo);
-      say('susanooSlash', { p: origin, combo });
+      slashT = slashCooldown = cutDuration;
+      cutPending = true;
+      cutTarget.copy(target);
       return true;
     },
     beginIndra(walkerFeet) {
-      if (phase !== 'active' && phase !== 'awaken') return false;
-      phase = 'indraCharge';
-      phaseT = 0;
-      indraCharge = 0;
-      bowArrow.visible = true;
+      if (phase !== 'active' || cutPending || indraFlying) return false;
+      phase = 'indraCharge'; phaseT = 0; indraCharge = 0;
+      slashT = 0;
       say('susanooIndraCharge', { p: walkerFeet });
       return true;
     },
-    releaseIndra(walkerFeet, dirVec) {
+    releaseIndra(target) {
       if (phase !== 'indraCharge') return false;
-      bowArrow.visible = false;
-      phase = 'active';
-      phaseT = 0;
-      if (indraCharge < 0.25) {
+      phase = 'active'; phaseT = 0;
+      if (indraCharge < .25) {
         indraCharge = 0;
+        say('susanooIndraCancel');
         return false;
       }
       indraFiredCount++;
-      indraFlying = true;
-      indraLife = 0;
-      indraDir.copy(dirVec).normalize();
-      indraPos.copy(walkerFeet).setY(walkerFeet.y + 7.8).addScaledVector(indraDir, 4.5);
+      indraFlying = true; indraLife = 0;
+      // The front of the visible bolt is also its collision point.
+      indraPos.copy(guard.bowGrip);
+      initialReach = indraPos.distanceTo(guard.arrowTip);
+      indraDir.subVectors(target, indraPos).normalize();
       indraVel.copy(indraDir).multiplyScalar(118);
-      indraProj.position.copy(indraPos);
-      mLook.lookAt(indraPos.clone().add(indraDir), indraPos, up);
-      indraProj.quaternion.setFromRotationMatrix(mLook);
+      indraProj.quaternion.setFromUnitVectors(forwardAxis, indraDir);
+      indraProj.scale.setScalar(SCALE * (.65 + .35 * indraCharge));
       indraProj.visible = true;
-      indraCharge = 0;
-      surge = 1.0;
-      shake = 1.1;
-      white = 0.45;
+      indraCharge = 0; recoil = 1;
+      surge = 1; shake = .82; white = .14;
       say('susanooIndraFire', { p: indraPos });
       return true;
     },
@@ -640,14 +451,14 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
       if (phase === 'idle' || phase === 'dismiss') return;
       phase = 'dismiss';
       phaseT = 0;
-      bowArrow.visible = false;
+      indraCharge = 0;
       say('susanooDismiss');
     },
     cancel() {
       if (phase !== 'idle') say('susanooDismiss');
       resetAll();
     },
-    update(dt, walker, camera, dirVec) {
+    update(dt, walker, camera, target) {
       t += dt;
       phaseT += dt;
       slashCooldown = Math.max(0, slashCooldown - dt);
@@ -658,33 +469,30 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
       shockPost.p = Math.max(0, shockPost.p - dt * 2.0);
       light.power = Math.max(0, light.power - dt * 3.5);
 
-      aimDir.copy(dirVec).normalize();
-
-      // Update shaders
-      for (const m of [armorMat, brightMat, bladeMat, wingMat, pillarMat]) {
-        m.uniforms.uTime.value = t;
-        m.uniforms.uAlpha.value = alpha;
-        m.uniforms.uSurge.value = surge;
-      }
-      eyeMat.opacity = alpha * 0.96;
-      gemMat.opacity = alpha * 0.92;
-      indraMat.uniforms.uTime.value = t;
-      indraMat.uniforms.uAlpha.value = indraFlying ? 1.0 : indraCharge;
+      aimPoint.copy(target);
+      const rise = Math.min(1,t/AWAKEN);
+      recoil = Math.max(0, recoil - dt * 3.9);
+      draw = phase === 'indraCharge' ? smooth5(phaseT / .25) : Math.max(0, draw - dt * 3.45);
+      fov += ((phase === 'indraCharge' ? 2.5 * indraCharge : 0) + 3.4 * recoil - fov) * (1 - Math.exp(-dt*10));
+      pillarMat.uniforms.uTime.value = t;
+      pillarMat.uniforms.uSurge.value = surge;
 
       // Phase transitions & alpha
       if (phase === 'awaken') {
-        const u = clamp(phaseT / 0.85, 0, 1);
-        alpha = smooth5(u);
-        titan.scale.setScalar(0.55 + 0.45 * alpha);
+        const u = rise;
+        alpha = smooth5((u-.36) / .32);
         auraPillar.visible = u < 0.95;
         auraPillar.scale.set(1.25 - 0.35 * u, 0.6 + 0.6 * u, 1.25 - 0.35 * u);
-        pillarMat.uniforms.uAlpha.value = (1 - u) * 0.9;
+        pillarMat.uniforms.uAlpha.value = (1 - u) * .19;
+        auraPillar.position.copy(walker.feet).setY(walker.feet.y + 13);
         dark += (0.28 - dark) * Math.min(1, dt * 4);
-        if (phaseT >= 0.85) {
+        if (phaseT >= AWAKEN) {
           phase = 'active';
           phaseT = 0;
           auraPillar.visible = false;
-          titan.scale.setScalar(1.0);
+          surge = .68;
+          shake = .48;
+          say('susanooUnfold',{p:walker.feet});
         }
       } else if (phase === 'active') {
         alpha += (1 - alpha) * Math.min(1, dt * 6);
@@ -694,10 +502,6 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
         indraCharge = clamp(phaseT / 1.05, 0, 1);
         surge = Math.max(surge, 0.4 + 0.6 * indraCharge);
         dark += (0.65 * indraCharge - dark) * Math.min(1, dt * 4);
-        fov += (9 * indraCharge - fov) * Math.min(1, dt * 4);
-        bowArrow.visible = true;
-        bowArrow.position.set(0, 0, 4.6 - indraCharge * 2.2);
-        bowArrow.scale.setScalar(0.62 + 0.42 * indraCharge);
         if (Math.random() < 0.9) {
           const a = Math.random() * TAU, rr = 3.5 * (1 - indraCharge) + 1.2;
           const p = walker.feet;
@@ -718,7 +522,7 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
       }
 
       // Position & animate Susanoo Titan tracking player smoothly!
-      if (alpha > 0.01) {
+      if (phase === 'awaken' || alpha > 0.01) {
         const f = walker.feet;
         titan.position.lerp(f, 1 - Math.exp(-dt * 18));
         const targetYaw = walker.yaw;
@@ -726,58 +530,21 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
         titanYaw += dy * (1 - Math.exp(-dt * 10));
         titan.rotation.y = titanYaw;
 
-        const sp = Math.min(1, walker.speed / 6.2);
-        strideT += dt * (1.2 + sp * 4.8);
-        const airborne = !walker.grounded;
-        const walkSw = airborne ? 0 : Math.sin(strideT) * 0.42 * sp;
-        legL.pivot.rotation.x = airborne ? -0.35 : walkSw;
-        legR.pivot.rotation.x = airborne ? -0.52 : -walkSw;
-        legL.shin.rotation.x = airborne ? 0.55 : Math.max(0, -walkSw) * 0.6;
-        legR.shin.rotation.x = airborne ? 0.72 : Math.max(0, walkSw) * 0.6;
-        hips.position.y = 4.8 + (airborne ? Math.sin(t * 2.6) * 0.25 : Math.abs(Math.sin(strideT)) * 0.22 * sp);
-
-        // Majestic Chakra Wings breathing & flapping when soaring
-        const flap = airborne ? Math.sin(t * 5.2) * 0.28 : Math.sin(t * 1.8) * 0.08;
-        wingL.rotation.y = 0.24 + flap;
-        wingR.rotation.y = -0.24 - flap;
-
-        // Right Arm Greatsword Swing Animation (3-hit combo!)
-        if (slashT > 0) {
-          const su = 1 - slashT / 0.52;
-          const sw = smooth5(su);
-          if (slashCombo === 1) {
-            // Horizontal right-to-left cleave
-            armR.rotation.set(-1.35, -1.1 + sw * 2.35, -0.45);
-            foreR.rotation.set(-0.35, 0, 0);
-          } else if (slashCombo === 2) {
-            // Reverse diagonal slash
-            armR.rotation.set(-1.1 - sw * 0.5, 1.25 - sw * 2.4, 0.35);
-            foreR.rotation.set(-0.25, 0, 0);
-          } else {
-            // Overhead vertical mountain-splitter!
-            armR.rotation.set(-2.55 + sw * 2.45, 0.15, -0.1);
-            foreR.rotation.set(-0.2, 0, 0);
-          }
-        } else if (phase === 'indraCharge') {
-          // Right hand draws the lightning bowstring back
-          armR.rotation.set(-1.42, 0.55 + indraCharge * 0.45, -0.25);
-          foreR.rotation.set(-0.65, 0.4, 0);
-        } else {
-          armR.rotation.set(-0.28 + Math.sin(t * 1.6) * 0.06, -0.18, -0.14);
-          foreR.rotation.set(-0.42, 0, 0);
+        const attack = slashT > 0 ? 1 - slashT / cutDuration : 0;
+        const behind = (f.x-camera.position.x)*Math.sin(titanYaw)+(f.z-camera.position.z)*Math.cos(titanYaw);
+        chase += (smooth5(behind/8)*smooth5((t-AWAKEN+.17)/.57)-chase)*(1-Math.exp(-dt*15));
+        guard.animate({dt, t, alpha, surge, rise, walker, draw, charge:indraCharge, chase,
+          attack, combo:currentCut, target, recoil});
+        if (cutPending && attack >= (currentCut === 2 ? .46 : .37)) {
+          cutPending = false;
+          cutOrigin.copy(f).setY(f.y + 7.2*SCALE);
+          cutDir.subVectors(cutTarget,cutOrigin).normalize();
+          spawnSwordWave(cutOrigin,cutDir,currentCut);
+          surge = currentCut === 2 ? 1 : .66;
+          shake = Math.max(shake,currentCut === 2 ? .92 : .48);
+          say('susanooSlash',{p:cutOrigin,combo:currentCut});
         }
 
-        // Left Arm Bow Aiming (armL raises forward so bowGroup +Z aims dead-on along crosshair!)
-        if (phase === 'indraCharge') {
-          armL.rotation.set(-Math.PI / 2 + clamp(walker.pitch, -0.65, 0.65), 0.14, 0.08);
-          foreL.rotation.set(0, 0, 0);
-        } else {
-          armL.rotation.set(-0.24 + Math.cos(t * 1.5) * 0.06, 0.18, 0.14);
-          foreL.rotation.set(-0.38, 0, 0);
-        }
-
-        // Crown gem spin + ambient purple chakra sparks
-        crownGem.rotation.y = t * 1.8;
         if (Math.random() < 0.75) {
           const a = Math.random() * TAU, rr = 2.2 + 3.5 * Math.random();
           fx?.spawn?.({
@@ -788,7 +555,7 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
         }
 
         Object.assign(light, {
-          x: f.x, y: f.y + 8.5, z: f.z,
+          x: f.x, y: f.y + 8.5*SCALE, z: f.z,
           power: Math.max(light.power, 1.55 * alpha), radius: 32, colour: [1.55, 0.62, 2.9],
         });
       }
@@ -806,14 +573,14 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
         if (right.lengthSq() < 1e-4) right.set(1, 0, 0);
         else right.normalize();
 
-        const pivot = walker.feet.clone().setY(walker.feet.y + 9.8);
-        const backDist = phase === 'indraCharge' ? 14.5 : 17.5;
-        const sideOff = phase === 'indraCharge' ? 3.2 : 4.2;
-        const wantEye = pivot.clone()
-          .addScaledVector(fwd, -backDist)
-          .addScaledVector(right, sideOff);
-        wantEye.y = Math.max(world.ground(wantEye.x, wantEye.z) + 2.2, wantEye.y + 2.8);
-        const wantTgt = pivot.clone().addScaledVector(fwd, 36);
+        const grow = smooth5((rise-.1)/.51);
+        pivot.copy(walker.feet).setY(walker.feet.y + 1.58 + 12.65*grow);
+        const backDist = 6.6 + 29.3*grow - 5.6*chase - 10.4*draw;
+        const sideOff = 1.9 + 5.3*grow + 12.1*chase + 1.3*draw;
+        wantEye.copy(pivot).addScaledVector(fwd,-backDist).addScaledVector(right,sideOff);
+        wantEye.y = Math.max(world.ground(wantEye.x,wantEye.z)+1.6, wantEye.y+.75+3.55*grow-1.27*draw);
+        wantTgt.copy(pivot).addScaledVector(fwd,4+35*grow);
+        wantTgt.y += 1.8*Math.sin(grow*Math.PI) - 5.7*grow*chase;
 
         const damp = 1 - Math.exp(-dt * 10.5);
         camCurEye.lerp(wantEye, damp);
@@ -829,7 +596,7 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
         w.pos.addScaledVector(w.vel, dt);
         w.mesh.position.copy(w.pos);
         const u = clamp(w.life / w.maxLife, 0, 1);
-        w.mesh.scale.setScalar(1.15 + u * 1.1);
+        w.mesh.scale.setScalar(1.56 + u * 1.1);
         w.mat.uniforms.uTime.value = t;
         w.mat.uniforms.uAlpha.value = (1 - smooth5(clamp((u - 0.55) / 0.45, 0, 1))) * 0.96;
 
@@ -868,9 +635,14 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
       // Update Flying Indra's Arrow Projectile
       if (indraFlying) {
         indraLife += dt;
-        indraPos.addScaledVector(indraVel, dt);
-        indraProj.position.copy(indraPos);
-        indraProj.rotation.z += dt * 16;
+        // Sweep the nocked length on frame one as well, including targets inside the bow.
+        const distance = dt * indraVel.length() + initialReach;
+        initialReach = 0;
+        const land = world.aim(indraPos, indraDir, distance);
+        const hit = ruin?.ray?.(indraPos, indraDir, land.dist);
+        indraPos.addScaledVector(indraDir, hit ?? land.dist);
+        indraProj.position.copy(indraPos).addScaledVector(indraDir, -12.7 * indraProj.scale.z);
+        indraProj.rotateZ(dt * 8);
         for (let i = 0; i < 3; i++) {
           fx?.spawn?.({
             kind: 1, x: indraPos.x + (Math.random() - 0.5) * 1.5, y: indraPos.y + (Math.random() - 0.5) * 1.5, z: indraPos.z + (Math.random() - 0.5) * 1.5,
@@ -879,14 +651,17 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
           });
         }
         const floor = Math.max(world.ground(indraPos.x, indraPos.z), world.water);
-        if (indraPos.y <= floor + 0.8 || ruin?.touches?.(indraPos, 1.8) || indraLife >= 1.6) {
+        if (!land.none || indraPos.y <= floor + .08 || hit != null || indraLife >= 1.6) {
           if (indraPos.y < floor) indraPos.y = floor;
           triggerIndraBoom(indraPos);
         }
       }
 
       stepIndraBoom(dt);
-      return api.debug;
+      arcs.update({camera, guard, t, rise, attack: slashT>0 ? 1-slashT/cutDuration : 0,
+        charge:indraCharge, boom:indraBoomT, impact:indraBoomPos, radius:blastRadius,
+        projectile:indraFlying ? indraProj : null});
+      return api;
     },
   };
 

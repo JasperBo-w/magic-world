@@ -3,6 +3,7 @@
 // stones. Beyond are wooded hills, blue with distance, and one mountain.
 //
 // It is small, and what is in it is put there by hand. Only the grass, the flowers and the far woods are scattered.
+import { slamSeam } from '../slam-seams.js';
 import * as THREE from 'three';
 import { GARDENS, LANES, PADS, YARDS } from '../structures.js';
 import { noise, rng } from '../noise.js';
@@ -171,6 +172,19 @@ const c3cGround = (x, z, r, w) => {
   return reach * dry * c1Open * connectorOpen * (Math.max(trailLift, clearLift) + rolls);
 };
 
+// North valley: two broad benches with a saddle between the summit and
+// the eastern spur. Fade before the old valley road and clock square.
+function northValley(x, z) {
+  if (z <= 94 || x <= 24 || x >= 119 || z >= 174) return 0;
+  const edge = noise(x * 0.055 + 3, z * 0.05) * 2;
+  const bench = sstep(34, 56, x) * sstep(108, 76, x) * sstep(174, 146, z);
+  const lower = 2.65 * sstep(94, 115, z);
+  const upper = 2.55 * sstep(121, 138, z + edge);
+  const summit = 5.2 * sstep(1, 0.16, Math.hypot((x - 49 + edge) / 21, (z - 149) / 16));
+  const spur = 7.2 * sstep(1, 0.12, Math.hypot((x - 99) / 19, (z - 116 + edge) / 19));
+  return bench * (lower + upper) + summit + spur;
+}
+
 function raw(x, z) {
   const w = wet(x, z), r = Math.hypot(x - HOME[0], z - HOME[1]);
   // (the land lies low and level by the water, and rolls away from it)
@@ -183,6 +197,7 @@ function raw(x, z) {
   h += c3Ground(x, z, r, w);
   h += c3bGround(x, z, r, w);
   h += c3cGround(x, z, r, w);
+  h += northValley(x, z);
   const bed = sstep(-1.5, 1.0, w) * sstep(150, 95, r);
   h = h * (1 - bed) - 0.8 * bed;
   for (const [sx, sz] of STEPS) { const d = Math.hypot(x - sx, z - sz); if (d < 0.7) h = Math.max(h, WATER + 0.1 - 0.9 * sstep(0.42, 0.7, d)); }
@@ -1465,7 +1480,7 @@ export async function createWorld({ air, scene, say, turn }) {
     },
     // Advance one shell of the quake. Irregular plates rotate about different
     // axes and keep their offsets after the larger visual tilt settles.
-    buckle(x,z,inner,outer,radius,strength,seed) {
+    buckle(x,z,inner,outer,radius,strength,seed,slam=false) {
       const at=(p,o)=>Math.floor((p-o)/DCELL);
       const kept={k:[],was:[],dug:{c:[],was:[],bare:[]},box:[x-outer,z-outer,x+outer,z+outer]};
       const span=12+strength*4, inner2=inner*inner, outer2=outer*outer;
@@ -1486,7 +1501,7 @@ export async function createWorld({ air, scene, say, turn }) {
       for(let j=Math.max(0,at(z-outer,MAP.z0));j<=endJ;j++)
       for(let i=Math.max(0,at(x-outer,MAP.x0));i<=endI;i++){
         const dx=MAP.x0+(i+.5)*DCELL-x,dz=MAP.z0+(j+.5)*DCELL-z,d2=dx*dx+dz*dz;
-        if(d2<inner2||d2>=outer2||d2<5) continue;
+        if(d2<inner2||d2>=outer2||(!slam&&d2<5)) continue;
         const c=j*DN+i,k=c*4,was=dugMap[c],base=madeAt[c],bareWas=bareMap[c];
         if(base+was<=WATER+.38 || rideMap[c]) continue;
         const u=dx+1.35*(noise(dx*.22,dz*.22)-.5),v=dz+1.35*(noise(dx*.26+7,dz*.26)-.5);
@@ -1501,10 +1516,20 @@ export async function createWorld({ air, scene, say, turn }) {
         const dist=Math.sqrt(d2), fade=sstep(2.25,6,dist)*(1-sstep(radius*.78,radius,dist));
         const offset=nearest.h+(u-nearest.x)*nearest.sx+(v-nearest.z)*nearest.sz;
         const fracture=1-sstep(.08,1.15,edge);
-        const delta=strength*fade*(offset*(1-.49*fracture)-1.52*fracture);
+        let delta=strength*fade*(offset*(1-.49*fracture)-1.52*fracture);
+        let exposed=fade*(1-sstep(.41,1.83,edge));
+        if(slam){
+          const r=dist/radius, end=1-sstep(.82,1,r);
+          const trench=1-sstep(.12,1.46,slamSeam(dx,dz,dist,seed));
+          const bowl=1-sstep(.12,.39,r), rim=Math.exp(-(((r-.45)/.115)**2));
+          // Shallow footing at the punch, then a sunken basin and upturned rim.
+          const weight=sstep(.08,.31,r)*sstep(1.3,4.6,dist);
+          delta=strength*end*(-.71*bowl+weight*(-1.24*bowl+1.4*rim+.54*offset-1.95*trench));
+          exposed=end*Math.max(bowl,.74*rim,trench);
+        }
         // Do not flood new fissures or fill the existing lake.
         const now=Math.min(1.5,Math.max(Math.min(was,WATER+.45-base),was+delta));
-        const bare=Math.max(bareWas,fade*(1-sstep(.41,1.83,edge)));
+        const bare=Math.max(bareWas,exposed);
         if(Math.abs(now-was)<.003 && bare===bareWas) continue;
         kept.dug.c.push(c);kept.dug.was.push(was);kept.dug.bare.push(bareWas);
         dugMap[c]=now;bareMap[c]=bare;show(c);

@@ -447,6 +447,14 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
     if (stirred) { PT.tex.needsUpdate = true; stirred = false; }
   };
   const middle = (g) => poseOf(g, add3(g.pivot, [0, 0, g.H * 0.45]));
+  function blastTrees(c, radius) {
+    for (const g of groves) {
+      if (g.state === 'logs' || g.state === 'held' || frozenTrees.has(g)) continue;
+      const cg = middle(g), dx = cg[0] - c[0], dy = cg[1] - c[1], d = Math.hypot(dx, dy, (cg[2] - c[2]) * 0.5), f = 1 - d / (radius * 1.3);
+      if (f > 0.5) toLogs(g, (at) => { const ex = at[0] - c[0], ey = at[1] - c[1], l = Math.hypot(ex, ey) || 1, sp = (7 + 12 * f) * (0.6 + 0.8 * Math.random()); return [(ex / l) * sp, (ey / l) * sp, 3 + 7 * Math.random()]; });
+      else if (f > 0.06) fall(g, dx, dy);
+    }
+  }
 
   let replay = false, mendIn = 0, easing = 0, renewing = false;
   // What the Cleave has lifted off its cut and holds in the air (see `cleave` and `hang`).
@@ -640,7 +648,7 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
     for (const C of comps) { C.live = false; for (const k of C.ks) if (!cap[k]) s.bodies[ids[k]]?.setFixed(true); }
   };
   /** Whatever stands within r of a place (in the physics' measures; z left out: at any height) is let go. */
-  const rouse = (x, y, z, r, list = comps, deferredWelds = null) => { if (list === comps) stirBeds(x, y, z, r); for (const C of list) if (!C.live && x + r > C.lo[0] && x - r < C.hi[0] && y + r > C.lo[1] && y - r < C.hi[1] && (z === null || (z + r > C.lo[2] && z - r < C.hi[2]))) letGo(C, deferredWelds); };
+  const rouse = (x, y, z, r) => { stirBeds(x, y, z, r); for (const C of comps) if (!C.live && x + r > C.lo[0] && x - r < C.hi[0] && y + r > C.lo[1] && y - r < C.hi[1] && (z === null || (z + r > C.lo[2] && z - r < C.hi[2]))) letGo(C); };
   const rouseAll = () => { for (const C of comps) letGo(C); };
 
   const seenP = new Float32Array(ids.length * 3).fill(1e9), seenQ = new Float32Array(ids.length * 4), hq = new THREE.Quaternion();
@@ -784,9 +792,10 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
       }
       if (moved > stir) stir = moved;
       if (moved > 0.05 && moved < 5 && compOf[k] >= 0 && comps[compOf[k]]?.live) {
-        const x = pos[p3], y = pos[p3 + 1];
-        const nearby = wakeGrid.get(wakeKey(wakeCell(x),wakeCell(y)));
-        if (nearby) rouse(x,y,pos[p3 + 2],wakeRadius,nearby);
+        const speed2 = velB[p3]**2 + velB[p3+1]**2 + velB[p3+2]**2;
+        // Mass is in tonnes. Light fragments and slow rubble still collide with
+        // fixed walls, but only a heavy impact can start another structural failure.
+        if (0.5 * s.mass[ids[k]] * speed2 > 6) wakeAtImpact(k);
       }
     }
     if (runStart >= 0) {
@@ -1038,6 +1047,40 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
 
   /** A point (or a direction) of the physics' own, into a block's own frame. */
   const local = (k, v, out) => out.copy(v).applyQuaternion(inv.set(-rot[k * 4], -rot[k * 4 + 1], -rot[k * 4 + 2], rot[k * 4 + 3]));
+  const boundingRadius = Float32Array.from(ids, id => Math.hypot(...s.pieces[id].size) / 2);
+  function surfaceDistance(k, x, y, z) {
+    local(k, P.set(x, y, z), loc);
+    const h = s.pieces[ids[k]].size;
+    return Math.hypot(Math.max(0,Math.abs(loc.x)-h[0]/2), Math.max(0,Math.abs(loc.y)-h[1]/2), Math.max(0,Math.abs(loc.z)-h[2]/2));
+  }
+  function wakeAtImpact(k) {
+    const p = 3*k, x = pos[p], y = pos[p+1], z = pos[p+2];
+    const nearby = wakeGrid.get(wakeKey(wakeCell(x),wakeCell(y)));
+    if (!nearby) return;
+    const size = s.pieces[ids[k]].size;
+    const reach = Math.min(wakeRadius, 0.5 * Math.min(...size) + 0.08);
+    for (const C of nearby) {
+      if (C.live || x+reach < C.lo[0] || x-reach > C.hi[0] || y+reach < C.lo[1] || y-reach > C.hi[1] || z+reach < C.lo[2] || z-reach > C.hi[2]) continue;
+      for (const j of C.ks) {
+        const dx = pos[3*j]-x, dy = pos[3*j+1]-y, dz = pos[3*j+2]-z;
+        if (dx*dx + dy*dy + dz*dz > (reach + boundingRadius[j])**2) continue;
+        if (dx*velB[p] + dy*velB[p+1] + dz*velB[p+2] <= 0) continue;
+        if (surfaceDistance(j, dx, dy, dz) <= reach) { letGo(C); break; }
+      }
+    }
+  }
+  const facing = new Set(['pane', 'shutter', 'door', 'cladding', 'panel', 'tile', 'tile-x']);
+  const windOrigin = new THREE.Vector3(), windDir = new THREE.Vector3();
+  // Only a completely detached piece may move on its own. Its old company stays
+  // asleep until a structural spell hits it or holdAll regroups the loose pieces.
+  function moveFragment(k, impulse) {
+    const id = ids[k], body = s.bodies[id];
+    wake();
+    allowPiece(k);
+    unbed(k);
+    if (body.fixed) body.setFixed(false);
+    body.applyImpulse(impulse);
+  }
   // A stand combo owns only the logs, blocks and clods it actually hits.
   // Pin other dynamic bodies for the solver, saving both velocities because
   // setFixed clears them. A later, wider hit can admit another piece.
@@ -1500,6 +1543,63 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
       }
       return false;
     },
+    // Sweep in each box's local frame. Advance to the tangent plane of the
+    // nearest point, so an expanded box's square corners cannot catch a near miss.
+    sweepBall(p, velocity, dt, radius) {
+      const speed = velocity.length();
+      let first = null, limit = dt;
+      for (let k = 0; k < ids.length; k++) {
+        const x = p.x - pos[3*k], y = -p.z - pos[3*k+1], z = p.y - pos[3*k+2];
+        const reach = boundingRadius[k] + radius + speed * limit;
+        if (x*x + y*y + z*z > reach*reach) continue;
+        const h = s.pieces[ids[k]].size;
+        local(k, P.set(x, y, z), loc);
+        local(k, P.set(velocity.x, -velocity.z, velocity.y), dl);
+        let t = 0;
+        for (let iter = 0; iter < 10 && t <= limit; iter++) {
+          P.copy(loc).addScaledVector(dl, t);
+          for (let a = 0; a < 3; a++) {
+            const v = P.getComponent(a);
+            P.setComponent(a, v - THREE.MathUtils.clamp(v, -h[a]/2, h[a]/2));
+          }
+          const gap = P.length() - radius;
+          const closing = -P.normalize().dot(dl);
+          if (gap <= 1e-5) {
+            first = { k, time:t, incidence:Math.max(0, closing / (speed || 1)) };
+            limit = t;
+            break;
+          }
+          if (closing <= 0) break;
+          t += gap / closing;
+        }
+      }
+      return first;
+    },
+    fireImpact(p, charge, contact) {
+      const c = toPhys(p);
+      blastTrees(c, 1.7 + 2.1 * charge);
+      if (!contact || contact.incidence < 0.25 || partOfK[contact.k]) return;
+      const target = s.pieces[ids[contact.k]], strength = charge * contact.incidence;
+      const reach = 0.25 + 0.2 * charge + 0.95 * strength;
+      world.batchCuts(() => {
+        for (let k = 0; k < ids.length; k++) {
+          const id = ids[k], piece = s.pieces[id];
+          if (piece.group !== target.group || !s.bodies[id] || cap[k] || frozenPieces.has(k)) continue;
+          if (k !== contact.k && strength < 0.35) continue;
+          const x = pos[3*k]-c[0], y = pos[3*k+1]-c[1], z = pos[3*k+2]-c[2];
+          if (x*x + y*y + z*z > (reach + boundingRadius[k]) ** 2) continue;
+          const gap = surfaceDistance(k, x, y, z);
+          if (gap > reach + 1e-4) continue;
+          if (s.weldsOf[id].some(i => s.joints[i])) {
+            if (!facing.has(piece.role)) continue;
+            if (strength < 0.35 && piece.role !== 'pane' && piece.role !== 'shutter') continue;
+            s.release(id, false);
+          }
+          const f = s.mass[id] * (2 + 5 * strength) * (1 - gap / (reach + 0.25)) / Math.max(0.25, Math.hypot(x,y,z));
+          moveFragment(k, [x*f, y*f, (z+0.15)*f]);
+        }
+      });
+    },
     /** Something bursts at p: the blocks nearest are torn from their welds, and all within `radius` are thrown from it.
      * (Thrown hard: a block low in a wall is pinned by the weight on it, and at under 10 m/s it stops within a hand's breadth.) */
     blast(p, radius, power) {
@@ -1509,7 +1609,7 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
       const radiusSq = radius * radius;
       let seeded = 0, pushed = 0;
       for (let k = 0; k < ids.length; k++) {
-        // Snapshot before rouse changes fixed flags. Velocity getters copy GPU state.
+        // Snapshot before releasing any connected pieces. Velocity getters copy GPU state.
         const dx = pos[k*3] - c[0], dy = pos[k*3+1] - c[1], dz = pos[k*3+2] - c[2] + 0.3;
         restedAtImpact[k] = 0;
         if (dx*dx + dy*dy + dz*dz > radiusSq) continue;
@@ -1522,15 +1622,8 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
         }
       }
       const wakeWelds = new Set();
-      rouse(c[0], c[1], c[2], radius + 3, comps, wakeWelds);
       let reached = 0;
-      // (trees: those near are destroyed, their trunks thrown as logs; those further off are thrown down, away from it)
-      for (const g of groves) {
-        if (g.state === 'logs' || g.state === 'held' || frozenTrees.has(g)) continue;
-        const cg = middle(g), dx = cg[0] - c[0], dy = cg[1] - c[1], d = Math.hypot(dx, dy, (cg[2] - c[2]) * 0.5), f = 1 - d / (radius * 1.3);
-        if (f > 0.5) toLogs(g, (at) => { const ex = at[0] - c[0], ey = at[1] - c[1], l = Math.hypot(ex, ey) || 1, sp = (7 + 12 * f) * (0.6 + 0.8 * Math.random()); return [(ex / l) * sp, (ey / l) * sp, 3 + 7 * Math.random()]; });
-        else if (f > 0.06) fall(g, dx, dy);
-      }
+      blastTrees(c, radius);
       world.batchCuts(() => {
         const outsideWake = new Set();
         for (let k = 0; k < ids.length; k++) {
@@ -1538,10 +1631,17 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
           if (!body || (partOfK[k] && !logK[k])) continue;
           const dx = pos[k * 3] - c[0], dy = pos[k * 3 + 1] - c[1], dz = pos[k * 3 + 2] - c[2] + 0.3;
           const d2 = dx*dx + dy*dy + dz*dz;
-          if (d2 > radiusSq || (punch && frozenPieces.has(k))) continue;
+          if (d2 >= radiusSq || (punch && frozenPieces.has(k))) continue;
           const d = Math.sqrt(d2);
-          allowPiece(k);
           const f = 1 - d / radius, mass = s.mass[ids[k]], v = (power * 12 * Math.pow(f, 1.5)) / Math.max(d, 0.3);
+          // The padded company bounds can cover the house across the street.
+          // A glancing pressure tail must not release its whole load-bearing frame.
+          const company = comps[compOf[k]];
+          if (company && !company.live && s.weldsOf[ids[k]].some(i => s.joints[i])) {
+            if (f <= 0.42 && d * v < 2) continue;
+            letGo(company, wakeWelds);
+          }
+          allowPiece(k);
           if (f > 0.42) {
             const id = ids[k];
             for (const wi of s.weldsOf[id]) {
@@ -2077,8 +2177,6 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
     },
     /** A gust of so much power (0 to 1) passes (x, z), going along (dx, dz), so wide: with enough in it, what trees stand in its way are thrown down (a pine sooner than a broad tree). */
     gust(x, z, dx, dz, wide, power) {
-      wake();
-      rouse(x, -z, null, wide + 3);
       for (const g of groves) if (g.state === 'stand' && power >= (g.tree.kind === 'pine' ? 0.5 : 0.8) && Math.hypot(g.x0 - x, g.z0 - z) < wide * 0.7 + 1) fall(g, dx, -dz);
     },
     /**
@@ -2152,17 +2250,28 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
       if (n) wake();
       return n;
     },
-    /** Wind over the ground at (x, z), blowing along (dx, dz): what stands in it within `wide` is pushed so hard (m/s²). */
-    push(x, z, dx, dz, wide, accel, dt) {
-      wake();
-      rouse(x, -z, null, wide + 3);
+    /** Air rolls loose debris in the low curved front. Only the charged core can pop an exposed window. */
+    push(x, z, dx, dz, wide, accel, dt, charge = 0, travel = wide) {
+      if (wide <= 0 || accel <= 0) return;
+      const depth = Math.min(travel, 2 + 2 * charge);
       for (let k = 0; k < ids.length; k++) {
-        const body = s.bodies[ids[k]];
-        if (!body) continue;
-        const wx = ox + pos[k * 3], wz = oz - pos[k * 3 + 1], d = Math.hypot(wx - x, wz - z);
-        if (d > wide || (partOfK[k] && !logK[k])) continue;
-        const f = (1 - d / wide) * accel * dt * s.mass[ids[k]];
-        body.applyImpulse([dx * f, -dz * f, 0.15 * f]);
+        const wx = ox + pos[k*3], wz = oz - pos[k*3+1], ax = wx-x, az = wz-z;
+        const side = (az*dx - ax*dz) / wide;
+        if (Math.abs(side) >= 1) continue;
+        const back = -(ax*dx + az*dz) - 0.22 * wide * side*side;
+        if (back < 0 || back >= depth || cap[k] || frozenPieces.has(k) || (partOfK[k] && !logK[k])) continue;
+        const id = ids[k], piece = s.pieces[id], height = pos[k*3+2];
+        if (!s.bodies[id] || height > Math.max(meadow.water, meadow.ground(wx,wz)) + 1.8 + 1.3*charge) continue;
+        const pressure = accel * (1 - side*side) * (1 - back/depth);
+        if (s.weldsOf[id].some(i => s.joints[i])) {
+          if (charge < 0.75 || pressure < 14 || (piece.role !== 'pane' && piece.role !== 'shutter')) continue;
+          const length = travel + ax*dx + az*dz;
+          windOrigin.set(wx - dx*length, height, wz - dz*length);
+          if (api.ray(windOrigin, windDir.set(dx,0,dz), length - 0.1) !== null) continue;
+          s.release(id, false);
+        }
+        const f = pressure * dt * s.mass[id];
+        moveFragment(k, [dx*f, -dz*f, 0.15*f]);
       }
     },
   };

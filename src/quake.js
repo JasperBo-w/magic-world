@@ -1,16 +1,20 @@
 import * as THREE from 'three';
 
+import { createSlam } from './quake-slam.js';
+
 const clamp = x => Math.min(1, Math.max(0, x));
 const v = () => new THREE.Vector3();
 
 // Wide visual roll and permanent, walkable plates share the same epicentre.
 // The shock sweeps every bearing. Broken structures remain when the land settles.
-export function createQuake({world, ruin, fx, air, say}) {
+export function createQuake({world, ruin, fx, air, say, scene, staff, handAt, isThird}) {
   const start=v(), axis=v(), side=v(), lens=new THREE.Vector4();
   const basis=air.uniforms.uTiltBasis.value, motion=air.uniforms.uTiltMotion.value;
   let phase='idle', age=0, charge=0, held=false, released=false;
   let segments=0, next=0, radius=0, struck=0, fired=0, startBroken=0;
   let cells=0,terrainRadius=0,dirty=0;
+  const slam=createSlam(scene,world,staff,handAt,isThird);
+  let ground=false, pendingRight=false;
   function finishGround(){
     if(!dirty) return;
     const {x,z}=start;
@@ -18,8 +22,10 @@ export function createQuake({world, ruin, fx, air, say}) {
     dirty=0;
   }
   function cancel(){
+    if(phase!=='idle') say('quakeCancel',{});
     finishGround();
-    phase='idle'; age=charge=0; held=released=false;
+    phase='idle'; age=charge=0; held=released=ground=pendingRight=false;
+    slam.clear();
     lens.set(0,0,0,0); motion.set(0,0,0,0);
   }
   function release(feet,dir){
@@ -29,18 +35,23 @@ export function createQuake({world, ruin, fx, air, say}) {
     if(axis.lengthSq()<.00001) axis.set(0,0,-1);
     axis.normalize();
     side.set(-axis.z,0,axis.x);
+    if(ground){
+      start.addScaledVector(axis,.74).addScaledVector(side,.25);
+      start.y=Math.max(world.water,world.ground(start.x,start.z));
+    }
     basis.set(start.x,start.z,side.x,side.z);
     segments=4+Math.round(6*charge);
     radius=32+charge*48;
-    terrainRadius=radius*.8; cells=0;
+    if(ground) radius=15+charge*30;
+    terrainRadius=ground?radius:radius*.8; cells=0;
     next=struck=0; startBroken=ruin?.broken??0;
-    say('quakeBreak',{charge});
+    say(ground?'quakeSlam':'quakeBreak',{charge});
   }
   function rupture(i){
     const from=radius*i/segments, to=radius*(i+1)/segments;
     if(world.digs){
       const outer=terrainRadius*(i+1)/segments;
-      cells+=world.buckle(start.x,start.z,terrainRadius*i/segments,outer,terrainRadius,.7+.3*charge,fired);
+      cells+=world.buckle(start.x,start.z,terrainRadius*i/segments,outer,terrainRadius,.7+.3*charge,fired,ground);
       dirty=outer;
       if(i===segments-1) finishGround();
     }
@@ -48,7 +59,7 @@ export function createQuake({world, ruin, fx, air, say}) {
     // Air and dust break free all the way around the moving perimeter.
     for(let j=0;j<68;j++){
       const angle=(j+Math.random())*Math.PI*2/68, dx=Math.cos(angle), dz=Math.sin(angle);
-      const d=Math.max(6,from+(to-from)*Math.random());
+      const d=Math.max(ground?1:6,from+(to-from)*Math.random());
       const x=start.x+dx*d, z=start.z+dz*d;
       const y=Math.max(world.water,world.ground(x,z));
       const dust=j%3===0, speed=4+Math.random()*9;
@@ -59,27 +70,52 @@ export function createQuake({world, ruin, fx, air, say}) {
   }
   return {
     cancel,lens,
-    get gesture(){return phase==='gather'?(age<.14?'quakeReach':'quakeGrip'):phase==='pull'?'quakePull':'quakeIdle';},
+    tapRight(){if(phase==='idle'&&!held) pendingRight=true;},
+    get dip(){
+      if(!ground) return 0;
+      return phase==='strike'?clamp(age/.15)**2:phase==='pull'?1-clamp((age-.08)/.59)**.7:0;
+    },
+    get gesture(){
+      if(ground && phase!=='idle') return phase==='gather'?'quakeRaise':phase==='strike'||age<.23?'quakeSmash':'quakeIdle';
+      return phase==='gather'?(age<.14?'quakeReach':'quakeGrip'):phase==='pull'?'quakePull':'quakeIdle';},
     get charge(){return charge;},
     get phase(){return phase;},
     get shake(){return phase==='pull'?(.74+.49*charge)*(Math.exp(-age*2.9)+.46*Math.exp(-(((age-.31)/.08)**2))):phase==='gather'?charge*.053:0;},
-    get fov(){return phase==='pull'?18*clamp(age/.16)*clamp((1.65-age)/.8):0;},
-    get debug(){return {phase,age,charge,fired,next,segments,radius,terrainRadius,cells,struck,tilt:motion.toArray(),broken:(ruin?.broken??0)-startBroken,lens:lens.toArray()};},
-    update(dt,down,ready,feet,dir){
-      const edge=down&&!held; held=down;
+    get fov(){
+      if(ground && phase==='pull')return 11*Math.exp(-age*4);
+      return phase==='pull'?18*clamp(age/.16)*clamp((1.65-age)/.8):0;},
+    get debug(){return {phase,age,charge,ground,origin:start.toArray(),fired,next,segments,radius,terrainRadius,cells,struck,tilt:motion.toArray(),broken:(ruin?.broken??0)-startBroken,lens:lens.toArray()};},
+    update(dt,down,right,ready,feet,dir){
+      const pressed=down||right||pendingRight;
+      const edge=pressed&&!held;
+      held=pressed; pendingRight=false;
       if(phase==='idle' && ready && edge){
+        ground=!down;
         phase='gather'; age=0; charge=0; released=false; say('quakeGrip',{});
       }
       if (phase==='idle') return false;
       age+=dt;
       if(phase==='gather'){
-        if(!down) released=true;
+        if(!(ground?right:down)) released=true;
         charge=clamp((age-.22)/1.38);
-        lens.set(.095+.32*charge,.16+.57*charge,0,0);
+        if(ground) slam.raise(charge,age);
+        else lens.set(.095+.32*charge,.16+.57*charge,0,0);
         if((released&&age>=.30)||age>=2.1) {
+          if(ground){ phase='strike';age=0; }
+          else { release(feet,dir);return true; }
+        }
+      } else if(phase==='strike'){
+        slam.raise(charge,age);
+        if(age>=.15){
           release(feet,dir);
+          rupture(next++);
+          slam.burst(start,radius,age,fired);
           return true;
         }
+      } else if(phase==='pull' && ground){
+        while(next<segments && age>=next*.68/segments) rupture(next++);
+        slam.burst(start,radius,age,fired);
+        if(age>=1.55){phase='idle';age=charge=0;slam.clear();}
       } else if(phase==='pull'){
         // The fractures flash first, then clear so the full horizon is readable.
         const lift=clamp((age-.055)/.32), settle=clamp((age-.78)/.92);

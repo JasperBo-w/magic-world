@@ -101,7 +101,11 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
   let atomicPhase = null, atomicFallT = 0, atomicSparkMesh = null; // 蓄满之后：光弹坠向落点的演出
   let rmb = false; // 右键（格网斩 / 替身出拳用）
   let gridEdge = false; // 右键格网斩：按住一次只发一道
-  let standWorldOn = false, standClick = false, susanooEdge = false;
+  let standWorldOn = false, standClick = false, susanooEdge = false, susanooTap = false;
+  function clearGuardInput() {
+    if (SPELLS[selected].key === 'susanoo') down = rmb = false;
+    susanooTap = susanooEdge = false;
+  }
   const gridUp = V(0, 1, 0);
   const standWorld = createTheWorld({ scene, world, ruin, fx, camera, heard: (w, o) => { try { heard?.(w, o); } catch (e) {} } });
   const atomic = createAtomic({ scene, world, fx, ruin, isThird });
@@ -168,6 +172,9 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
   // Latch a tap even when both edges arrive between simulation ticks.
   let skyTap=false;
   function pressCast() {
+    if (!down && SPELLS[selected].key === 'susanoo') susanooTap = true;
+    // Preserve a short wind tap even when mouseup precedes the next tick.
+    if(!down && SPELLS[selected].key==='wind' && cooldown<=0 && hold===0) hold=Number.EPSILON;
     if(!down && SPELLS[selected].key==='singularity' && !hole.busy && cooldown<=0) skyTap=true;
     if (!down && SPELLS[selected].key==='growth' && !hole.busy && cooldown<=0) { winter.clear(); restoration.begin(walker.feet); }
     if (!down && SPELLS[selected].key==='frost' && !hole.busy && cooldown<=0) winter.begin(walker.feet);
@@ -175,7 +182,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
   }
   const select = (i) => {
     skyTap=false;
-    if (quake.phase === 'pull' || atomic.active || skySigil.blocking || kirin.blocking || shinra.blocking || babylon.blocking || jce.blocking || susanoo.blocking || chibaku.blocking) return;
+    if (quake.phase === 'strike' || quake.phase === 'pull' || atomic.active || skySigil.blocking || kirin.blocking || shinra.blocking || babylon.blocking || jce.blocking || susanoo.blocking || chibaku.blocking) return;
     const next = ((i % SPELLS.length) + SPELLS.length) % SPELLS.length;
     // (领域选种类时，把当前法术键交给领域形态选择；此时仍留在领域上)
     if (domainM?.phase === 'choose' && SPELLS[next]?.key !== 'domain') { domainM.choose(SPELLS[next]?.key); return; }
@@ -190,7 +197,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     if (moon) { moon = false; gather.release(); }
     if (noon) { noon = false; zenith.release(); }
     cleave?.cancel();
-    atomicOn = false; atomicT = 0; atomic.cancel(); skySigil.cancel(); kirin.cancel(); shinra.cancel(); senbon.cancel(); babylon.cancel(); jce.cancel(); susanoo.cancel(); susanooEdge = false;
+    atomicOn = false; atomicT = 0; atomic.cancel(); skySigil.cancel(); kirin.cancel(); shinra.cancel(); senbon.cancel(); babylon.cancel(); jce.cancel(); susanoo.cancel(); clearGuardInput();
     if (blue.phase === 'charge' || blue.phase === 'flight') blue.cancel();
     red.cancel();
     purpleM?.cancel?.(); gojoM?.cancel?.();
@@ -198,15 +205,19 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     gridM?.clear();
     if (giant?.busy && giant.phase !== 'after') giant.clear();
     if (solar.phase === 'aim' || bloom.phase === 'aim') down = false;
-    solar.cancel(); bloom.cancel(); quake.cancel(); chibaku.cancel();
+    solar.cancel(); bloom.cancel(); if (SPELLS[selected].key==='quake') { down=rmb=false; } quake.cancel(); chibaku.cancel();
     cast.blade = selectedBlade(SPELLS[next].key);
     if (next !== selected) winter.cancel();
     if (next !== selected && restoration.active) { restoration.clear(); growth.clear(); down=false; }
     if (next !== selected && ['fire','wind','frost','explosion'].includes(SPELLS[selected].key)) down = false;
     selected = next; hold = 0; domainHoldT = 0; onSelect?.(selected);
   };
+  function pressSecondary(){
+    if (!rmb && SPELLS[selected].key==='quake' && cooldown<=0 && !down) quake.tapRight();
+    rmb=true;
+  }
   if (dom) {
-    dom.addEventListener('mousedown', (e) => { if (e.button === 0 && document.pointerLockElement === dom) pressCast(); if (e.button === 2 && document.pointerLockElement === dom) rmb = true; });
+    dom.addEventListener('mousedown', (e) => { if (e.button === 0 && document.pointerLockElement === dom) pressCast(); if (e.button === 2 && document.pointerLockElement === dom) pressSecondary(); });
     addEventListener('mouseup', (e) => { if (e.button === 0) down = false; if (e.button === 2) rmb = false; });
     addEventListener('keydown', (e) => {
       if (e.code === 'Quote' && domainM?.phase === 'choose') { domainM.choose('shrine'); return; }
@@ -229,7 +240,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
   const growth = createGrowth(scene, world, fx, camera);
   const solar=createSolar({scene,world,ruin,flash,shock,areaHit,say:(what,o)=>heard?.(what,o)});
   const bloom=createBloom({scene,world,ruin,fx,flash,shock,areaHit,say:(what,o)=>heard?.(what,o)});
-  const quake=createQuake({world,ruin,fx,air,say:(what,o)=>heard?.(what,o)});
+  const quake=createQuake({world,ruin,fx,air,scene,staff,handAt,isThird,say:(what,o)=>heard?.(what,o)});
   const chibaku = createChibaku({
     scene,
     world,
@@ -264,7 +275,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     kick = 0.6 + 0.6 * big; cooldown = 0.25;
     for (let i = 0; i < 14; i++) fx.spawn({ kind: 1, x: tip.x, y: tip.y, z: tip.z, vx: dir.x * 6 + rnd(3), vy: dir.y * 6 + rnd(3), vz: dir.z * 6 + rnd(3), life: 0.3 + 0.3 * Math.random(), size: [0.03, 0.01], colour: [1, 0.6, 0.15], drag: 2 });
   }
-  function burst(p, big) {
+  function burst(p, big, meteor, contact) {
     const onWater = world.ground(p.x, p.z) < world.water, r = 1.5 + 2.3 * big;
     heard?.('fireBurst', { p, big, water: onWater });
     for (let i = 0, n = 70 + 150 * big; i < n; i++) {
@@ -277,8 +288,9 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     fx.spawn({ kind: 6, x: p.x, y: p.y + 1.2, z: p.z, life: 1.3, size: [3 + 3 * big, 6 + 7 * big], colour: [1, 0.4, 0.08], alpha: 0.16 });
     Object.assign(flash, { x: p.x, y: p.y + 1, z: p.z, power: 1, r: 10 + 10 * big, c: [2.2, 1.0, 0.3] });
     Object.assign(shock, { x: p.x, z: p.z, r: 3.5 + 5.5 * big, power: 1 });
-    // what is built of blocks is torn open by it
-    ruin?.blast(p, 1.7 + 2.1 * big, 1 + 0.9 * big);
+    // The fire footprint can reach past a wall. Only a direct hit can break its facing.
+    if (meteor) ruin?.blast(p, 1.7 + 2.1 * big, 1 + 0.9 * big);
+    else ruin?.fireImpact(p, big, contact);
     // it melts frost where it lands, and sets light to what will burn
     if (melt(p.x, p.z, r * 1.2) > 0) for (let i = 0; i < 10; i++) fx.spawn({ kind: 2, x: p.x + rnd(r), y: p.y + 0.5, z: p.z + rnd(r), vy: 2, life: 2, size: [0.8, 2.6], colour: [0.92, 0.95, 1], alpha: 0.4, wind: 0.6 });
     if (!onWater) fire.ignite(p.x, p.z, r, 0.6);
@@ -459,16 +471,17 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     get __bloom(){return bloom.debug;},
     get __quake(){return quake.debug;},
     get __chibaku(){return { ...chibaku.debug, cooldown: +cooldown.toFixed(2) };},
+    get quakeDip(){return quake.dip;},
     get quakeLens(){return quake.lens;},
     atomicStop() {
-      solar.cancel(); bloom.cancel(); quake.cancel(); chibaku.cancel();
+      solar.cancel(); bloom.cancel(); if (SPELLS[selected].key==='quake') { down=rmb=false; } quake.cancel(); chibaku.cancel();
       atomic.cancel();
       kirin.cancel();
       shinra.cancel();
       babylon.cancel();
       jce.cancel();
       susanoo.cancel();
-      susanooEdge = false;
+      clearGuardInput();
       blue.cancel();
       red.cancel();
       purpleM?.cancel?.();
@@ -514,6 +527,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     get babylonDark() { return babylon.dark; },
     get jceDark() { return jce.dark; },
     get susanooDark() { return susanoo.dark; },
+    get susanooSeat() { return susanoo.seat; },
     get kirinShock() {
       const list = [susanoo.shockPost, jce.shockPost, babylon.shockPost, shinra.shockPost, kirin.shockPost, chibaku.shockPost];
       if (domainM?.shockPost) list.unshift(domainM.shockPost);
@@ -530,14 +544,14 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     atomicCool() { atomic.cool(); skySigil.cool(); kirin.cool(); shinra.cool(); babylon.cool(); jce.cool(); susanoo.cool(); chibaku.cool(); },
     get cast() { return cast; }, set hear(fn) { heard = fn; },
     press: pressCast, release() { down = false; },
-    pressRight() { rmb = true; }, releaseRight() { rmb = false; },
+    pressRight() { pressSecondary(); }, releaseRight() { rmb = false; },
     /** Spells go this way and not the way the eye looks (a hand held up to a camera: hands.js); nothing gives the eye its say back. */
     aimAt(v) { aimed = v ? (aimed ?? new THREE.Vector3()).copy(v) : null; },
     /** And they leave from here, not from the staff's head (their own hand: hands.js). */
     from(v) { origin = v ? (origin ?? new THREE.Vector3()).copy(v) : null; },
     get busy() { return bolts.length + gusts.length; },
     /** Whatever is being cast or is in the air comes to nothing (the world is being put back). */
-    reset() { winter.clear(); elements.clear(); restoration.clear(); growth.clear(); skyTap=false; tether=false; hole.reset(); solar.cancel(); bloom.cancel(); quake.cancel(); chibaku.cancel(); bolts.length = 0; gusts.length = 0; pending.length = 0; standWorldOn = false; standClick = false; susanooEdge = false; standWorld.clear(); senbon.cancel(); atomic.cancel(); skySigil.cancel(); kirin.cancel(); shinra.cancel(); babylon.cancel(); jce.cancel(); susanoo.cancel(); blue.cancel(); red.clear(); purpleM?.clear?.(); world.eclipse?.(0, 0, 0); for (const ring of atomicRings) ring.m.visible = false; atomicOn = false; atomicT = 0; atomicDim = 0; sealPower = 0; U.uSeal.value.w = 0; if (world.applyAtmosphere) world.applyAtmosphere(); else U.uSunCol.value.copy(sunCol0); if (channel) { channel = false; blast.cancel(); } if (leash) { leash = false; twister.release(); } moon = false; gather?.clear(); noon = false; zenith?.clear(); cleave?.clear(); gridM?.clear(); giant?.clear(); domainM?.clear(); down = false; hold = 0; domainHoldT = 0; cooldown = 0.4; flash.power = 0; shock.power = 0; },
+    reset() { winter.clear(); elements.clear(); restoration.clear(); growth.clear(); skyTap=false; tether=false; hole.reset(); solar.cancel(); bloom.cancel(); if (SPELLS[selected].key==='quake') { down=rmb=false; } quake.cancel(); chibaku.cancel(); bolts.length = 0; gusts.length = 0; pending.length = 0; standWorldOn = false; standClick = false; clearGuardInput(); standWorld.clear(); senbon.cancel(); atomic.cancel(); skySigil.cancel(); kirin.cancel(); shinra.cancel(); babylon.cancel(); jce.cancel(); susanoo.cancel(); blue.cancel(); red.clear(); purpleM?.clear?.(); world.eclipse?.(0, 0, 0); for (const ring of atomicRings) ring.m.visible = false; atomicOn = false; atomicT = 0; atomicDim = 0; sealPower = 0; U.uSeal.value.w = 0; if (world.applyAtmosphere) world.applyAtmosphere(); else U.uSunCol.value.copy(sunCol0); if (channel) { channel = false; blast.cancel(); } if (leash) { leash = false; twister.release(); } moon = false; gather?.clear(); noon = false; zenith?.clear(); cleave?.clear(); gridM?.clear(); giant?.clear(); domainM?.clear(); down = false; hold = 0; domainHoldT = 0; cooldown = 0.4; flash.power = 0; shock.power = 0; },
     /** How bright the last burst still is to the eye, 0 to 1. */
     get glare() { return flash.power * flash.power * Math.max(0, 1 - Math.hypot(flash.x - camera.position.x, flash.z - camera.position.z) / 50); },
     get worldPace() { return standWorldOn && SPELLS[selected]?.key === 'theworld' ? 0 : Math.min(atomic.slow, chibaku.pace, domainM?.pace ?? 1); },
@@ -885,12 +899,17 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
         }
         hold = 0;
       } else if (spell.key === 'susanoo') {
-        // 须佐能乎：首次左键觉醒 13.5m 完全体紫色武神（可自由行走、无限跳翱翔、冲刺）；
+        // 须佐能乎：首次左键从护体肋骨觉醒至完全体，保留移动、飞行与冲刺。
         // 觉醒后左键挥砍紫炎巨刃三段剑气波，右键按住蓄力松手射出「因陀罗之矢」轰爆 38m！
+        const casting = down || susanooTap;
+        susanooTap = false;
         if (!down) susanooEdge = false;
+        // Converge from the displaced bow/giant to the point under the camera reticle.
+        const pastCaster = tmp.copy(walker.feet).setY(walker.feet.y+13).sub(camera.position).dot(dir)+6;
+        const aim = tmp.copy(camera.position).addScaledVector(dir, hit.none || hit.dist < pastCaster ? 105 : hit.dist);
         if (!susanoo.awakened) {
-          if (down && !susanooEdge && cooldown <= 0) {
-            susanooEdge = true;
+          if (casting && !susanooEdge && cooldown <= 0) {
+            susanooEdge = down;
             susanoo.awaken(walker.feet, walker.yaw, camera);
             kick = 2.6;
           }
@@ -898,13 +917,13 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
           if (rmb && susanoo.phase !== 'indraCharge') {
             susanoo.beginIndra(walker.feet);
           } else if (!rmb && susanoo.phase === 'indraCharge') {
-            if (susanoo.releaseIndra(walker.feet, dir)) kick = 3.4;
-          } else if (down && !susanooEdge && susanoo.phase !== 'indraCharge') {
-            if (susanoo.slash(walker.feet, dir)) kick = 2.2;
+            if (susanoo.releaseIndra(aim)) kick = 3.4;
+          } else if (casting && !susanooEdge && susanoo.phase !== 'indraCharge') {
+            if (susanoo.slash(aim)) kick = 2.2;
           }
         }
         if (susanoo.active) {
-          const sState = susanoo.update(realDt, walker, camera, dir);
+          const sState = susanoo.update(realDt, walker, camera, aim);
           power = 1.5 + 1.4 * susanoo.charge;
           circle = sState.awakened ? 0.85 : 0.35;
           const sl = susanoo.light;
@@ -994,7 +1013,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
         circle=bloom.phase==='aim'?bloom.charge:0;
         hold=0;
       } else if (spell.key === 'quake') {
-        if (quake.update(realDt,down,cooldown<=0,walker.feet,dir)) {
+        if (quake.update(realDt,down,rmb,cooldown<=0,walker.feet,dir)) {
           cooldown=1.65+quake.charge*.65;
           kick=2;
         }
@@ -1159,7 +1178,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
         // gathered while the button is held, and thrown when it is let go
         if (down && cooldown <= 0) {
           power = 1.3 + 1.7 * charge; circle = 0.35 + 0.65 * charge;
-          if (spell.key === 'fire' || spell.key === 'wind') elements.charge(tip, dir, charge, spell.key === 'fire');
+          if (spell.key === 'fire' || spell.key === 'wind') elements.charge(tip, dir, charge, spell.key === 'fire', isThird?.());
           if (spell.key === 'fire') {
             const n = (24 + 50 * charge) * dt;
             for (let q = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); q > 0; q--) fx.spawn({ kind: 0, x: tip.x + rnd(0.05), y: tip.y - 0.03, z: tip.z + rnd(0.05), vx: rnd(0.12), vy: 0.2 + 0.3 * Math.random(), vz: rnd(0.12), life: 0.2 + 0.18 * Math.random(), size: [0.022 + 0.04 * charge, 0.04 + 0.055 * charge], colour: [1, 1, 1], alpha: 0.9 });
@@ -1361,7 +1380,10 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
       let carried = null;
       for (let i = bolts.length - 1; i >= 0; i--) {
         const b = bolts[i];
-        b.life += dt; b.v.y -= 3.2 * dt; b.p.addScaledVector(b.v, dt);
+        b.life += dt; b.v.y -= 3.2 * dt;
+        const radius = 0.25 + 0.2 * b.big;
+        const contact = !b.meteor && ruin?.sweepBall(b.p, b.v, dt, radius);
+        b.p.addScaledVector(b.v, contact ? contact.time : dt);
         if (!b.meteor) elements.bolt(b);
         if (b.mesh && b.tremors && b.tremors.length) {
           const left = (b.p.y - Math.max(world.ground(b.p.x, b.p.z), world.water)) / Math.max(1e-3, -b.v.y);
@@ -1396,7 +1418,8 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
         const floor = Math.max(world.ground(b.p.x, b.p.z), world.water);
         const inTree = world.trees.some((t, k) => k && t.burnt < 0.9 && t.clumps.some(([x, y, z, r]) => Math.hypot(x - b.p.x, y - b.p.y, z - b.p.z) < r * 0.75));
         const orbHit = strikeOrb(b.p, 0.35 + 0.3 * b.big, 0.8 + 0.85 * b.big, tmp.copy(b.v).normalize(), b.meteor ? 'meteor' : 'fire');
-        if (orbHit || b.p.y <= floor + 0.1 || inTree || b.life > 4 || ruin?.touches(b.p, 0.25 + 0.2 * b.big)) {
+        if (orbHit || b.p.y <= floor + 0.1 || inTree || b.life > 4 || contact || (b.meteor && ruin?.touches(b.p, radius))) {
+          const wallHit = !orbHit && !inTree && b.p.y > floor + 0.1 ? contact : null;
           if (b.p.y < floor) b.p.y = floor;
           // 陨石是砸下来的：地上要留一个真坑（落在水里就是水柱，不放坑）
           if (b.meteor) {
@@ -1433,23 +1456,39 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
             b.mesh = null;
           }
           if (!b.meteor) elements.impact(b.p, b.big);
-          burst(b.p, b.big); bolts.splice(i, 1); carried = null;
+          burst(b.p, b.big, b.meteor, wallHit); bolts.splice(i, 1); carried = null;
         }
       }
       let blowing = null;
       for (let i = gusts.length - 1; i >= 0; i--) {
         const g = gusts[i];
         g.t += dt; g.x += g.dx * g.speed * dt; g.z += g.dz * g.speed * dt;
-        const u = Math.min(1, g.t / g.life), fade = Math.min(1, g.t / 0.12) * (1 - Math.max(0, (u - 0.55) / 0.45) ** 2), y = world.ground(g.x, g.z);
-        elements.gust(g, y, fade);
-        // lines of moving air, and what it tears loose: blades of grass, petals
-        const n = 150 * dt * (0.3 + 0.7 * fade) * (g.wide / 4.5);
-        for (let q = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); q > 0; q--) { const s = rnd(g.wide), back = 9 * Math.random(), up = Math.random(); fx.spawn({ kind: 5, x: g.x - g.dz * s - g.dx * back, y: y + 0.25 + 3.2 * up * up, z: g.z + g.dx * s - g.dz * back, vx: g.dx * g.speed * 1.15, vy: rnd(1.2), vz: g.dz * g.speed * 1.15, life: 0.35 + 0.3 * Math.random(), size: [0.03, 0.03], colour: [0.94, 1, 0.97], alpha: 0.5, rot: 55 + 70 * Math.random() }); }
-        // (and the dust and pollen it lifts off the meadow)
-        const n3 = 34 * dt * fade;
-        for (let q = Math.floor(n3) + (Math.random() < n3 % 1 ? 1 : 0); q > 0; q--) { const s = rnd(g.wide); fx.spawn({ kind: 2, x: g.x - g.dz * s, y: y + 0.3 + 0.5 * Math.random(), z: g.z + g.dx * s, vx: g.dx * 11 + rnd(1.5), vy: 0.6 + Math.random(), vz: g.dz * 11 + rnd(1.5), life: 0.9 + 0.7 * Math.random(), size: [0.35, 1.7], colour: [0.97, 0.98, 0.9], alpha: 0.13, drag: 1.4 }); }
-        const n2 = 90 * dt * world.grassAt(g.x, g.z);
-        for (let q = Math.floor(n2) + (Math.random() < n2 % 1 ? 1 : 0); q > 0; q--) { const s = rnd(g.wide * 0.8), petal = Math.random() < 0.25; fx.spawn({ kind: 4, x: g.x - g.dz * s, y: y + 0.25, z: g.z + g.dx * s, vx: g.dx * (9 + 9 * Math.random()) + rnd(2), vy: 2 + 4 * Math.random(), vz: g.dz * (9 + 9 * Math.random()) + rnd(2), life: 1.2 + Math.random(), size: [petal ? 0.045 : 0.07, petal ? 0.045 : 0.07], colour: petal ? [[0.9, 0.2, 0.12], [0.2, 0.35, 0.9], [1, 0.95, 0.85], [0.95, 0.75, 0.1]][Math.floor(Math.random() * 4)] : [0.3, 0.62, 0.12], grav: -5, drag: 0.9, rot: Math.random() * 6.283, spin: rnd(9) }); }
+        const u = Math.min(1, g.t / g.life), fade = Math.min(1, g.t / 0.12) * (1 - Math.max(0, (u - 0.55) / 0.45) ** 2);
+        const span = elements.gust(g, fade);
+        // Keep spray and leaves on the surface actually crossed by each wing.
+        const n = 38 * dt * fade * (g.wide / 4.5);
+        for (let q = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); q > 0; q--) { const s = rnd(span), back = Math.min(g.t*g.speed*.75,7) * Math.random(), up = Math.random(); fx.spawn({ kind: 5, x: g.x - g.dz * s - g.dx * back, y: Math.max(world.water,world.ground(g.x,g.z)) + 0.25 + 3.2 * up * up, z: g.z + g.dx * s - g.dz * back, vx: g.dx * g.speed * 1.15, vy: rnd(1.2), vz: g.dz * g.speed * 1.15, life: 0.35 + 0.3 * Math.random(), size: [0.016, 0.016], colour: [0.94, 1, 0.97], alpha: 0.5, rot: 55 + 70 * Math.random() }); }
+        const lifted = dt * fade * (48 + 38 * span / 9);
+        for (let q = Math.floor(lifted + Math.random()); q > 0; q--) {
+          const s = rnd(span), x = g.x - g.dz*s, z = g.z + g.dx*s;
+          const floor = world.ground(x,z), wet = floor < world.water;
+          const y = Math.max(floor,world.water), outward = 4*s/span;
+          if (wet || Math.random() < .48) {
+            fx.spawn({ kind:2, x, y:y+.14, z, vx:g.dx*11-g.dz*outward, vy:wet ? 2.8 : 1.2,
+              vz:g.dz*11+g.dx*outward, life:.65+Math.random()*.5, size:[.24,wet ? 2.3 : 1.6],
+              colour:wet ? [.69,.94,1] : [.97,.98,.9], alpha:wet ? .29 : .16, drag:1.4 });
+          }
+          if (wet) {
+            fx.spawn({ kind:1, x, y:y+.08, z, vx:g.dx*9-g.dz*outward, vy:2+Math.random()*4,
+              vz:g.dz*9+g.dx*outward, grav:-12, life:.55, size:[.035,.006], colour:[.68,.95,1], alpha:.85 });
+          } else if (Math.random() < world.grassAt(x,z)) {
+            const petal = Math.random() < .25, speed = 9 + 9*Math.random();
+            fx.spawn({ kind:4, x, y:y+.25, z, vx:g.dx*speed-g.dz*outward, vy:2+4*Math.random(),
+              vz:g.dz*speed+g.dx*outward, life:1.2+Math.random(), size:petal ? .065 : .1,
+              colour:petal ? [[.9,.2,.12],[.2,.35,.9],[1,.95,.85],[.95,.75,.1]][Math.floor(Math.random()*4)] : [.3,.62,.12],
+              grav:-5, drag:.9, rot:Math.random()*6.283, spin:rnd(9) });
+          }
+        }
         // it strips leaves off the trees it passes, and drives fire on ahead of it
         for (let t = 1; t < world.trees.length; t++) {
           const tree = world.trees[t];
@@ -1458,8 +1497,9 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
           for (let q = 0; q < 130; q++) { const [x, cy, z, r] = tree.clumps[Math.floor(Math.random() * tree.clumps.length)]; fx.spawn({ kind: 4, x: x + rnd(r), y: cy + rnd(r * 0.6), z: z + rnd(r), vx: g.dx * (8 + 10 * Math.random()) + rnd(3), vy: 1 + 3 * Math.random(), vz: g.dz * (8 + 10 * Math.random()) + rnd(3), life: 1.6 + 1.4 * Math.random(), size: [0.13, 0.13], colour: tree.frost > 0.5 ? [0.85, 0.94, 1] : [0.3 + 0.3 * Math.random(), 0.62, 0.12], grav: -3.5, drag: 0.7, rot: Math.random() * 6.283, spin: rnd(9) }); }
         }
         fire.fan(g.x, g.z, g.dx, g.dz, g.wide);
-        ruin?.push(g.x, g.z, g.dx, g.dz, g.wide, 20 * fade, dt);
-        ruin?.gust(g.x, g.z, g.dx, g.dz, g.wide, (g.wide - 4.5) / 4.5);
+        const strength = (g.wide - 4.5) / 4.5;
+        ruin?.push(g.x, g.z, g.dx, g.dz, span, 20 * fade, dt, strength, g.t * g.speed);
+        ruin?.gust(g.x, g.z, g.dx, g.dz, span, strength);
         blowing = { g, fade };
         if (g.t >= g.life) gusts.splice(i, 1);
       }

@@ -314,6 +314,7 @@ export async function createAvatar({ scene }) {
   }
   let pace=0, airborne=0, landing=0, wasJumping=false;
   let target = null, yaw = 0, speed = 0, stride = 0, cast = 0, kick = 0, pour = false, flying = false, vy = 0, redBlend = 0;
+  let slamBend=0, slamRaise=0;
   let iceBend=0, iceRaise=0;
   let spell = '', handPose = 'idle', handPoseL = 'idle', handPoseR = '', forcedHandPose = null;
   const want = V();
@@ -394,6 +395,8 @@ export async function createAvatar({ scene }) {
       const step = Math.max(0.001, dt);
       want.set(target.x, target.y, target.z);
       root.position.lerp(want, 1 - Math.exp(-step * 16));
+      // The footing drops under the punch. Follow it on the same tick as the walker.
+      if(target.spell==='quakeSmash' && target.grounded) root.position.y=want.y;
       const dy = Math.atan2(Math.sin(target.yaw + Math.PI - yaw), Math.cos(target.yaw + Math.PI - yaw));
       yaw += dy * (1 - Math.exp(-step * 14));
       root.rotation.y = yaw;
@@ -454,6 +457,14 @@ export async function createAvatar({ scene }) {
       armL.elbow.rotation.x+=groundWalk*(.32*run-.15*armSwing);
       armL.pivot.rotation.z-=groundWalk*(.055+.085*lateral*swing);
       body.rotation.y=forward*swing*groundWalk*(.075+.035*run);
+      if(spell==='wind'){
+        const sweep=kick*1.25-cast*.52;
+        body.rotation.y+=sweep*.32;
+        armR.pivot.rotation.x+=kick*1.12;
+        armR.pivot.rotation.z-=sweep*.32;
+        armL.pivot.rotation.z-=cast*.42+kick*.26;
+        armL.pivot.rotation.x+=cast*.54-kick*.28;
+      }
       const redTarget = spell === 'red' || spell === 'redReturn' ? 1 : 0;
       redBlend += (redTarget - redBlend) * (1 - Math.exp(-Math.max(0, dt) * 12));
       const quake = String(spell).startsWith('quake');
@@ -494,7 +505,7 @@ export async function createAvatar({ scene }) {
       const isDomVoid = spellGesture === 'domainVoidCharge' || spellGesture === 'domainVoidLive';
       const isDomain = isDomShrine || isDomVoid || spellGesture === 'domainIdle';
       const isSigil = spellGesture === 'sigilDraw' || spellGesture === 'sigilRelease' || spellGesture === 'sigilIdle';
-      const leftGesture = forcedHandPose || (target.blade && "solarGrip") || (spellGesture === 'red' || isKirin || isBabylon || isDomVoid ? '' : spellGesture) || 'idle';
+      const leftGesture = forcedHandPose || (spell==='quakeRaise'||spell==='quakeSmash'?'open':null) || (target.blade && "solarGrip") || (spellGesture === 'red' || isKirin || isBabylon || isDomVoid ? '' : spellGesture) || 'idle';
       const rightGesture = forcedHandPose || (target.blade ? 'solarGrip' : spellGesture) || 'staff';
 
       handPose = spellGesture || forcedHandPose || 'staff';
@@ -570,8 +581,28 @@ export async function createAvatar({ scene }) {
         legR.knee.rotation.x-=iceBend*1.43;
         legR.pivot.rotation.x+=iceBend*.97;
       }
+      slamBend+=((spell==='quakeSmash'?1:0)-slamBend)*(1-Math.exp(-step*23));
+      slamRaise+=((spell==='quakeRaise'?1:0)-slamRaise)*(1-Math.exp(-step*13));
+      if(slamBend+slamRaise>.001){
+        const b=slamBend, a=slamRaise, lean=.96*b;
+        body.rotation.x-=lean;
+        body.rotation.y+=.28*a-.19*b;
+        body.position.z+=.96*Math.sin(lean);
+        body.position.y+=.96*(1-Math.cos(lean))-.51*b;
+        legL.pivot.rotation.x+=2.36*b;
+        legL.knee.rotation.x-=1.99*b;
+        legR.pivot.rotation.x+=1.15*b;
+        legR.knee.rotation.x-=1.87*b;
+        armR.pivot.rotation.x=THREE.MathUtils.lerp(armR.pivot.rotation.x,1.97,a);
+        armR.elbow.rotation.x=THREE.MathUtils.lerp(armR.elbow.rotation.x,1.16,a);
+        armR.pivot.rotation.z+=.62*a;
+        armR.pivot.rotation.x=THREE.MathUtils.lerp(armR.pivot.rotation.x,1.06,b);
+        armR.elbow.rotation.x*=1-b;
+        armL.pivot.rotation.x=THREE.MathUtils.lerp(armL.pivot.rotation.x,.66,a+b);
+        armL.pivot.rotation.z-=.61*b;
+      }
       // The torso pivots at the origin. Keep its lean centred over the hips.
-      const gait=groundWalk*(1-iceBend);
+      const gait=groundWalk*(1-iceBend)*(1-slamBend);
       hipOffset.set(0,.96,0).applyQuaternion(body.quaternion);
       body.position.x=(-hipOffset.x-.025*support-.035*lateral)*gait;
       body.position.z-=hipOffset.z*gait;

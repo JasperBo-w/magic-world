@@ -64,7 +64,23 @@ const southQuarter = [
   name: 'southQuarter_' + i, x, z, street, hw, storeys, reverse: z > street,
   chimney: i % 3 === 0, wallMat: i % 4 === 1 ? 'board' : 'plaster',
 }));
-const townHomes = [...highStreet, ...bridgeQuarter, ...westQuarter, ...southQuarter];
+// The old diagonal to the village crosses the lower street at x=32.
+// The gap at x=56 continues from the clock square through the gate to the crest.
+const northQuarter = [
+  // x, z, street centre, half width, levels
+  [14, 100, 106, 3.6, 1], [24, 99, 106, 2.4, 2], [45, 100, 106, 3.6, 2],
+  [65, 99, 106, 3.6, 1], [75, 100, 106, 2.4, 2],
+  [12, 139, 129, 2.4, 1], [33, 112, 106, 2.4, 1], [43, 111, 106, 3.6, 2],
+  [69, 111, 106, 3.6, 2], [79, 113, 106, 2.4, 1],
+  [30, 123, 129, 3.6, 1], [41, 122, 129, 2.4, 2], [71, 123, 129, 3.6, 1],
+  [27, 136, 129, 2.4, 1], [37, 136, 129, 2.4, 2], [48, 135, 129, 3.6, 1],
+  [65, 136, 129, 2.4, 2], [75, 135, 129, 3.6, 1],
+].map(([x, z, street, hw, storeys], i) => ({
+  name: 'northQuarter_' + i, x, z, street, hw, storeys, reverse: z > street,
+  shop: i === 6 || i === 8 || i === 14, chimney: i % 3 === 0,
+  wallMat: [0, 5, 10, 12, 17].includes(i) ? 'board' : 'plaster',
+}));
+const townHomes = [...highStreet, ...bridgeQuarter, ...westQuarter, ...southQuarter, ...northQuarter];
 const roofTints = ['#cd6040', '#546778', '#a74732', '#805244', '#467071'];
 export const townRoofs = new Map(townHomes.map(({ name, x, z }) =>
   [name, roofTints[Math.abs(3 * x + Math.round(z) * 7) % roofTints.length]]));
@@ -90,6 +106,7 @@ export const SITES = {
   citadel: [118, 12],
   outpostW: [-120, -12],
   villageN: [10, 124],
+  northGate: [56, 118],
   ...Object.fromEntries(townHomes.map(({ name, x, z }) => [name, [x, z]])),
 };
 /** Ground made level: about (x, z), so far each way, easing back into the meadow over `fall`. Those of one group lie at one height. */
@@ -115,6 +132,7 @@ export const PADS = [
   { name: 'citadel', x: 118, z: 12, hx: 9.2, hz: 7.0, fall: 5.5 },
   { name: 'outpostW', x: -120, z: -12, hx: 7.5, hz: 5.8, fall: 5.2 },
   { name: 'villageN', x: 10, z: 124, hx: 8.8, hz: 6.4, fall: 5.5 },
+  { name: 'northGate', x: 56, z: 118, hx: 7.1, hz: 2.6, fall: 2.4 },
 ];
 /** Lanes, from the path to each door. */
 export const LANES = [
@@ -168,9 +186,17 @@ export const LANES = [
   [[-75, -15], [-86, -18], [-120, -12]],
   // Northern valley road (curving east of the hill)
   [[46, 56], [44, 82], [32, 106], [10, 124]],
+  // Two hillside streets, joined at both ends and by the gate passage.
+  [[8, 129], [19, 129], [37, 129], [56, 129], [75, 129], [82, 125], [83, 106], [81, 93], [82, 78.5]],
+  [[83, 106], [68, 106], [56, 106], [32, 106], [18, 106], [8, 106], [4, 112], [1, 124], [8, 129]],
+  [[55.5, 81], [55.5, 89], [56, 106], [56, 118], [56, 129], [55, 138], [50, 146]],
+  [[18, 106], [19, 116], [21, 123], [21, 129]],
 ];
 /** Ground trodden bare (x0, z0, x1, z1), and ground sown with flowers. */
 export const YARDS = [
+  [8, 104.5, 83, 107.5], [6, 127.7, 76, 130.3],
+  [54.4, 92, 57.6, 130], [50, 103, 62, 109], [49, 126, 63, 132],
+  [81.6, 103, 84.4, 123], [6, 126, 16, 129], [47, 144, 53, 148],
   [-27, 42.8, -20, 52],
   [-30, -67, -26, -55], [-32.4, -67, -23.6, -65.7],
   [-37.6, -77, -32.4, -64.6], [-23.6, -77, -18.4, -64.6],
@@ -966,6 +992,49 @@ export function plan(gnd, trees = [], parts = []) {
       frontGable: !home.chimney && (home.hw === 2.4 || i % 3 === 0),
       balcony: home.storeys === 2 && (home.chimney || i % 2 === 0),
     });
+  }
+
+  // A covered passage spans two independent masonry towers. Only the towers
+  // have stone floors, leaving the road underneath open to digging.
+  {
+    const s = site('northGate');
+    for (const side of [-1, 1]) {
+      const t = subSite(s, side * 4.6);
+      t.foot(-2.2, -2.2, 2.2, 2.2);
+      ring(t, { n: 4, courses: 19, bands: [1, 9, 16, 18], openings: [
+        { wall: side < 0 ? 'x+' : 'x-', c0: 0, c1: 5, w: 1.4 },
+        ...['y+', 'y-', side < 0 ? 'x-' : 'x+'].flatMap(wall =>
+          [5, 12].map(c => ({ wall, c0: c, c1: c + 3, w: 0.56 }))),
+      ] });
+      // Overhanging timber lookout, then a slate roof and brass finial.
+      for (const z of [9.5, 11.6]) for (let j = -2; j < 2; j++) {
+        t.box('timber', -2.35, j * 1.175, z, 2.35, (j + 1) * 1.175, z + 0.24, { role: 'plate' });
+      }
+      for (const e of [-1, 1]) {
+        for (const x of [-2, 0, 2]) t.box('timber', x - 0.13, e * 2 - 0.13, 9.74, x + 0.13, e * 2 + 0.13, 11.6, { role: 'post' });
+        t.box('board', -2.13, e * 2.2 - 0.07, 9.74, 2.13, e * 2.2 + 0.07, 10.46, { role: 'cladding' });
+        t.box('board', e * 2.2 - 0.07, -2.13, 9.74, e * 2.2 + 0.07, 2.13, 10.46, { role: 'cladding' });
+        t.box('board', -0.5, e * 2.04 - 0.04, 7.5, 0.5, e * 2.04 + 0.04, 9.5, { role: 'banner' });
+      }
+      for (let i = 0; i < 9; i++) {
+        const r = 2.6 - i * 0.29, z = 11.84 + i * 0.45;
+        t.box('tile', -r, -r, z, r, r, z + 0.45, { role: 'spire' });
+      }
+      t.box('timber', -0.1, -0.1, 15.89, 0.1, 0.1, 16.9, { role: 'bronze' });
+    }
+    for (const e of [-1, 1]) {
+      const y = e * 1.5;
+      for (const side of [-1, 1]) for (let j = 0; j < 4; j++) {
+        const x = side * (2.45 - j * 0.15), z = 3.3 + j * 0.32;
+        s.box('stone', x - (j + 1) * 0.15, y - 0.31, z, x + (j + 1) * 0.15, y + 0.31, z + 0.32, { role: 'quoin' });
+      }
+      s.box('stone', -2.6, y - 0.31, 4.58, 2.6, y + 0.31, 5, { role: 'band' });
+      for (const x of [-2.4, -0.8, 0.8, 2.4]) s.box('timber', x - 0.1, y - 0.1, 5.2, x + 0.1, y + 0.1, 7.2, { role: 'post' });
+      s.box('timber', -2.6, y - 0.1, 7.2, 2.6, y + 0.1, 7.4, { role: 'plate' });
+      for (const x of [-1.6, 0, 1.6]) s.box('timber', x - 0.7, y - 0.08, 6, x + 0.7, y + 0.08, 6.14, { role: 'rail' });
+    }
+    for (let i = 0; i < 4; i++) s.box('board', -2.6 + i * 1.3, -1.82, 5, -1.3 + i * 1.3, 1.82, 5.2, { role: 'floor' });
+    gable(s, { h: 1.5, a0: -2.5, a1: 2.5, z0: 7.4, over: 0.1 });
   }
 
   // ============================================================================================================ the trees

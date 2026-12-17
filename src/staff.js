@@ -309,6 +309,12 @@ export function createStaff({ air, atlas }) {
       const kx = cast.kick, lift = cast.circle * 0.03;
       rig.position.set(REST.x + lag.x * 0.25 + Math.cos(walker.stride * 1.7) * 0.012 * s, REST.y + lag.y * 0.2 + Math.sin(walker.stride * 3.4) * 0.011 * s + Math.sin(t * 1.1) * 0.003 - 0.05 * walker.landed - 0.02 * (walker.grounded ? 0 : 1) + lift, REST.z + kx * 0.07);
       rig.rotation.set(-0.36 + lag.y * 0.5 + Math.sin(t * 0.9) * 0.008 + kx * 0.3 - cast.circle * 0.12, -0.3 + lag.x * 0.6, 0.4 + lag.x * 0.4 + Math.cos(walker.stride * 1.7) * 0.02 * s);
+      if(handKey==='wind'){
+        const sweep=kx-.42*cast.circle;
+        rig.rotation.z+=sweep*.32;
+        rig.position.x-=sweep*.045;
+        rig.position.z-=kx*.14;
+      }
       orbit.rotation.y=t*1.15; gem.rotation.y = t * 0.7; gem.position.y = HEART.y + Math.sin(t * 1.4) * 0.006;
       for (const o of chips) { const a = t * o.sp + o.ph; o.m.position.set(HEART.x + Math.cos(a) * o.r, gem.position.y + o.y + Math.sin(a * 1.7) * 0.008, Math.sin(a) * o.r); o.m.rotation.set(a * 1.3, a * 0.9, 0.4); }
       // the charm hangs straight down whatever way the staff is held, and swings after a turn of the head or a step
