@@ -1,5 +1,5 @@
 {
-  "count": 25,
+  "count": 32,
   "keys": [
     "fire",
     "frost",
@@ -25,7 +25,14 @@
     "babylon",
     "jce",
     "susanoo",
-    "quake"
+    "quake",
+    "bloom",
+    "chibaku",
+    "senbon",
+    "solar",
+    "haki",
+    "gravity",
+    "railgun"
   ],
   "atomicIndex": 13,
   "results": [
@@ -172,9 +179,51 @@
       "key": "quake",
       "selected": 24,
       "errors": []
+    },
+    {
+      "index": 25,
+      "key": "bloom",
+      "selected": 24,
+      "errors": []
+    },
+    {
+      "index": 26,
+      "key": "chibaku",
+      "selected": 24,
+      "errors": []
+    },
+    {
+      "index": 27,
+      "key": "senbon",
+      "selected": 27,
+      "errors": []
+    },
+    {
+      "index": 28,
+      "key": "solar",
+      "selected": 28,
+      "errors": []
+    },
+    {
+      "index": 29,
+      "key": "haki",
+      "selected": 29,
+      "errors": []
+    },
+    {
+      "index": 30,
+      "key": "gravity",
+      "selected": 30,
+      "errors": []
+    },
+    {
+      "index": 31,
+      "key": "railgun",
+      "selected": 31,
+      "errors": []
     }
   ],
   "finalErrors": [],
   "pageErrors": [],
-  "build": "build D1B-mt2r"
+  "build": "build qAH4_nmG"
 }

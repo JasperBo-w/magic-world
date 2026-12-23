@@ -43,6 +43,7 @@ import { createChibaku } from './chibaku.js';
 import { createHaki } from './haki.js';
 import { createGravity } from './gravity.js';
 import { createRailgun } from './railgun.js';
+import { createSpectacle } from './spectacle.js';
 
 /** The Colossus is not finished: he is in the game only when the address says ?colossus. */
 export const COLOSSUS = new URLSearchParams(location.search).has('colossus');
@@ -258,6 +259,154 @@ export function createSpells({ hunt, altar, world, air, fx, fire, staff, beam, r
   const winter = createWinter(scene, world, fire, camera, fx);
   const restoration = createRestoration(scene, world, fire, ruin, fx);
   const elements = createElements(scene, world);
+  // 特效增强层 V2：高对比度动漫/电影级视觉强化（只叠画面与轻震/折射，不动判定、伤害和音频）
+  const spectacle = createSpectacle({ scene, world, fx });
+  let blastMine = false, blastWas = 'idle', blastArcCd = 0, blastFallHit = 0;
+  let stormBolt = 0.6, stormRing = 0, stormDebrisCd = 0, cleaveBurstWas = false, cleaveCutSeq = 0;
+  let fireFullPopped = false;
+  let chargeOrb = null, chargeSigil = null, meteorGroundSigil = null, meteorSkySigil = null, meteorSkyOrb = null;
+  let blastCoreOrb = null, blastAstro = null;
+  let stormHelices = null, stormCollar = null;
+  const stormPrevBase = V(0, 0, 0), stormLean = V(0, 0, 0);
+  const sheathAt = V(0, 0, 0), sheathDir = V(0, 0, 0), meteorAimPt = V(0, 0, 0), meteorEntryPt = V(0, 0, 0);
+  const floorAt = (x, z) => Math.max(world.ground(x, z), world.water);
+  const BLAST_DISC_Y = [27, 21, 16, 11.5, 7.5, 3.5];
+
+  function clearSpectacleHandles() {
+    chargeOrb?.end(); chargeOrb = null;
+    chargeSigil?.end(); chargeSigil = null;
+    meteorGroundSigil?.end(); meteorGroundSigil = null;
+    meteorSkySigil?.end(); meteorSkySigil = null;
+    meteorSkyOrb?.end(); meteorSkyOrb = null;
+    blastCoreOrb?.end(); blastCoreOrb = null;
+    if (blastAstro) { for (const r of blastAstro) r.end(); blastAstro = null; }
+    if (stormHelices) { for (const h of stormHelices) h.end(); stormHelices = null; }
+    stormCollar?.end(); stormCollar = null;
+    spectacle.setVortex(false);
+    fireFullPopped = false;
+  }
+
+  // 火球落地：高对比沸腾熔岩核 + 螺旋烈焰冠环 + 贴地焦灼冲击环 + 满蓄业火柱与三股螺旋火龙 + 飞溅熔岩块
+  function fireImpactFx(b, floor) {
+    const big = b.big, P = b.p.clone(), groundHit = P.y - floor < 2.4;
+    const G = V(P.x, floor, P.z);
+    spectacle.orb(V(P.x, P.y + 0.35 + 0.4 * big, P.z), { r: 1.4 + 2.3 * big, life: 0.72 + 0.42 * big, rise: 0.75, disp: 0.46, gain: 1.25 });
+    spectacle.starburst(V(P.x, P.y + 0.5, P.z), { size: 4.5 + 8.5 * big, life: 0.24, colour: [3.0, 1.35, 0.28] });
+    if (groundHit) {
+      spectacle.ring(G, { r: 5 + 9 * big, life: 0.55 + 0.35 * big, width: 0.065, colour: [2.8, 0.88, 0.18], hot: [3.5, 2.9, 1.9], dark: [0.10, 0.02, 0.01], contrast: true, wake: 0.5 });
+      spectacle.vaporRing(V(P.x, floor + 0.55, P.z), {
+        r0: 0.7 + 0.4 * big, r1: 3.8 + 6.5 * big, life: 0.9 + 0.45 * big, rise: 2.2 + 2.5 * big, spin: 3.2,
+        base: [0.32, 0.24, 0.22], shade: [0.06, 0.04, 0.04], hot: [3.0, 0.95, 0.16], glow: 1.15, alpha: 0.82,
+      });
+    } else {
+      spectacle.ring(P, { normal: b.v.clone().normalize(), r: 3.6 + 6 * big, life: 0.48, width: 0.085, colour: [2.8, 0.95, 0.2], contrast: true });
+    }
+    if (big > 0.45) {
+      spectacle.pillar(G, { r: 1.0 + 1.1 * big, h: 15 + 14 * big, life: 0.65, colour: [2.7, 0.85, 0.16] });
+      for (let k = 0; k < 3; k++) {
+        spectacle.helix(G, {
+          phase: k * 2.094, turns: 1.8, spin: 7.5, r0: 0.7 + 0.4 * big, r1: 2.8 + 3.0 * big,
+          h0: 0.2, h1: 9 + 11 * big, width: 0.55 + 0.45 * big, life: 0.75 + 0.3 * big,
+          colour: [2.9, 0.85, 0.14], core: [3.5, 2.9, 1.8], dark: [0.16, 0.02, 0.01], additive: false,
+        });
+      }
+      spectacle.pulseShock(P, 12 + 16 * big, 0.55, 0.45 + 0.4 * big, 0.22 + 0.28 * big);
+    }
+    spectacle.debris(P, { n: Math.round(7 + 16 * big), speed: 7 + 8 * big, size: 0.12 + 0.15 * big, life: 2.4 });
+  }
+
+  // 陨石落地：高对比度火山爆裂领环 + 威尔逊音爆云环 + 三重冲击环 + 85米贯天火柱 + 熔岩雨（零发白糊屏）
+  function meteorImpactFx(b, floor) {
+    const big = b.big, P = V(b.p.x, floor, b.p.z), wet = !(floor > world.water);
+    spectacle.starburst(V(P.x, P.y + 3.5, P.z), { size: 22 + 12 * big, life: 0.38, colour: [3.2, 1.45, 0.35] });
+    spectacle.vaporRing(V(P.x, P.y + 1.2, P.z), {
+      r0: 2.5, r1: 24 + 9 * big, life: 2.0, rise: 1.8, spin: 1.4, squash: 0.72,
+      base: wet ? [0.92, 0.96, 1.0] : [0.34, 0.26, 0.24],
+      shade: wet ? [0.32, 0.42, 0.54] : [0.06, 0.04, 0.04],
+      hot: wet ? [1.2, 1.8, 2.4] : [3.0, 0.92, 0.16], glow: wet ? 0.55 : 1.1, alpha: 0.88,
+    });
+    spectacle.vaporRing(V(P.x, P.y + 6.5, P.z), {
+      r0: 3.5, r1: 34 + 10 * big, life: 1.45, rise: 3.5, spin: -0.9, squash: 0.45, delay: 0.06,
+      base: [0.98, 0.94, 0.88], shade: [0.35, 0.32, 0.36], hot: [2.4, 1.4, 0.7], glow: 0.38, alpha: 0.78,
+    });
+    spectacle.ring(P, { r: 46 + 15 * big, life: 1.15, width: 0.028, colour: [2.9, 1.35, 0.42], hot: [3.5, 3.1, 2.5], wake: 0.42 });
+    spectacle.ring(P, { r: 26 + 9 * big, life: 2.1, width: 0.065, colour: wet ? [0.7, 1.5, 2.4] : [2.7, 0.72, 0.14], dark: [0.08, 0.02, 0.01], contrast: !wet, delay: 0.05, ease: 3.3, wake: 0.55 });
+    if (!wet) spectacle.ring(P, { r: 7 + 4.5 * big, life: 5.5, width: 0.11, colour: [2.1, 0.48, 0.06], ease: 8.5, alpha: 0.8, wake: 0.85 });
+    spectacle.pillar(P, { r: 2.6 + big, h: 78 + 20 * big, life: 0.85, colour: [2.8, 1.05, 0.28] });
+    if (!wet) spectacle.debris(P, { n: Math.round(42 + 18 * big), speed: 20 + 7 * big, size: 0.44 + 0.22 * big, up: 1.3, life: 4.6 });
+    spectacle.pulseShock(V(P.x, P.y + 2, P.z), 48 + 16 * big, 0.95, 1.05, 0.85);
+  }
+
+  // 爆裂魔法起爆：保留高对比度原版翻滚蘑菇云，叠加 3D 威尔逊音爆云环 + 焦土火山领环 + 155米冲天火柱 + 三重冲击环 + 76块熔岩雨
+  function boomFx(C) {
+    const P = V(C.x, floorAt(C.x, C.z), C.z);
+    spectacle.starburst(V(P.x, P.y + 6, P.z), { size: 36, life: 0.45, colour: [3.2, 1.5, 0.4] });
+    // 经典威尔逊音爆云环：清晰立体云体，绝不糊屏！
+    spectacle.vaporRing(V(P.x, P.y + 8.5, P.z), {
+      r0: 5, r1: 48, life: 2.1, rise: 4.5, spin: 0.8, squash: 0.42, delay: 0.06,
+      base: [0.98, 0.93, 0.86], shade: [0.28, 0.24, 0.28], hot: [2.6, 1.35, 0.55], glow: 0.42, alpha: 0.84,
+    });
+    // 贴地高温焦烟领环
+    spectacle.vaporRing(V(P.x, P.y + 1.4, P.z), {
+      r0: 3.5, r1: 32, life: 2.6, rise: 1.4, spin: -1.1, squash: 0.65,
+      base: [0.30, 0.22, 0.20], shade: [0.05, 0.035, 0.04], hot: [3.0, 0.88, 0.14], glow: 1.15, alpha: 0.88,
+    });
+    spectacle.ring(P, { r: 84, life: 1.3, width: 0.025, colour: [3.1, 1.6, 0.55], hot: [3.6, 3.2, 2.7], wake: 0.38 });
+    spectacle.ring(P, { r: 54, life: 2.4, width: 0.055, colour: [2.7, 0.68, 0.12], dark: [0.08, 0.02, 0.015], contrast: true, delay: 0.08, ease: 3.2, wake: 0.58 });
+    spectacle.ring(P, { r: 18, life: 7.2, width: 0.095, colour: [2.1, 0.45, 0.06], ease: 9, alpha: 0.82, wake: 0.9 });
+    spectacle.pillar(P, { r: 5.2, h: 155, life: 1.25, colour: [2.8, 0.98, 0.26] });
+    spectacle.debris(P, { n: 76, speed: 28, size: 0.56, up: 1.38, life: 5.5 });
+  }
+
+  // 龙卷风：高对比度粗裂多分支雷柱（自动适配常规雷暴 / 火龙卷 / 冰龙卷配色）
+  function stormStrike(base, many) {
+    const hot = twister.fire > 0.3, cold = !hot && twister.frost > 0.3;
+    const colour = hot ? [3.0, 0.92, 0.18] : cold ? [0.45, 1.65, 3.1] : [0.38, 1.4, 3.0];
+    const core = hot ? [3.5, 2.8, 1.7] : [3.2, 3.4, 3.7];
+    const dark = hot ? [0.16, 0.02, 0.01] : [0.03, 0.08, 0.28];
+    const n = many ? 5 : 1;
+    for (let k = 0; k < n; k++) {
+      const a = Math.random() * 6.283, r = many ? 0.8 + 3.5 * Math.random() : 2.8 + 10 * Math.random();
+      const to = V(base.x + Math.cos(a) * r, 0, base.z + Math.sin(a) * r); to.y = floorAt(to.x, to.z);
+      const from = V(base.x + stormLean.x * 0.8 + rnd(8), base.y + 32 + 4 * Math.random(), base.z + stormLean.z * 0.8 + rnd(8));
+      spectacle.bolt(from, to, { width: many ? 0.72 : 0.46, life: many ? 0.48 : 0.32, colour, core, dark, forks: many ? 4 : 3, delay: many ? k * 0.035 : 0 });
+      spectacle.ring(to, { r: many ? 11 : 5.5, life: 0.42, width: 0.085, colour, hot: core, dark, contrast: true, wake: 0.35 });
+      if (k === 0) spectacle.starburst(V(to.x, to.y + 1.2, to.z), { size: many ? 13 : 7, life: 0.22, colour });
+      fx.spawn({ kind: 6, x: to.x, y: to.y + 1, z: to.z, life: 0.22, size: [3, 6], colour: hot ? [1, 0.6, 0.3] : [0.7, 0.85, 1], alpha: 0.9 });
+      for (let q = 0; q < 16; q++) fx.spawn({ kind: 1, x: to.x, y: to.y + 0.2, z: to.z, vx: rnd(8), vy: 3 + 8 * Math.random(), vz: rnd(8), life: 0.4 + 0.4 * Math.random(), size: [0.055, 0.012], colour: hot ? [1, 0.6, 0.2] : [0.7, 0.92, 1], grav: -12, drag: 0.8 });
+    }
+  }
+
+  // 斩击：划斩瞬间沿着真实切面推出巨型 3D 靛金空间月牙斩波 + 十字星芒；震波爆发时再推切面对比冲击盘与熔金碎片
+  function cleaveSlashFx(post) {
+    const C = post.C.clone(), N = post.N.clone(), M = post.M.clone().normalize();
+    const cutDir = M.clone().sub(N.clone().multiplyScalar(M.dot(N)));
+    if (cutDir.lengthSq() < 1e-4) cutDir.copy(M); else cutDir.normalize();
+    const c1 = spectacle.crescent(C, {
+      r0: 14, r1: 58, heightScale: 0.42, depthScale: 1.08, life: 0.54, real: true, speed: 2.2,
+      dark: [0.035, 0.028, 0.16], mid: [0.58, 0.36, 1.48], edge: [3.6, 2.95, 1.55], alpha: 0.96,
+    });
+    c1.orientPlane(C.clone().addScaledVector(cutDir, 10), cutDir, N, 0.24);
+    const c2 = spectacle.crescent(C, {
+      r0: 10, r1: 42, heightScale: 0.30, depthScale: 0.98, life: 0.46, delay: 0.03, real: true, speed: 2.6,
+      dark: [0.06, 0.04, 0.20], mid: [2.5, 1.72, 0.55], edge: [3.8, 3.4, 2.5], alpha: 0.94,
+    });
+    c2.orientPlane(C.clone().addScaledVector(cutDir, 7), cutDir, N, -0.22);
+    const tangent = V().crossVectors(N, cutDir).normalize();
+    spectacle.starburst(C, { size: 18, sx: 24, sy: 10, life: 0.32, real: true, colour: [3.0, 2.2, 0.75] });
+    spectacle.starburst(C.clone().addScaledVector(tangent, 9), { size: 10, life: 0.26, delay: 0.03, real: true, colour: [1.4, 1.1, 3.0] });
+    spectacle.starburst(C.clone().addScaledVector(tangent, -9), { size: 10, life: 0.26, delay: 0.03, real: true, colour: [1.4, 1.1, 3.0] });
+  }
+  function cleaveBurstFx(post) {
+    const C = post.C.clone(), N = post.N.clone();
+    spectacle.ring(C, { normal: N, r: 78, life: 0.85, width: 0.022, colour: [2.8, 2.05, 0.75], hot: [3.6, 3.3, 2.6], dark: [0.04, 0.03, 0.14], contrast: true, wake: 0.28, real: true });
+    spectacle.ring(C, { normal: N, r: 46, life: 1.25, width: 0.048, colour: [0.95, 0.72, 2.6], hot: [2.8, 2.5, 3.4], dark: [0.03, 0.02, 0.11], contrast: true, delay: 0.06, wake: 0.4, real: true });
+    spectacle.ring(C, { normal: N, r: 22, life: 0.55, width: 0.075, colour: [3.2, 2.35, 0.9], real: true });
+    spectacle.debris(C, { n: 28, speed: 14, size: 0.22, hot: [3.4, 2.5, 0.9], life: 2.6 });
+    spectacle.pulseShock(C, 42, 0.65, 0.75, 0.4);
+    for (let q = 0; q < 110; q++) fx.spawn({ kind: 1, x: C.x, y: C.y, z: C.z, vx: rnd(16), vy: 2 + 12 * Math.random(), vz: rnd(16), life: 0.6 + 0.9 * Math.random(), size: [0.06, 0.014], colour: [1, 0.82, 0.4], grav: -9, drag: 0.7 });
+    fx.spawn({ kind: 6, x: C.x, y: C.y, z: C.z, life: 0.4, size: [6, 22], colour: [1, 0.85, 0.5], alpha: 0.9 });
+  }
   const growth = createGrowth(scene, world, fx, camera);
   const solar=createSolar({scene,world,ruin,flash,shock,areaHit,say:(what,o)=>heard?.(what,o)});
   const bloom=createBloom({scene,world,ruin,fx,flash,shock,areaHit,say:(what,o)=>heard?.(what,o)});
@@ -320,7 +469,14 @@ export function createSpells({ hunt, altar, world, air, fx, fire, staff, beam, r
     heard?.('fireThrow', { charge });
     const big = charge, speed = 36 - 12 * big, to = tmp.copy(hit.point).sub(tip), far = to.length();
     const v = to.normalize().multiplyScalar(speed); v.y += (far / speed) * 1.6;
-    bolts.push({ p: tip.clone(), v: v.clone(), life: 0, big });
+    bolts.push({
+      p: tip.clone(), v: v.clone(), life: 0, big, machCd: 0.14,
+      coreOrb: spectacle.orb(tip, { persistent: true, r: 0.22 + 0.34 * big, disp: 0.42, speed: 2.6, gain: 1.25 }),
+      trail: spectacle.trail({ width: 0.38 + 0.62 * big, keep: 0.3 + 0.22 * big, colour: [2.8, 0.82, 0.14], core: [3.5, 2.8, 1.6], dark: [0.16, 0.02, 0.01], additive: false }),
+      sheath: big > 0.35 ? spectacle.machCone(tip, v, { persistent: true, r: 0.55 + 0.75 * big, len: 2.2 + 2.6 * big, alpha: 0.72, colour: [2.7, 0.9, 0.18], hot: [3.5, 3.0, 2.1] }) : null,
+    });
+    spectacle.ring(tip.clone(), { normal: dir.clone(), r: 1.2 + 2.0 * big, life: 0.28, width: 0.11, colour: [2.8, 1.05, 0.24], wake: 0.25 });
+    if (big > 0.4) spectacle.starburst(tip.clone(), { size: 2.4 + 3.2 * big, life: 0.18, colour: [3.0, 1.5, 0.4] });
     kick = 0.6 + 0.6 * big; cooldown = hunt ? .55 : .25;
     for (let i = 0; i < 14; i++) fx.spawn({ kind: 1, x: tip.x, y: tip.y, z: tip.z, vx: dir.x * 6 + rnd(3), vy: dir.y * 6 + rnd(3), vz: dir.z * 6 + rnd(3), life: 0.3 + 0.3 * Math.random(), size: [0.03, 0.01], colour: [1, 0.6, 0.15], drag: 2 });
   }
@@ -371,8 +527,15 @@ export function createSpells({ hunt, altar, world, air, fx, fire, staff, beam, r
       dy: aerial ? dir.y : 0,
       dz: flat.z,
       aerial,
-      t: 0, life: 1.1 + 0.8 * charge, wide: 4.5 + 4.5 * charge, speed: 22, hit: new Set(),
+      t: 0, life: 1.1 + 0.8 * charge, wide: 4.5 + 4.5 * charge, speed: 22, hit: new Set(), ringCd: 0.14,
+      blade: spectacle.crescent(V(walker.feet.x, gy0 + 1, walker.feet.z), { persistent: true, alpha: 0.95, speed: 1.9, dark: [0.02, 0.22, 0.22], mid: [0.22, 1.15, 0.95], edge: [2.8, 3.5, 3.2] }),
+      blade2: spectacle.crescent(V(walker.feet.x, gy0 + 1, walker.feet.z), { persistent: true, alpha: 0.82, speed: 2.3, dark: [0.03, 0.26, 0.25], mid: [0.35, 1.3, 1.1], edge: [2.6, 3.3, 3.0] }),
+      blade3: spectacle.crescent(V(walker.feet.x, gy0 + 1, walker.feet.z), { persistent: true, alpha: 0.82, speed: 2.3, dark: [0.03, 0.26, 0.25], mid: [0.35, 1.3, 1.1], edge: [2.6, 3.3, 3.0] }),
     });
+    spectacle.machCone(tip.clone().addScaledVector(dir, 1.2), dir.clone(), { r: 1.2 + 1.4 * charge, len: 4.2 + 3.8 * charge, life: 0.34, grow: 2.1, colour: [0.35, 1.45, 1.25], hot: [2.5, 3.2, 2.9], dark: [0.03, 0.2, 0.2], alpha: 0.8 });
+    spectacle.ring(tip.clone(), { normal: dir.clone(), r: 1.8 + 2.8 * charge, life: 0.32, width: 0.09, colour: [0.55, 1.75, 1.5], hot: [2.5, 3.2, 3.0], dark: [0.02, 0.18, 0.18], contrast: true, wake: 0.2 });
+    if (!aerial) spectacle.ring(V(walker.feet.x, gy0, walker.feet.z), { r: 3.5 + 4 * charge, life: 0.48, width: 0.065, colour: [0.55, 1.55, 1.32], alpha: 0.75 });
+    if (charge > 0.35) spectacle.pulseShock(tip.clone().addScaledVector(dir, 4), 14 + 12 * charge, 0.42, 0.42 + 0.35 * charge, 0.15 + 0.18 * charge);
     kick = 0.5 + 0.5 * charge; cooldown = 0.3;
     for (let i = 0; i < 26; i++) fx.spawn({ kind: 5, x: tip.x + rnd(0.3), y: tip.y + rnd(0.3), z: tip.z + rnd(0.3), vx: dir.x * 26 + rnd(7), vy: dir.y * 26 + rnd(5), vz: dir.z * 26 + rnd(7), life: 0.22 + 0.15 * Math.random(), size: [0.012, 0.012], colour: [0.92, 1, 0.96], alpha: 0.5, rot: 30 + 30 * Math.random() });
   }
@@ -447,14 +610,14 @@ export function createSpells({ hunt, altar, world, air, fx, fire, staff, beam, r
           vec3 alb = mix(vec3(0.085, 0.08, 0.088), vec3(0.26, 0.245, 0.235), id.x) * (0.74 + 0.46 * id.y);
           alb *= 0.30 + 0.70 * smoothstep(0.0, 0.045, edge);
           vec3 c = alb * (uSunCol * max(dot(n, uSun), 0.0) + uSkyCol * 0.35);
-          // 缝里烧着；朝下的那一面最亮（它是从上面砸下来的）
-          float veins = smoothstep(0.34, 0.78, aNoise3(vO * 3.4 + 7.0));
-          float hot = uHot * (1.0 - smoothstep(0.0, 0.035, edge)) * (0.25 + 0.75 * veins);
-          c += vec3(1.0, 0.26, 0.04) * hot * 5.0;
+          // 缝里烧着白炽熔岩脉；迎风朝下的那一面被气动激波烤得赤红白亮
+          float veins = smoothstep(0.28, 0.74, aNoise3(vO * 3.4 + 7.0));
+          float hot = uHot * (1.0 - smoothstep(0.0, 0.055, edge)) * (0.35 + 0.85 * veins);
+          c += mix(vec3(1.8, 0.32, 0.03), vec3(3.4, 2.2, 0.8), smoothstep(0.45, 0.95, hot)) * hot * 3.4;
           float down = clamp(-n.y * 0.5 + 0.5, 0.0, 1.0);
-          c += vec3(1.0, 0.40, 0.08) * uHot * down * 0.30;
-          float rim = pow(1.0 - max(dot(n, normalize(cameraPosition - vW)), 0.0), 2.2);
-          c += vec3(1.0, 0.52, 0.14) * rim * uHot * 0.45;
+          c += vec3(1.6, 0.48, 0.08) * uHot * down * 0.55;
+          float rim = pow(max(1.0 - max(dot(n, normalize(cameraPosition - vW)), 0.0), 1e-4), 2.0);
+          c += vec3(1.8, 0.72, 0.18) * rim * uHot * 0.75;
           gl_FragColor = vec4(air(c, vW), 1.0);
         }`
     });
@@ -473,13 +636,27 @@ export function createSpells({ hunt, altar, world, air, fx, fire, staff, beam, r
     flat.normalize();
     const p = hit.none ? tmp.copy(camera.position).addScaledVector(flat, 36) : tmp.copy(hit.point);
     p.y = Math.max(world.ground(p.x, p.z), world.water);
-    const up = 26 + 12 * charge, back = 5 + 3 * charge;
-    const start = new THREE.Vector3(p.x + flat.x * back + 5, p.y + up, p.z + flat.z * back + 3);
-    const v = new THREE.Vector3().subVectors(p, start).normalize().multiplyScalar(32 + 10 * charge);
-    const rad = 1.9 + 1.5 * charge;
+    const up = 28 + 10 * charge, back = 12 + 7 * charge;
+    const sideX = -flat.z, sideZ = flat.x;
+    const start = new THREE.Vector3(p.x + flat.x * back + sideX * 7.5, p.y + up, p.z + flat.z * back + sideZ * 7.5);
+    const speed = 34 + 10 * charge;
+    const delta = new THREE.Vector3().subVectors(p, start);
+    const flightT = delta.length() / speed;
+    // 补偿重力下落，确保斜向滑落仍精准砸中准星落点
+    const v = delta.clone().divideScalar(Math.max(0.05, flightT));
+    v.y += 1.6 * flightT;
+    const rad = 2.0 + 1.55 * charge;
     const mesh = makeMeteor(rad);
     if (mesh) mesh.position.copy(start);
-    bolts.push({ p: start, v, life: 0, big: 1.4 + 1.2 * charge, meteor: true, mesh, spin: 2.2 + 1.8 * Math.random(), hot: 1, tremors: [0.95, 0.76, 0.57, 0.38, 0.19] });
+    bolts.push({
+      p: start, v, life: 0, big: 1.4 + 1.2 * charge, meteor: true, mesh, spin: 2.2 + 1.8 * Math.random(), hot: 1, tremors: [0.95, 0.76, 0.57, 0.38, 0.19], rad, machCd: 0.22,
+      trail: spectacle.trail({ width: rad * 1.45, keep: 0.95, colour: [2.8, 0.75, 0.12], core: [3.6, 2.8, 1.7], dark: [0.14, 0.03, 0.02], additive: false }),
+      sheath: spectacle.machCone(start, v, { persistent: true, r: rad * 1.7, len: rad * 5.2, alpha: 0.92, colour: [2.9, 0.85, 0.14], hot: [3.6, 3.1, 2.2], dark: [0.22, 0.04, 0.02], additive: false }),
+    });
+    // 撕裂天穹的大气突入冲击环 + 星芒闪光 + 伴随剥落小陨片
+    spectacle.ring(start.clone(), { normal: v.clone().normalize(), r: 15 + 8 * charge, life: 0.85, width: 0.048, colour: [2.8, 1.1, 0.32], hot: [3.5, 3.0, 2.3], wake: 0.42 });
+    spectacle.starburst(start.clone(), { size: 16 + 8 * charge, life: 0.36, colour: [3.0, 1.35, 0.3] });
+    spectacle.debris(start.clone(), { n: 10, speed: 12, dir: v.clone().normalize(), size: 0.35 + 0.2 * charge, up: 0.1, life: 1.8 });
     kick = 1.5 + 0.9 * charge;
     heard?.('fireThrow', { charge });
     // 天上那道被点着的来路
@@ -557,7 +734,7 @@ export function createSpells({ hunt, altar, world, air, fx, fire, staff, beam, r
       heard?.('atomicCancel');
     },
     /** 陨石落地前，地抖的劲儿（主循环拿去做镜头震动） */
-    get shake() { return Math.max(tremor, solar.shake, bloom.shake, quake.shake, standWorld.shake, atomic.shake, skySigil.shake, kirin.shake, shinra.shake, senbon.shake, babylon.shake, jce.shake, susanoo.shake, chibaku.shake, haki.shake, gravity.shake, railgun.shake, domainM?.shake ?? 0, blue.shake, red.shake, purpleM?.shake ?? 0); },
+    get shake() { return Math.max(tremor, spectacle.shake, solar.shake, bloom.shake, quake.shake, standWorld.shake, atomic.shake, skySigil.shake, kirin.shake, shinra.shake, senbon.shake, babylon.shake, jce.shake, susanoo.shake, chibaku.shake, haki.shake, gravity.shake, railgun.shake, domainM?.shake ?? 0, blue.shake, red.shake, purpleM?.shake ?? 0); },
     get __atomic() { return { on: atomicOn, t: +atomicT.toFixed(2), cd: +cooldown.toFixed(2), ...atomic.debug, down }; },
     get __sigil() { return skySigil.debug; },
     get __kirin() { return { ...kirin.debug, cooldown: +cooldown.toFixed(2) }; },
@@ -607,6 +784,7 @@ export function createSpells({ hunt, altar, world, air, fx, fire, staff, beam, r
     get kirinShock() {
       const list = [susanoo.shockPost, jce.shockPost, babylon.shockPost, shinra.shockPost, kirin.shockPost, chibaku.shockPost, haki.shockPost, gravity.shockPost, railgun.shockPost];
       if (domainM?.shockPost) list.unshift(domainM.shockPost);
+      if (spectacle.shock) list.push(spectacle.shock);
       let best = kirin.shockPost;
       for (const s of list) if (s.p > best.p) best = s;
       return best;
@@ -626,8 +804,28 @@ export function createSpells({ hunt, altar, world, air, fx, fire, staff, beam, r
     /** And they leave from here, not from the staff's head (their own hand: hands.js). */
     from(v) { origin = v ? (origin ?? new THREE.Vector3()).copy(v) : null; },
     get busy() { return bolts.length + gusts.length; },
+    /** 预热特效增强层的着色器（开场暖机时画一帧小的），免得第一次施法卡一下。 */
+    warmSpectacle(p) {
+      try {
+        const o = { r: 0.3, life: 0.05, alpha: 0.02 };
+        spectacle.ring(p, { ...o, conform: false });
+        spectacle.ring(p, { ...o, conform: false, contrast: true });
+        spectacle.orb(p, { ...o, r: 0.05 });
+        spectacle.vaporRing(p, { r0: 0.1, r1: 0.2, life: 0.05, alpha: 0.02 });
+        spectacle.machCone(p, V(0, 0, -1), { r: 0.1, len: 0.2, life: 0.05, alpha: 0.02 });
+        spectacle.crescent(p, { r0: 0.1, r1: 0.2, life: 0.05, alpha: 0.02 });
+        spectacle.pillar(p, { ...o, h: 0.3 });
+        spectacle.starburst(p, { size: 0.2, life: 0.05, alpha: 0.02 });
+        spectacle.sigilDisc(p, { r: 0.2, life: 0.05, alpha: 0.02, target: true });
+        const t = spectacle.trail({ width: 0.01, keep: 0.05 }); t.push(p); t.push(p.clone().setY(p.y + 0.1)); t.done();
+        spectacle.bolt(p, p.clone().setY(p.y + 0.3), { width: 0.01, life: 0.05, forks: 0, alpha: 0.02 });
+        spectacle.helix(p, { r0: 0.05, r1: 0.1, h0: 0, h1: 0.2, width: 0.02, life: 0.05, alpha: 0.02 });
+        spectacle.debris(p, { n: 1, size: 0.01, life: 0.05, sparks: false });
+        spectacle.update(1 / 60, camera, 1 / 60);
+      } catch (e) { console.error('spectacle warm:', e); }
+    },
     /** Whatever is being cast or is in the air comes to nothing (the world is being put back). */
-    reset() { winter.clear(); elements.clear(); restoration.clear(); growth.clear(); skyTap=false; tether=false; hole.reset(); solar.cancel(); bloom.cancel(); if (SPELLS[selected].key==='quake') { down=rmb=false; } quake.cancel(); chibaku.cancel(); haki.cancel(); gravity.cancel(); railgun.reset(); bolts.length = 0; gusts.length = 0; pending.length = 0; standWorldOn = false; standClick = false; clearGuardInput(); standWorld.clear(); senbon.cancel(); atomic.cancel(); skySigil.cancel(); kirin.cancel(); shinra.cancel(); babylon.cancel(); jce.cancel(); susanoo.cancel(); blue.cancel(); red.clear(); purpleM?.clear?.(); world.eclipse?.(0, 0, 0); for (const ring of atomicRings) ring.m.visible = false; atomicOn = false; atomicT = 0; atomicDim = 0; sealPower = 0; U.uSeal.value.w = 0; if (world.applyAtmosphere) world.applyAtmosphere(); else U.uSunCol.value.copy(sunCol0); if (channel) { channel = false; blast.cancel(); } if (leash) { leash = false; twister.release(); } moon = false; gather?.clear(); noon = false; zenith?.clear(); cleave?.clear(); gridM?.clear(); giant?.clear(); domainM?.clear(); down = false; hold = 0; domainHoldT = 0; cooldown = 0.4; flash.power = 0; shock.power = 0; },
+    reset() { winter.clear(); elements.clear(); restoration.clear(); growth.clear(); skyTap=false; tether=false; hole.reset(); solar.cancel(); bloom.cancel(); if (SPELLS[selected].key==='quake') { down=rmb=false; } quake.cancel(); chibaku.cancel(); haki.cancel(); gravity.cancel(); railgun.reset(); bolts.length = 0; gusts.length = 0; pending.length = 0; clearSpectacleHandles(); spectacle.clear(); standWorldOn = false; standClick = false; clearGuardInput(); standWorld.clear(); senbon.cancel(); atomic.cancel(); skySigil.cancel(); kirin.cancel(); shinra.cancel(); babylon.cancel(); jce.cancel(); susanoo.cancel(); blue.cancel(); red.clear(); purpleM?.clear?.(); world.eclipse?.(0, 0, 0); for (const ring of atomicRings) ring.m.visible = false; atomicOn = false; atomicT = 0; atomicDim = 0; sealPower = 0; U.uSeal.value.w = 0; if (world.applyAtmosphere) world.applyAtmosphere(); else U.uSunCol.value.copy(sunCol0); if (channel) { channel = false; blast.cancel(); } if (leash) { leash = false; twister.release(); } moon = false; gather?.clear(); noon = false; zenith?.clear(); cleave?.clear(); gridM?.clear(); giant?.clear(); domainM?.clear(); down = false; hold = 0; domainHoldT = 0; cooldown = 0.4; flash.power = 0; shock.power = 0; },
     /** How bright the last burst still is to the eye, 0 to 1. */
     get glare() { return flash.power * flash.power * Math.max(0, 1 - Math.hypot(flash.x - camera.position.x, flash.z - camera.position.z) / 50); },
     get worldPace() { return standWorldOn && SPELLS[selected]?.key === 'theworld' ? 0 : Math.min(atomic.slow, chibaku.pace, domainM?.pace ?? 1); },
@@ -838,7 +1036,7 @@ export function createSpells({ hunt, altar, world, air, fx, fire, staff, beam, r
           elements.gather(blast.centre, blast.charge);
           if (blast.gather(dt)) {
             elements.drop();
-            blast.fire();
+            blast.fire(); blastMine = true;
             strikeOrb(blast.centre, 9, 2.2 + 1.8 * blast.charge, dir, 'explosion');
             altar?.hitArea?.(blast.centre, 14, 4.2, dir, 'explosion');
             channel = false; cooldown = 2.5; kick = 1.6;
@@ -1434,22 +1632,63 @@ export function createSpells({ hunt, altar, world, air, fx, fire, staff, beam, r
           if (spell.key === 'fire') {
             const n = (24 + 50 * charge) * dt;
             for (let q = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); q > 0; q--) fx.spawn({ kind: 0, x: tip.x + rnd(0.05), y: tip.y - 0.03, z: tip.z + rnd(0.05), vx: rnd(0.12), vy: 0.2 + 0.3 * Math.random(), vz: rnd(0.12), life: 0.2 + 0.18 * Math.random(), size: [0.022 + 0.04 * charge, 0.04 + 0.055 * charge], colour: [1, 1, 1], alpha: 0.9 });
+            // 蓄力时法杖前端凝聚微型恒星火核 + 精致旋转烈焰魔导环（第一人称紧凑不遮屏）
+            if (charge > 0.04) {
+              const thirdNow = isThird?.();
+              const sigPos = tmp.copy(tip).addScaledVector(dir, thirdNow ? 0.16 : 0.12);
+              if (!chargeOrb || chargeOrb.dead) chargeOrb = spectacle.orb(tip, { persistent: true, r: 0.05, disp: 0.45, speed: 2.8, gain: 1.25 });
+              chargeOrb.set(tip, (thirdNow ? 0.13 : 0.055) * (0.45 + 1.25 * charge), 0.72 + 0.38 * charge, 0.65 + 0.35 * charge);
+              if (!chargeSigil || chargeSigil.dead) chargeSigil = spectacle.sigilDisc(sigPos, { persistent: true, r: 0.2, spin: 2.4, colour: [2.8, 0.85, 0.16], hot: [3.6, 2.9, 1.7] });
+              chargeSigil.set(sigPos, (thirdNow ? 0.42 : 0.135) * (0.45 + 0.85 * charge), 0.45 + 0.5 * charge, dir);
+              if (charge > 0.94 && !fireFullPopped) {
+                fireFullPopped = true;
+                spectacle.starburst(sigPos.clone(), { size: thirdNow ? 2.1 : 0.85, life: 0.22, colour: [3.2, 1.6, 0.35] });
+              }
+            }
             if (hit.ground && !hit.water) { seal = 0.5 + 0.5 * charge; target = hit.point; U.uSeal.value.z = 1.5 + 3.4 * charge; sealR = U.uSeal.value.z; }
           } else if (spell.key === 'meteor') {
-            // 石头还没来，先把地上的圈画出来：这就是它要砸的地方
+            // 地面末日锁定阵 + 高空撕裂烈焰天幕，指哪砸哪一目了然
+            flat.set(dir.x, 0, dir.z); if (flat.lengthSq() < 1e-4) flat.set(0, 0, -1); else flat.normalize();
+            const mp = hit.none ? meteorAimPt.copy(camera.position).addScaledVector(flat, 36) : meteorAimPt.copy(hit.point);
+            mp.y = floorAt(mp.x, mp.z);
             if (hit.ground && !hit.water) { seal = 0.45 + 0.55 * charge; target = hit.point; U.uSeal.value.z = 2.6 + 5.0 * charge; sealR = U.uSeal.value.z; }
-            const n = (14 + 30 * charge) * dt;
+            if (!meteorGroundSigil || meteorGroundSigil.dead) meteorGroundSigil = spectacle.sigilDisc(mp, { persistent: true, r: 4, spin: 1.4, target: true, colour: [2.9, 0.55, 0.12], hot: [3.6, 2.7, 1.4] });
+            meteorGroundSigil.set(V(mp.x, mp.y + 0.25, mp.z), 3.6 + 6.8 * charge, 0.55 + 0.45 * charge);
+            const sideX = -flat.z, sideZ = flat.x;
+            meteorEntryPt.set(mp.x + flat.x * (12 + 7 * charge) + sideX * 7.5, mp.y + 28 + 10 * charge, mp.z + flat.z * (12 + 7 * charge) + sideZ * 7.5);
+            if (!meteorSkySigil || meteorSkySigil.dead) meteorSkySigil = spectacle.sigilDisc(meteorEntryPt, { persistent: true, r: 8, spin: -1.8, target: true, colour: [2.8, 0.72, 0.14], hot: [3.5, 2.8, 1.6] });
+            meteorSkySigil.set(meteorEntryPt, 6.5 + 8.5 * charge, 0.45 + 0.55 * charge, V().subVectors(mp, meteorEntryPt).normalize());
+            if (!meteorSkyOrb || meteorSkyOrb.dead) meteorSkyOrb = spectacle.orb(meteorEntryPt, { persistent: true, r: 1.5, disp: 0.52, speed: 2.2, gain: 1.35 });
+            meteorSkyOrb.set(meteorEntryPt, 1.2 + 2.4 * charge, 0.8 + 0.35 * charge, 0.5 + 0.5 * charge);
+            const n = (18 + 34 * charge) * dt;
             for (let q = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); q > 0; q--) {
               const a = Math.random() * 6.283, rr = 0.25 + 1.3 * Math.random();
               fx.spawn({ kind: 0, x: tip.x + Math.cos(a) * rr, y: tip.y + 0.9 + rnd(0.7), z: tip.z + Math.sin(a) * rr, vx: Math.cos(a) * 0.5, vy: 0.8 + 1.0 * Math.random(), vz: Math.sin(a) * 0.5, life: 0.35 + 0.35 * Math.random(), size: [0.05, 0.11], colour: [1, 0.62, 0.2], alpha: 0.9 });
+              if (Math.random() < 0.45) fx.spawn({ kind: 1, x: mp.x + rnd(4 + 5 * charge), y: mp.y + 0.3, z: mp.z + rnd(4 + 5 * charge), vx: rnd(1.5), vy: 3.5 + 5 * Math.random(), vz: rnd(1.5), life: 0.6 + 0.5 * Math.random(), size: [0.07, 0.02], colour: [1, 0.55, 0.14], drag: 0.5 });
             }
           } else {
+            if (charge > 0.06) {
+              const thirdNow = isThird?.();
+              const sigPos = tmp.copy(tip).addScaledVector(dir, thirdNow ? 0.18 : 0.12);
+              if (!chargeSigil || chargeSigil.dead) chargeSigil = spectacle.sigilDisc(sigPos, { persistent: true, r: 0.2, spin: 3.6, colour: [0.35, 1.65, 1.38], hot: [2.6, 3.3, 3.0] });
+              chargeSigil.set(sigPos, (thirdNow ? 0.48 : 0.15) * (0.45 + 0.85 * charge), 0.45 + 0.5 * charge, dir);
+            }
             const n = 40 * dt * (0.4 + charge);
             for (let q = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); q > 0; q--) { const a = Math.random() * 6.283, r = 0.05 + 0.05 * Math.random(); fx.spawn({ kind: 5, x: tip.x + Math.cos(a) * r, y: tip.y + rnd(0.05), z: tip.z + Math.sin(a) * r, vx: -Math.sin(a) * 0.5, vy: rnd(0.1), vz: Math.cos(a) * 0.5, life: 0.3, size: [0.004, 0.004], colour: [0.9, 1, 0.95], alpha: 0.5 }); }
           }
         } else if (hold > 0) {
+          chargeOrb?.end(); chargeOrb = null; chargeSigil?.end(); chargeSigil = null;
+          meteorGroundSigil?.end(); meteorGroundSigil = null; meteorSkySigil?.end(); meteorSkySigil = null; meteorSkyOrb?.end(); meteorSkyOrb = null;
+          fireFullPopped = false;
           if (spell.key === 'fire') throwFire(charge, hit); else if (spell.key === 'meteor') throwMeteor(charge, hit); else throwWind(charge);
           hold = 0;
+        } else {
+          if (chargeOrb) { chargeOrb.end(); chargeOrb = null; }
+          if (chargeSigil) { chargeSigil.end(); chargeSigil = null; }
+          if (meteorGroundSigil) { meteorGroundSigil.end(); meteorGroundSigil = null; }
+          if (meteorSkySigil) { meteorSkySigil.end(); meteorSkySigil = null; }
+          if (meteorSkyOrb) { meteorSkyOrb.end(); meteorSkyOrb = null; }
+          fireFullPopped = false;
         }
       } else if (spell.key === 'frost' && iceCast && !iceStrike) {
         power=1+winter.age*3;circle=winter.age/.75;
@@ -1668,6 +1907,28 @@ export function createSpells({ hunt, altar, world, air, fx, fire, staff, beam, r
         if(beastHit)contact=null;
         b.p.addScaledVector(b.v, beastHit ? targetTime : contact ? contact.time : dt);
         if (!b.meteor) elements.bolt(b);
+        b.trail?.push(b.p);
+        if (b.coreOrb) b.coreOrb.set(b.p, (0.24 + 0.38 * b.big) * Math.min(1, 0.35 + b.life * 4), 1.0, 0.95);
+        if (b.sheath) {
+          sheathDir.copy(b.v).normalize();
+          if (b.meteor) {
+            const sr = (b.rad ?? 2) * 1.65, sl = sr * 3.2;
+            sheathAt.copy(b.p).addScaledVector(sheathDir, (b.rad ?? 2) * 1.35);
+            b.sheath.set(sheathAt, sheathDir, sr, sl, 0.94);
+          } else {
+            const sr = 0.55 + 0.72 * b.big, sl = 2.0 + 2.4 * b.big;
+            sheathAt.copy(b.p).addScaledVector(sheathDir, 0.35 + 0.3 * b.big);
+            b.sheath.set(sheathAt, sheathDir, sr, sl, 0.72);
+          }
+        }
+        // 蓄力火球与陨石在空中周期性撕开马赫气波环
+        if (b.machCd !== undefined && (b.meteor || b.big > 0.45)) {
+          b.machCd -= dt;
+          if (b.machCd <= 0) {
+            b.machCd = b.meteor ? 0.19 : 0.16;
+            spectacle.ring(b.p.clone(), { normal: b.v.clone().normalize(), r: b.meteor ? (b.rad ?? 2) * 4.4 : 2.2 + 2.2 * b.big, life: b.meteor ? 0.55 : 0.32, width: 0.06, colour: [2.8, 1.2, 0.38], hot: [3.5, 3.0, 2.3], wake: 0.22, alpha: 0.75 });
+          }
+        }
         if (b.mesh && b.tremors && b.tremors.length) {
           const left = (b.p.y - Math.max(world.ground(b.p.x, b.p.z), world.water)) / Math.max(1e-3, -b.v.y);
           while (b.tremors.length && left < b.tremors[0]) {
@@ -1741,6 +2002,8 @@ export function createSpells({ hunt, altar, world, air, fx, fire, staff, beam, r
             b.mesh = null;
           }
           if (!b.meteor) elements.impact(b.p, b.big);
+          b.trail?.done(); b.sheath?.end(); b.coreOrb?.end();
+          try { if (b.meteor) meteorImpactFx(b, floor); else fireImpactFx(b, floor); } catch (e) { console.error('spectacle impact:', e); }
           burst(b.p, b.big, b.meteor, wallHit); bolts.splice(i, 1); carried = null;
         }
       }
@@ -1752,6 +2015,16 @@ export function createSpells({ hunt, altar, world, air, fx, fire, staff, beam, r
         const u = Math.min(1, g.t / g.life), fade = Math.min(1, g.t / 0.12) * (1 - Math.max(0, (u - 0.55) / 0.45) ** 2);
         const span = elements.gust(g, fade);
         const gustY = g.aerial ? g.y : Math.max(world.water, world.ground(g.x, g.z));
+        const pitchDy = g.aerial ? (g.dy ?? 0) : 0;
+        const wSpan = g.wide * (0.45 + 0.72 * Math.min(1, g.t * 4.5));
+        g.blade?.setWind(g.x + g.dx * 1.1, gustY + (g.aerial ? 0.15 : 1.05), g.z + g.dz * 1.1, g.dx, g.dz, wSpan * 1.28, fade, pitchDy, 0, 1.05);
+        g.blade2?.setWind(g.x - g.dx * 1.4, gustY + (g.aerial ? 0.65 : 1.75), g.z - g.dz * 1.4, g.dx, g.dz, wSpan * 0.98, fade * 0.9, pitchDy, 0.42, 0.9);
+        g.blade3?.setWind(g.x - g.dx * 1.8, gustY + (g.aerial ? -0.35 : 1.55), g.z - g.dz * 1.8, g.dx, g.dz, wSpan * 0.98, fade * 0.9, pitchDy, -0.42, 0.9);
+        g.ringCd -= dt;
+        if (g.ringCd <= 0 && fade > 0.25) {
+          g.ringCd = 0.18;
+          spectacle.ring(V(g.x, gustY + 1.25, g.z), { normal: V(g.dx, pitchDy, g.dz), r: 1.8 + wSpan * 0.42, life: 0.36, width: 0.065, colour: [0.45, 1.65, 1.45], hot: [2.4, 3.2, 2.9], wake: 0.18, alpha: 0.65 * fade });
+        }
         // Keep spray and leaves on the surface actually crossed by each wing (or mid-air when cast while flying!).
         const n = 38 * dt * fade * (g.wide / 4.5);
         for (let q = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); q > 0; q--) { const s = rnd(span), back = Math.min(g.t*g.speed*.75,7) * Math.random(), up = Math.random(); fx.spawn({ kind: 5, x: g.x - g.dz * s - g.dx * back, y: gustY + (g.aerial ? (up - 0.5) * 3.4 : 0.25 + 3.2 * up * up), z: g.z + g.dx * s - g.dz * back, vx: g.dx * g.speed * 1.15, vy: g.aerial ? (g.dy ?? 0) * g.speed + rnd(1.4) : rnd(1.2), vz: g.dz * g.speed * 1.15, life: 0.35 + 0.3 * Math.random(), size: [0.016, 0.016], colour: [0.94, 1, 0.97], alpha: 0.5, rot: 55 + 70 * Math.random() }); }
@@ -1789,7 +2062,7 @@ export function createSpells({ hunt, altar, world, air, fx, fire, staff, beam, r
         ruin?.push(g.x, g.z, g.dx, g.dz, span, 20 * fade, dt, strength, g.t * g.speed);
         ruin?.gust(g.x, g.z, g.dx, g.dz, span, strength);
         blowing = { g, fade };
-        if (g.t >= g.life) gusts.splice(i, 1);
+        if (g.t >= g.life) { g.blade?.end(); g.blade2?.end(); g.blade3?.end(); gusts.splice(i, 1); }
       }
       if (blowing) { U.uGust.value.set(blowing.g.x, blowing.g.z, blowing.g.wide * 1.4, 1.9 * blowing.fade); U.uGustDir.value.set(blowing.g.dx, blowing.g.dz); U.uGustTail.value = Math.min(blowing.g.t * blowing.g.speed, 16); } else U.uGust.value.w = 0;
       // (a tree a gust has struck goes on shaking for a moment)
@@ -1810,7 +2083,65 @@ export function createSpells({ hunt, altar, world, air, fx, fire, staff, beam, r
       else if (target && down) lamp(0, target.x, target.y + 1, target.z, 9, spell.key === 'growth' ? [0.8, 1, 0.42] : [col.r, col.g, col.b], spell.key === 'growth' ? 0.6 : spell.pour ? 0.9 : 0.5 * charge);
       else lamp(0, 0, -999, 0, 1, [0, 0, 0], 0);
       blast.update(dt, realDt, camera.position);
+      // 爆裂魔法蓄力：高空汇聚恒星核 + 3道倾斜旋转天体魔导环 + 阵间绯金闪电；坠落时逐层崩裂光环与马赫锥
+      if (blast.phase === 'gather') {
+        const bc = blast.centre, bq = blast.charge, bTop = V(bc.x, bc.y + 31, bc.z);
+        if (!blastCoreOrb || blastCoreOrb.dead) blastCoreOrb = spectacle.orb(bTop, { persistent: true, r: 0.6, disp: 0.45, speed: 2.6, gain: 1.45 });
+        blastCoreOrb.set(bTop, 0.45 + 2.5 * bq, 0.75 + 0.4 * bq, 0.5 + 0.5 * bq);
+        if (!blastAstro || blastAstro.some((r) => r.dead)) {
+          if (blastAstro) for (const r of blastAstro) r.end();
+          blastAstro = [
+            spectacle.sigilDisc(bTop, { persistent: true, r: 4.5, spin: 1.5, colour: [3.0, 0.8, 0.16], hot: [3.6, 2.9, 1.8] }),
+            spectacle.sigilDisc(bTop, { persistent: true, r: 7.4, spin: -1.1, colour: [2.8, 0.55, 0.12], hot: [3.5, 2.6, 1.5] }),
+            spectacle.sigilDisc(bTop, { persistent: true, r: 10.6, spin: 0.85, colour: [2.6, 0.42, 0.10], hot: [3.3, 2.4, 1.3] }),
+          ];
+        }
+        const nt = U.uNow.value;
+        blastAstro[0].set(bTop, (3.2 + 3.0 * bq), 0.55 + 0.45 * bq, null, [0.55, nt * 0.9, 0.35]);
+        blastAstro[1].set(bTop, (5.2 + 4.4 * bq), 0.45 + 0.5 * bq, null, [-0.62, -nt * 0.65, 0.48]);
+        blastAstro[2].set(bTop, (7.4 + 5.8 * bq), 0.35 + 0.5 * bq, null, [0.38, nt * 0.45, -0.72]);
+        if (bq > 0.42) {
+          blastArcCd -= dt;
+          if (blastArcCd <= 0) {
+            blastArcCd = 0.22 - 0.12 * bq;
+            const a1 = Math.random() * 6.283, a2 = a1 + rnd(1.2), r1 = 3.5 + 6 * Math.random(), r2 = 4 + 8 * bq;
+            const h1 = BLAST_DISC_Y[Math.floor(Math.random() * BLAST_DISC_Y.length)];
+            spectacle.bolt(
+              V(bc.x + Math.cos(a1) * r1, bc.y + h1, bc.z + Math.sin(a1) * r1),
+              V(bc.x + Math.cos(a2) * r2, floorAt(bc.x + Math.cos(a2) * r2, bc.z + Math.sin(a2) * r2) + 0.4, bc.z + Math.sin(a2) * r2),
+              { width: 0.34, life: 0.24, colour: [3.0, 0.85, 0.18], core: [3.6, 3.0, 2.0], dark: [0.18, 0.02, 0.01], forks: 2 }
+            );
+          }
+        }
+        blastFallHit = 0;
+      } else if (blast.phase === 'fall') {
+        if (blastCoreOrb) { blastCoreOrb.end(); blastCoreOrb = null; }
+        if (blastAstro) { for (const r of blastAstro) r.end(); blastAstro = null; }
+        if (blastWas !== 'fall') {
+          const bc = blast.centre;
+          spectacle.starburst(V(bc.x, bc.y + 31, bc.z), { size: 22, life: 0.32, colour: [3.2, 1.8, 0.6] });
+          for (let i = 0; i < BLAST_DISC_Y.length; i++) {
+            const dly = i * 0.038;
+            const dp = V(bc.x, bc.y + BLAST_DISC_Y[i], bc.z);
+            spectacle.ring(dp, { normal: V(0, 1, 0), r: 10 + i * 2.2, life: 0.36, delay: dly, width: 0.075, colour: [3.2, 1.4, 0.35], hot: [3.8, 3.4, 2.6], wake: 0.25 });
+            if (i % 2 === 0) spectacle.machCone(dp, V(0, -1, 0), { r: 3.4 + i * 0.6, len: 7, life: 0.28, delay: dly, grow: 1.9, colour: [3.0, 1.2, 0.28], hot: [3.6, 3.1, 2.2] });
+          }
+        }
+      } else {
+        if (blastCoreOrb) { blastCoreOrb.end(); blastCoreOrb = null; }
+        if (blastAstro) { for (const r of blastAstro) r.end(); blastAstro = null; }
+      }
+      if (blast.phase === 'boom' && blastWas !== 'boom' && blastMine) { try { boomFx(blast.centre); } catch (e) { console.error('spectacle boom:', e); } }
+      if (blast.phase === 'boom' || blast.phase === 'idle') blastMine = false;
+      blastWas = blast.phase;
       cleave?.update(realDt);
+      if (cleave) {
+        const seq = cleave.post?.cutSeq ?? 0;
+        if (seq !== cleaveCutSeq && cleave.post?.C) { cleaveCutSeq = seq; try { cleaveSlashFx(cleave.post); } catch (e) { console.error('spectacle cleave slash:', e); } }
+        const cb = !!cleave.post?.burst;
+        if (cb && !cleaveBurstWas && cleave.post?.C) { try { cleaveBurstFx(cleave.post); } catch (e) { console.error('spectacle cleave burst:', e); } }
+        cleaveBurstWas = cb;
+      }
       gridM?.update(realDt);
       // 苍、赫与茈各自在输入阶段推进自己的状态机；这里只推进后续独立演出。
       gojoM?.update(air, realDt, camera.position);
@@ -1853,8 +2184,76 @@ export function createSpells({ hunt, altar, world, air, fx, fire, staff, beam, r
       }
 
       twister.update(dt, realDt, camera.position);
+      // 追踪龙卷风移动倾斜，让 5 股 3D 螺旋风带与卷起的立体碎石紧密贴合主风柱
+      if (twister.phase === 'live' || twister.phase === 'slam') {
+        const vx = dt > 1e-4 ? (twister.base.x - stormPrevBase.x) / dt : 0;
+        const vz = dt > 1e-4 ? (twister.base.z - stormPrevBase.z) / dt : 0;
+        stormLean.x += (-vx * 1.2 - stormLean.x) * Math.min(1, dt * 1.6);
+        stormLean.z += (-vz * 1.2 - stormLean.z) * Math.min(1, dt * 1.6);
+      } else { stormLean.set(0, 0, 0); }
+      stormPrevBase.copy(twister.base);
+      if (twister.phase === 'gather') {
+        stormBolt -= realDt;
+        if (stormBolt <= 0) { stormBolt = 0.38; try { stormStrike(twister.base, false); } catch (e) { } }
+      }
       if (twister.phase === 'slam' && twisterWasPhase !== 'slam') {
         areaHit(twister.base, 18, 4.8, null, 'tornado');
+        try {
+          const b0 = twister.base, P = V(b0.x, floorAt(b0.x, b0.z), b0.z), hot = twister.fire > 0.3;
+          stormStrike(b0, true);
+          spectacle.ring(P, { r: 38, life: 1.05, width: 0.032, colour: hot ? [2.9, 0.9, 0.18] : [0.45, 1.55, 1.85], hot: [3.0, 3.2, 3.4], dark: [0.04, 0.12, 0.18], contrast: true, wake: 0.45 });
+          spectacle.vaporRing(V(P.x, P.y + 1.0, P.z), {
+            r0: 2.2, r1: 22, life: 1.5, rise: 1.6, spin: 2.6, squash: 0.65,
+            base: [0.72, 0.74, 0.76], shade: [0.16, 0.18, 0.22], hot: hot ? [2.8, 0.9, 0.2] : [0.65, 1.55, 1.9], glow: 0.6, alpha: 0.85,
+          });
+          spectacle.debris(P, { n: 28, speed: 15, size: 0.34, up: 1.4, hot: [0.12, 0.11, 0.10], sparks: false, mode: 'vortex', spread: 3.5, life: 4.5 });
+          spectacle.pulseShock(P, 34, 0.75, 0.85, 0.45);
+        } catch (e) { console.error('spectacle twister:', e); }
+      }
+      if (twister.phase === 'live' || twister.phase === 'slam') {
+        const b0 = twister.base, gy = floorAt(b0.x, b0.z);
+        const hot = twister.fire > 0.3, cold = !hot && twister.frost > 0.3;
+        const hCol = hot ? [2.9, 0.78, 0.14] : cold ? [0.45, 1.65, 2.9] : [0.48, 1.48, 1.72];
+        const hCore = hot ? [3.6, 2.9, 1.7] : [2.8, 3.3, 3.5];
+        const hDark = hot ? [0.14, 0.02, 0.01] : cold ? [0.05, 0.16, 0.34] : [0.05, 0.16, 0.20];
+        if (!stormHelices || stormHelices.some((h) => h.dead)) {
+          if (stormHelices) for (const h of stormHelices) h.end();
+          stormHelices = [
+            ...Array.from({ length: 5 }, (_, k) => spectacle.helix(b0, {
+              persistent: true, phase: k * (6.283 / 5), turns: 2.5 + 0.35 * (k % 2), spin: 6.2 + k * 0.45,
+              r0: 2.3 + 0.45 * k, r1: 12.6 + 1.1 * k, h0: 0.4, h1: 33.5, width: 1.1 + 0.25 * (k % 2),
+              colour: hCol, core: hCore, dark: hDark, additive: false,
+            })),
+            // 两股紧贴风核高速旋转的内层风刃带，让白昼下风柱轮廓像动漫龙卷一样凌厉
+            ...Array.from({ length: 2 }, (_, k) => spectacle.helix(b0, {
+              persistent: true, phase: k * Math.PI + 0.6, turns: 3.4, spin: 9.8, dir: -1,
+              r0: 1.5, r1: 6.8, h0: 0.6, h1: 24, width: 0.72,
+              colour: hCol, core: hCore, dark: hDark, additive: false,
+            })),
+          ];
+        }
+        for (const h of stormHelices) h.set(V(b0.x, gy, b0.z), stormLean.x, stormLean.z, twister.power, 0.86 * twister.power, hCol, hCore, hDark);
+        if (!stormCollar || stormCollar.dead) {
+          stormCollar = spectacle.vaporRing(V(b0.x, gy + 0.8, b0.z), { persistent: true, spin: 4.5, disp: 0.22, alpha: 0.8 });
+        }
+        stormCollar.set(
+          V(b0.x, gy + 0.9, b0.z), 4.6 + 1.4 * twister.power, 0.62, 0.74 * twister.power,
+          hot ? [0.35, 0.22, 0.18] : cold ? [0.85, 0.95, 1.0] : [0.68, 0.66, 0.62],
+          hot ? [0.08, 0.03, 0.02] : [0.18, 0.20, 0.22],
+          hCol, hot ? 1.1 : 0.48
+        );
+        spectacle.setVortex(true, b0.x, gy, b0.z, stormLean.x, stormLean.z);
+        if (twister.phase === 'live') {
+          stormBolt -= realDt; stormRing -= realDt; stormDebrisCd -= realDt;
+          if (stormBolt <= 0) { stormBolt = 0.42 + 0.75 * Math.random(); try { stormStrike(b0, false); } catch (e) { } }
+          if (stormRing <= 0) { stormRing = 0.48; try { spectacle.ring(V(b0.x, gy, b0.z), { r: 12.5, life: 0.95, width: 0.048, alpha: 0.62, colour: hCol, hot: hCore, wake: 0.45 }); } catch (e) { } }
+          if (stormDebrisCd <= 0) { stormDebrisCd = 0.35; try { spectacle.debris(V(b0.x, gy + 0.5, b0.z), { n: 4, size: 0.32, mode: 'vortex', spread: 3.5, hot: hot ? [3.0, 0.9, 0.2] : [0.1, 0.1, 0.1], heat: hot ? 0.85 : 0.05, sparks: hot, life: 4.2 }); } catch (e) { } }
+        }
+      } else {
+        if (stormHelices) { for (const h of stormHelices) h.end(); stormHelices = null; }
+        if (stormCollar) { stormCollar.end(); stormCollar = null; }
+        spectacle.setVortex(false);
+        if (twister.phase === 'idle') { stormBolt = 0.35; stormRing = 0; stormDebrisCd = 0; }
       }
       if (twister.phase === 'live') {
         twisterTickAcc += realDt;
@@ -1891,6 +2290,7 @@ export function createSpells({ hunt, altar, world, air, fx, fire, staff, beam, r
       else if (beamKind === 'singularity') beam.set(tip, beamTo, 0, 0.012, 0.28, [1,.42,.09], [1,.92,.7], 0);
       else if (beamKind === 'frost') beam.set(tip, beamTo, 0, 0.02, 0.5, [0.16, 0.5, 1], [0.75, 0.95, 1], beamPower * 1.3);
       else beam.set(tip, beamTo, (7 * (span / 15) ** 2) / 8, 0.02, 0.36, [0.25, 0.85, 0.15], [1, 0.9, 0.4], beamPower * 1.1);
+      spectacle.update(dt, camera, realDt);
       elements.end();
       kick = Math.max(0, kick - dt * 5);
     },

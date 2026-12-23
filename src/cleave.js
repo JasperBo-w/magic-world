@@ -278,6 +278,11 @@ export function createCleave({ air, world, ruin, fx, scene, camera, heard }) {
     // (the page is given the cut's own sheet, and the way to its middle: it turns each ring about the line of the cut by its own slant)
     post.N.copy(nu); post.M.copy(mid).normalize();
     post.D = D;
+    post.cutSeq = (post.cutSeq ?? 0) + 1;
+    post.eye = (post.eye ?? V()).copy(eye);
+    post.e1 = (post.e1 ?? V()).copy(e1);
+    post.e2 = (post.e2 ?? V()).copy(e2);
+    post.theta = theta;
     // which way the halves go: down the sheet if it slopes; along the stroke if it lies flat
     const down = tmp2.set(0, -1, 0).addScaledVector(nu, nu.y);
     const slide = down.length() > 0.3 ? down.normalize() : along(1, V()).sub(along(0, V())).addScaledVector(nu, -0).normalize();

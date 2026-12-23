@@ -1469,3 +1469,26 @@ src/limitless.js 提供三个技能的动态着色与立体流线。main.js 和 
 - **用户要求**：「以后只要构建了东西就及时更新git仓库啊」。
 - **规矩更新**：已同步更新 [AGENTS.md](./AGENTS.md)、[给AI先读.md](./给AI先读.md)、[AI_HANDOFF/CODE_MAP_AND_RULES.md](./AI_HANDOFF/CODE_MAP_AND_RULES.md)、[AI_HANDOFF/PROMPT_FOR_NEXT_AI.md](./AI_HANDOFF/PROMPT_FOR_NEXT_AI.md) 与 [AI_HANDOFF/BUILD_TEST_DEPLOY.md](./AI_HANDOFF/BUILD_TEST_DEPLOY.md)——此后每次完成构建并通过验证后，立即将源码、必要资产与交接文档 commit 并 push 到 `origin/main`（`jasperbo.top` 线上部署仍需用户明确指示）。
 - **仓库整理与补推**：在 `.gitignore` 中补充忽略 `dist-plains/`、`音效素材/` 及 `art/Lia/` 下的大型预览视频/独立 HTML/临时二进制（保留运行时依赖的 `art/Lia/npc-preview/shared.glb`、服装脚本与所有源码资产），随后将自 `e4fe629` 以来已构建的 5551 沙盒（`DRpNKUCZ`，含古罗马大斗兽场 V3、全 33 法术对魔神 Boss 伤害修复、超电磁炮 V2、魔神祭坛 V2、重力 V2、霸王色 V3、星穹学院与角色复用）、5552 山口与 5553 风起平原（`B1TmcNBW`）全部源码与交接记录提交并推送到 `origin/main`。
+
+
+---
+
+<a id="sandbox-six-spells-vfx"></a>
+## 2026-12-24 · 5551 沙盒六项基础法术高对比度特效升级（构建 qAH4_nmG）
+
+- **范围**：按用户选择（第 1、2、6 组）升级 6 个原版基础法术的视觉表现——**火焰（`1`）、爆炸（`5`）、风（`3`）、龙卷风（`7`）、斩击（`9`）、陨石（`=`）**；未触碰已重做的动漫大招与 `src/sound.js` 守门人链路，所有伤害、破坏、碰撞与时间流速保持原样。
+- **核心实现**：
+  1. 新建 [src/spectacle.js](./src/spectacle.js) 高对比度 V2 特效增强层：所有片元着色器统一通过 `spPow(max(x, 1e-4), y)` 与非负输出钳制，彻底杜绝 D3D11/ANGLE HalfFloat 下 `pow(0)` 导致的黑点/黑框伪影；近镜加入平滑淡出防近爆糊屏；关键主体采用高对比 `NormalBlending`（深色描边/阴影基底 + HDR 自发光核心），在明亮白昼草地上依然锐利炸裂。
+  2. **火焰（`1`）**：蓄力法杖端凝聚微型沸腾恒星核 + 紧凑旋转烈焰魔导环 + 满蓄十字星芒；飞行叠加熔岩等离子实体核、拖尾火带、蓄力马赫锥与沿途音爆环；落地触发沸腾火核、3D 螺旋烈焰冠环、焦灼冲击环、满蓄冲天火柱 + 三股螺旋火龙与弹跳熔岩碎块。
+  3. **爆炸（`5`）**：蓄力高空汇聚核 + 3 道倾斜逆旋天体魔导环 + 阵间绯金闪电；坠落逐层爆开碎环与下压马赫锥；起爆保留高对比原版蘑菇云，叠加 3D 威尔逊音爆云环、贴地焦烟领环、155m 贯天火柱、三重冲击环与 76 块熔岩雨（彻底移除会冲淡对比度的泛白加色穹顶）。
+  4. **风（`3`）**：蓄力法杖翠玉风阵；释放推出三重交叉 3D 月牙真空风刃（主弧 + 正负倾角双交叉弧）+ 释放马赫锥 + 沿途真空压缩环。
+  5. **龙卷风（`7`）**：召唤预兆与降临 5 道粗裂多分支动漫雷柱 + 气旋粉尘领环；持续态新增 7 股贴合倾斜主风柱的 3D 螺旋风切带（5 外 + 2 逆旋内核，自动适配常规雷暴 / 火龙卷 / 冰龙卷三套配色）、底部高速翻滚气旋领环与沿风柱螺旋上升的 3D 卷石。
+  6. **陨石（`=`）**：蓄力显示地面红金末日瞄准锁定阵 + 高空烈焰裂隙门；优化斜向俯冲轨迹（带重力补偿仍精准命中准星）与熔岩玄武岩自发光脉络，叠加 3D 空气动力学再入激波锥、沿途马赫环与粗烈彗尾；撞击爆发火山领环 + 威尔逊云环 + 85m 火柱 + 熔岩雨。
+  7. **斩击（`9`）**：[src/cleave.js](./src/cleave.js) 在 `cut()` 内暴露 `cutSeq/eye/e1/e2/theta`（5 行无侵入）；每次划斩（含三连斩）沿真实切面略微张角推出双层 3D 靛金空间月牙斩波 + 三点十字星芒；震波爆发叠加切面高对比金/靛冲击盘、熔金碎屑与屏幕折射冲击波。
+  8. [src/main.js](./src/main.js) 在开场 `warmMagic()` 接入 `spells.warmSpectacle()` 预热全部新着色器，消除首次施法编译卡顿。
+- **验证**：
+  - `npm run build` → `dist/assets/index-qAH4_nmG.js`（已合并远端 `68ec644` 移动端触控层）；5551 本地预览已启动。
+  - `node AI_HANDOFF\probes\_probe_cleave_triple.mjs`：11/11 `ALL PASS`。
+  - `node AI_HANDOFF\probes\_probe_spell_regression.mjs`：32/32 法术回归通过，`finalErrors: []`、`pageErrors: []`。
+  - V1→V2→V3 三轮开阔草甸实拍逐张核验（存档于 `AI_HANDOFF/evidence/vfx-upgrade/`），确认零 NaN 伪影、零过曝糊屏、零报错。
+  - 待用户实机验收；未触碰 `src/sound.js` 守门人防护，未部署线上，未启动 C3-D。

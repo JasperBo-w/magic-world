@@ -9,7 +9,14 @@
 
 ## 当前行动
 
-**平原-08 · 门楼空地通行修复，构建 B1TmcNBW 已在 5553 运行，待用户实机确认**
+**5551 沙盒 · 六项基础法术特效升级（火焰/爆炸/风/龙卷风/斩击/陨石），构建 qAH4_nmG 已在 5551 运行，待用户实机确认**
+
+- 2026-12-24 应用户要求升级原版基础法术特效（选中第 1/2/6 组：火焰 `1`、爆炸 `5`、风 `3`、龙卷风 `7`、斩击 `9`、陨石 `=`）。新增高对比度特效增强层 [src/spectacle.js](./src/spectacle.js)，接入 [src/spells.js](./src/spells.js)、[src/cleave.js](./src/cleave.js) 与 [src/main.js](./src/main.js) 启动着色器预热；只叠加视觉与轻震/屏幕折射冲击波，不改动伤害、判定、破坏和音频链路。见[技术记录](./CODEX_HANDOFF.md#sandbox-six-spells-vfx)。
+- 立即体验：[http://127.0.0.1:5551/?sandbox](http://127.0.0.1:5551/?sandbox)（按 `1` 火焰、`3` 风、`5` 爆炸、`7` 龙卷风、`9` 斩击、`=` 陨石；建议长按蓄满感受全段特效；停服时用 `node tools/serve.mjs dist 5551`）。
+- 自动取证：[32 法术全量回归（0 报错）](./AI_HANDOFF/evidence/vfx-upgrade/spell_regression.json)、`_probe_cleave_triple.mjs`（11/11 PASS）、实机开阔草甸逐帧核验图（`AI_HANDOFF/evidence/vfx-upgrade/*.jpg`，已排查并根除 D3D11 HalfFloat `pow(0)` NaN 黑框及近镜糊屏问题）。
+- **下一步等用户实机确认这 6 个法术的视觉冲击与流畅度。** 其余已验收与待验收阶段（含下方 5553 平原-08、C3-C）边界保持不变，未推进 C3-D 或线上发布。
+
+### 平原-08 · 门楼空地通行修复，构建 B1TmcNBW，仍待用户实机确认
 
 - 2026-12-23 用户从学院正门返回，在信鸟旁花槽前和门洞侧墙前遇到空气墙。上版扩大了铺砖，仍沿旧山道和桥面宽度限制自由移动。现按花槽、墙脚、旗座和护栏的实体边缘处理人物与第三人称镜头。见[技术记录](./CODEX_HANDOFF.md#plains-court-walk)。
 - [直接面对截图里的花槽](http://127.0.0.1:5553/?climb=court)，按住 W 走到内角，A/D 横移，拖动转身，V 切换视角，G 恢复沿路行走。也能从[学院正门](http://127.0.0.1:5553/?climb=portal&nocturne=)按住 S 回到桥头再自由走。停服时用 `node tools/serve.mjs dist-plains 5553`。

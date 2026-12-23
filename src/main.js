@@ -861,6 +861,7 @@ function warmMagic() {
   twister.warm(ahead.clone().setY(world.ground(ahead.x, ahead.z)));
   time.warm();
   gather?.warm(ahead.clone());
+  spells?.warmSpectacle?.(ahead.clone());
   world.warm?.(true);
 }
 timings.warm = [];
