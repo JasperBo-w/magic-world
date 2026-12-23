@@ -196,16 +196,35 @@ export function createDabs(material, depth) {
       n++;
     },
     build() {
-      const g = new THREE.InstancedBufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
-      g.setIndex([0, 1, 2, 0, 2, 3]);
-      for (const k of Object.keys(cols)) g.setAttribute(k, new THREE.InstancedBufferAttribute(data[k].slice(0, n * cols[k]), cols[k]));
-      g.instanceCount = n;
-      const mesh = new THREE.Mesh(g, material);
-      mesh.customDepthMaterial = depth;
-      mesh.castShadow = mesh.receiveShadow = true;
-      mesh.frustumCulled = false;
-      return mesh;
+      // spatial chunks (64 m cells) so frustum culling can skip most of the world each frame;
+      // bounding spheres are padded for parts that move (falling trees, raised stone)
+      const CELL = 64, cells = new Map();
+      for (let i = 0; i < n; i++) {
+        const key = Math.floor(data.offset[i * 3] / CELL) + ',' + Math.floor(data.offset[i * 3 + 2] / CELL);
+        if (!cells.has(key)) cells.set(key, []);
+        cells.get(key).push(i);
+      }
+      const group = new THREE.Group();
+      for (const idx of cells.values()) {
+        const g = new THREE.InstancedBufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+        g.setIndex([0, 1, 2, 0, 2, 3]);
+        for (const k of Object.keys(cols)) {
+          const c = cols[k], arr = new Float32Array(idx.length * c);
+          idx.forEach((src, j) => arr.set(data[k].subarray(src * c, src * c + c), j * c));
+          g.setAttribute(k, new THREE.InstancedBufferAttribute(arr, c));
+        }
+        g.instanceCount = idx.length;
+        const box = new THREE.Box3();
+        for (const i of idx) box.expandByPoint(new THREE.Vector3(data.offset[i * 3], data.offset[i * 3 + 1], data.offset[i * 3 + 2]));
+        g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+        g.boundingSphere.radius += 32;
+        const mesh = new THREE.Mesh(g, material);
+        mesh.customDepthMaterial = depth;
+        mesh.castShadow = mesh.receiveShadow = true;
+        group.add(mesh);
+      }
+      return group;
     },
     get count() { return n; },
   };
@@ -237,11 +256,26 @@ export function createSolids(material, depth) {
       return g;
     },
     build() {
-      const mesh = new THREE.Mesh(mergeGeometries(parts), material);
-      mesh.customDepthMaterial = depth;
-      mesh.castShadow = mesh.receiveShadow = true;
-      mesh.frustumCulled = false;
-      return mesh;
+      // spatial chunks (64 m cells) for frustum culling; spheres padded for moving parts
+      const CELL = 64, cells = new Map();
+      for (const g of parts) {
+        g.computeBoundingBox();
+        const c = g.boundingBox.getCenter(new THREE.Vector3());
+        const key = Math.floor(c.x / CELL) + ',' + Math.floor(c.z / CELL);
+        if (!cells.has(key)) cells.set(key, []);
+        cells.get(key).push(g);
+      }
+      const group = new THREE.Group();
+      for (const list of cells.values()) {
+        const merged = mergeGeometries(list);
+        merged.computeBoundingSphere();
+        merged.boundingSphere.radius += 32;
+        const mesh = new THREE.Mesh(merged, material);
+        mesh.customDepthMaterial = depth;
+        mesh.castShadow = mesh.receiveShadow = true;
+        group.add(mesh);
+      }
+      return group;
     },
     get count() { return parts.length; },
   };

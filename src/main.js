@@ -62,8 +62,14 @@ const capture = q.has('capture'), testing = q.has('patch-test');
 const askedQuality = (q.get('quality') || 'auto').toLowerCase();
 let shakeScale = 1;
 let qualityMode = ['auto', 'high', 'balanced', 'low'].includes(askedQuality) ? askedQuality : 'auto';
+const coarsePointer = matchMedia('(pointer: coarse)').matches && 'ontouchstart' in window;
 const QUALITY_LEVELS = {
-  auto: [
+  auto: coarsePointer ? [
+    { label: 'smooth', ratio: 0.85, shadows: false },
+    { label: 'fast', ratio: 0.7, shadows: false },
+    { label: 'minimum', ratio: 0.55, shadows: false },
+    { label: 'floor', ratio: 0.45, shadows: false },
+  ] : [
     { label: 'smooth', ratio: 1, shadows: false },
     { label: 'fast', ratio: 0.8, shadows: false },
     { label: 'minimum', ratio: 0.65, shadows: false },
@@ -207,7 +213,7 @@ const handAt = (side, out, anchor = 'palm') => {
 const input = new Input(renderer.domElement, { pads: !capture && !testing && !q.has('nopad') });
 const touch = createTouchControls({ onFirstTouch: () => { if (!begun) start(true); } });
 input.touch = touch.state;
-const post = createPage(renderer);
+const post = createPage(renderer, { samples: coarsePointer ? 2 : 4 });
 // magic: what is seen of it in the air, the fire that spreads by itself, and the spells
 const fx = createFx(air);
 scene.add(fx.group);
@@ -923,7 +929,7 @@ function watchQuality(frameMs) {
   } else {
     qualitySlowMs = Math.max(0, qualitySlowMs - frameMs * 1.5);
   }
-  if (qualitySlowMs >= 1800 && qualityIndex < QUALITY_LEVELS.auto.length - 1) {
+  if (qualitySlowMs >= (coarsePointer ? 700 : 1800) && qualityIndex < QUALITY_LEVELS.auto.length - 1) {
     setQualityLevel(qualityIndex + 1, `slow ${qualityState.frameMs}ms`);
     qualitySlowMs = 0;
     qualityEmaMs = 16.7;

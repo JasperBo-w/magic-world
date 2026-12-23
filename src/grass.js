@@ -16,42 +16,50 @@ const PLACE = /* glsl */ `
   vec2 gCell = seed.xy * uTile.x;
   vec2 gW = gCell + floor((cameraPosition.xz - gCell) / uTile.x + 0.5) * uTile.x;
   float gDist = distance(gW, cameraPosition.xz);
-  vec2 gUv = mapUv(gW);
-  float gY = texture2D(tHeight, gUv).r;
-  vec4 gKind = texture2D(tKind, gUv), gState = stateAt(gW);
-  // (what grows on a piece of land that was cut off and has gone on its way goes with it: world.cap)
-  float gRide = texelFetch(tHeight, ivec2(clamp(gUv, 0.0, 0.9999) * vec2(textureSize(tHeight, 0))), 0).a;
-  mat4 gRideM = mat4(1.0);
-  if (gRide > 0.5) { vec4 gWas = texture2D(tHeight, gUv); gY = gWas.r - gWas.g; gRideM = uRide[int(gRide + 0.5) - 1]; }
   // (it thins out toward the edge of its tile, each blade at its own distance, so there is no line where grass stops)
+  // distance culling first: a blade that will not be drawn skips every texture fetch and noise below
   float gKeep = 1.0 - smoothstep(uFade.x, uFade.y, gDist + (seed.z - 0.5) * uFade.z);
   gKeep *= smoothstep(uFade.w - 2.0, uFade.w + 2.0, gDist + (seed.w - 0.5) * 3.0);
   // Keep the Grand Roman Colosseum sand arena, stone apron, and Imperial Stone Avenue free of meadow grass & flowers
   float gColEll = length((gW - vec2(0.0, -340.0)) / vec2(132.0, 116.0));
   float gInAve = (1.0 - smoothstep(11.5, 17.5, abs(gW.x))) * (1.0 - smoothstep(-172.0, -156.0, gW.y)) * smoothstep(-272.0, -245.0, gW.y);
   gKeep *= smoothstep(0.96, 1.14, gColEll) * (1.0 - gInAve) * smoothstep(-212.0, -186.0, gW.y);
+  vec2 gUv = mapUv(gW);
+  float gY = 0.0;
+  vec4 gKind = vec4(0.0), gState = vec4(0.0);
+  mat4 gRideM = mat4(1.0);
+  if (gKeep > 0.002) {
+    gY = texture2D(tHeight, gUv).r;
+    gKind = texture2D(tKind, gUv); gState = stateAt(gW);
+    // (what grows on a piece of land that was cut off and has gone on its way goes with it: world.cap)
+    float gRide = texelFetch(tHeight, ivec2(clamp(gUv, 0.0, 0.9999) * vec2(textureSize(tHeight, 0))), 0).a;
+    if (gRide > 0.5) { vec4 gWas = texture2D(tHeight, gUv); gY = gWas.r - gWas.g; gRideM = uRide[int(gRide + 0.5) - 1]; }
+  }
 `;
 const LEAN = /* glsl */ `
+  vec2 gLean = vec2(0.0), gOwn = vec2(1.0, 0.0); float gGust = 0.0, gBlow = 0.0, gLL = 0.0;
+  if (gKeep > 0.002) {
   float gAng = seed.z * 18.85;
-  vec2 gFace = vec2(cos(gAng), sin(gAng)), gOwn = vec2(-gFace.y, gFace.x);
+  vec2 gFace = vec2(cos(gAng), sin(gAng)); gOwn = vec2(-gFace.y, gFace.x);
   // the wind comes over the meadow in gusts
-  float gGust = aNoise(gW * 0.055 - uWind.xy * uNow * 0.85); gGust *= gGust;
+  gGust = aNoise(gW * 0.055 - uWind.xy * uNow * 0.85); gGust *= gGust;
   float gFlutter = sin(uNow * (2.3 + seed.w * 1.7) + seed.z * 40.0 + gW.x * 0.7);
-  vec2 gLean = gFace * (0.16 + 0.26 * seed.w) + uWind.xy * uWind.z * (0.22 + 0.95 * gGust) + gOwn * gFlutter * 0.06 * uWind.z;
+  gLean = gFace * (0.16 + 0.26 * seed.w) + uWind.xy * uWind.z * (0.22 + 0.95 * gGust) + gOwn * gFlutter * 0.06 * uWind.z;
   // and it bends away from whoever is in it
   for (int i = 0; i < 4; i++) { vec2 dv = gW - uPush[i].xy; float dl = length(dv); gLean += (dv / max(dl, 0.05)) * (1.0 - smoothstep(0.0, uPush[i].z, dl)) * uPush[i].w; }
   // a gust lays it flat along the way it blows; frost holds it stiff
   // (and for a way behind its head the grass is still held down, springing back)
   vec2 gGd = gW - uGust.xy; float gBack = clamp(-dot(gGd, uGustDir), 0.0, uGustTail);
   gGd += uGustDir * gBack;
-  float gBlow = uGust.w * (1.0 - smoothstep(uGust.z * 0.25, uGust.z, length(gGd))) * (1.0 - 0.8 * gBack / max(uGustTail, 0.01)) * (0.82 + 0.18 * sin(gBack * 1.4 - uNow * 22.0 + seed.z * 3.0));
+  gBlow = uGust.w * (1.0 - smoothstep(uGust.z * 0.25, uGust.z, length(gGd))) * (1.0 - 0.8 * gBack / max(uGustTail, 0.01)) * (0.82 + 0.18 * sin(gBack * 1.4 - uNow * 22.0 + seed.z * 3.0));
   gLean += uGustDir * gBlow;
   // a blast goes out through it as a ring: flat where the ring is, and springing back behind it
   if (uShock.w > 0.0) { vec2 sv = gW - uShock.xy; float sl = length(sv); gLean += (sv / max(sl, 0.05)) * uShock.w * (sl < uShock.z ? smoothstep(uShock.z - 18.0, uShock.z, sl) : exp(-pow((sl - uShock.z) / 2.5, 2.0))); }
   // a whirlwind lays it round itself, and a little inward
   if (uTwist.w > 0.0) { vec2 tv = gW - uTwist.xy; float tl = length(tv); gLean += (vec2(-tv.y, tv.x) * 0.85 - tv * 0.45) / max(tl, 0.05) * uTwist.w * (1.0 - smoothstep(uTwist.z * 0.15, uTwist.z, tl)); }
   gLean *= 1.0 - 0.7 * gState.g;
-  float gLL = length(gLean); if (gLL > 1.5) { gLean *= 1.5 / gLL; gLL = 1.5; }
+  gLL = length(gLean); if (gLL > 1.5) { gLean *= 1.5 / gLL; gLL = 1.5; }
+  }
 `;
 
 function seeds(count, seed) {
