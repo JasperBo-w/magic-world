@@ -1,0 +1,115 @@
+{
+ "ok": true,
+ "message": "",
+ "timings": {
+  "prep": 13.807,
+  "dino+dit+decode": 2.368,
+  "colors": 2.177,
+  "chains": 1.535,
+  "glb": 0.279,
+  "total": 20.273
+ },
+ "out_dir": "D:\\SmallMagic-Handoff-20261207\\art\\Lia\\study\\portrait",
+ "status": "ok",
+ "notes": [],
+ "box": [
+  27.5,
+  -57.5,
+  440.5,
+  355.5
+ ],
+ "hair_color": [
+  0.2823529411764706,
+  0.16862745098039217,
+  0.13725490196078433
+ ],
+ "prep_backend": "matting:best",
+ "prep_info": {
+  "matting": {
+   "size": [
+    418,
+    444
+   ],
+   "matte_agree": 0.97,
+   "time": {
+    "sam3": 9.8404,
+    "matte": 3.8866,
+    "recipe": 0.0271,
+    "full_res": 0.0221,
+    "total": 13.7971
+   },
+   "peak_gpu_gb": 6.73
+  }
+ },
+ "cache": {
+  "prep_hit": false
+ },
+ "params": {
+  "seed": 0,
+  "steps": 50,
+  "cfg": 2.0,
+  "n_samples": 2,
+  "chains": true,
+  "colors": true,
+  "batch_variations": false
+ },
+ "memory": {
+  "mode": "on",
+  "enabled": true,
+  "reason": "explicit on",
+  "stages": [
+   {
+    "stage": "sam3",
+    "free_gib": 3.427,
+    "total_gib": 7.933,
+    "allocated_gib": 3.33,
+    "reserved_gib": 3.43
+   },
+   {
+    "stage": "matte",
+    "free_gib": 6.206,
+    "total_gib": 7.933,
+    "allocated_gib": 0.625,
+    "reserved_gib": 0.635
+   },
+   {
+    "stage": "generation",
+    "free_gib": 3.866,
+    "total_gib": 7.933,
+    "allocated_gib": 2.845,
+    "reserved_gib": 2.973
+   }
+  ]
+ },
+ "samples": [
+  {
+   "seed": 0,
+   "n_cards": 145,
+   "n_meshed": 145,
+   "n_chains": 14,
+   "colors": true,
+   "glb": "D:\\SmallMagic-Handoff-20261207\\art\\Lia\\study\\portrait/hair_seed0.glb",
+   "glb_nohead": "D:\\SmallMagic-Handoff-20261207\\art\\Lia\\study\\portrait/hair_seed0_nohead.glb",
+   "glb_chains": "D:\\SmallMagic-Handoff-20261207\\art\\Lia\\study\\portrait/hair_seed0_chains.glb",
+   "glb_nohead_chains": "D:\\SmallMagic-Handoff-20261207\\art\\Lia\\study\\portrait/hair_seed0_nohead_chains.glb",
+   "json": "D:\\SmallMagic-Handoff-20261207\\art\\Lia\\study\\portrait/cards_seed0.json",
+   "chains_json": "D:\\SmallMagic-Handoff-20261207\\art\\Lia\\study\\portrait/chains_seed0.json",
+   "tokens": "D:\\SmallMagic-Handoff-20261207\\art\\Lia\\study\\portrait/tokens_seed0.npy"
+  },
+  {
+   "seed": 1,
+   "n_cards": 149,
+   "n_meshed": 149,
+   "n_chains": 10,
+   "colors": true,
+   "glb": "D:\\SmallMagic-Handoff-20261207\\art\\Lia\\study\\portrait/hair_seed1.glb",
+   "glb_nohead": "D:\\SmallMagic-Handoff-20261207\\art\\Lia\\study\\portrait/hair_seed1_nohead.glb",
+   "glb_chains": "D:\\SmallMagic-Handoff-20261207\\art\\Lia\\study\\portrait/hair_seed1_chains.glb",
+   "glb_nohead_chains": "D:\\SmallMagic-Handoff-20261207\\art\\Lia\\study\\portrait/hair_seed1_nohead_chains.glb",
+   "json": "D:\\SmallMagic-Handoff-20261207\\art\\Lia\\study\\portrait/cards_seed1.json",
+   "chains_json": "D:\\SmallMagic-Handoff-20261207\\art\\Lia\\study\\portrait/chains_seed1.json",
+   "tokens": "D:\\SmallMagic-Handoff-20261207\\art\\Lia\\study\\portrait/tokens_seed1.npy"
+  }
+ ],
+ "ckpt": "D:\\MagicModelTools\\HairDeckData\\ckpt\\image_model\\model.safetensors"
+}

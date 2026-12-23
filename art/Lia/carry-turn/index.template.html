@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>莉娅 · 抱书转向</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;color:#412b21;background:#faf1e1;font:14px "Microsoft YaHei",sans-serif}
+canvas{touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header,nav,section,aside{position:fixed}
+header{top:5%;left:4%;pointer-events:none}
+small{font:12px Georgia;letter-spacing:.17em;color:#895c30}
+h1{font:normal 38px Georgia,"STSong",serif;margin:9px 0}
+aside{top:5%;right:4%}
+nav,section,aside{display:flex;align-items:center;background:#fffaf2ef;padding:5px;border-radius:30px;box-shadow:0 3px 20px #653d2621;white-space:nowrap}
+nav{bottom:2%;left:50%;transform:translateX(-50%);gap:6px}
+section{left:4%;top:50%;transform:translateY(-50%);flex-direction:column}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit;border-radius:26px;padding:10px 15px}
+button:hover{background:#e8dbc6}
+button[aria-pressed=true],#play{background:#215553;color:#fff}
+input{accent-color:#215553;width:clamp(130px,21vw,340px);cursor:pointer}
+output{font:15px Georgia;font-variant-numeric:tabular-nums;min-width:96px;text-align:center}
+#rate{min-width:73px}
+@media(max-width:850px),(max-height:600px){
+ header{display:none}
+ aside,section,nav{left:50%;right:auto;transform:translateX(-50%);text-align:center;padding:3px}
+ aside{top:6px}
+ section{top:48px;flex-direction:row}
+ nav{bottom:8px;gap:2px}
+ button{font-size:12px;padding:8px 10px}
+ input{width:29vw}output{font-size:12px;min-width:76px}#rate{min-width:52px}
+}
+footer{position:fixed;bottom:5%;right:4%;font-size:14px;color:#225452;font-variant-numeric:tabular-nums;pointer-events:none}
+#stage{display:block;font-size:20px;margin-bottom:5px}
+#track{color:#8e5229}#track[aria-pressed=true]{background:#905932;color:white}
+@media(max-width:850px),(max-height:600px){
+ footer{bottom:62px;right:4%;font-size:11px}#stage{font-size:14px;margin-bottom:1px}
+ section button{padding-inline:clamp(4px,1.6vw,8px)}
+}#go{touch-action:none;user-select:none;background:#215553;color:white;min-width:112px}
+#go[aria-pressed=true]{background:#98552e}
+nav{user-select:none}
+nav button{touch-action:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#map{position:fixed;left:4%;bottom:5%;width:152px;height:152px;border-radius:50%;background:#fffaf2b0;border:1px solid #d1bca1;pointer-events:none}
+#map path,#map circle{vector-effect:non-scaling-stroke}
+#heading{font-size:13px;margin-top:4px;display:block}
+#demo{color:#8e5229}#demo[aria-pressed=true]{color:white;background:#8e5229}
+@media(max-width:850px),(max-height:600px){
+ #map{width:76px;height:76px;bottom:60px}
+ #go{min-width:66px}#rate{min-width:39px}nav button{padding:9px 8px}
+ #heading{font-size:11px}nav{gap:1px}
+}
+@media(max-width:380px){nav button{padding-inline:6px}}
+</style>
+<header><small>SMALL MAGIC　 /　 13</small><h1>莉娅 · Lia</h1>按住 W 前进　·　A 左转　D 右转<br><br>拖动旋转　·　滚轮缩放</header>
+<aside><button data-view="0">正面</button><button data-view="-.88">斜侧</button><button data-view="-1.570796">侧面</button><button data-view="3.14159">背面</button></aside>
+<section><button data-focus="full">全身</button><button data-focus="hold">抱书</button><button data-focus="boots">脚步</button><button id="demo" aria-pressed="false">绕圈演示</button></section>
+<svg id="map" viewBox="-80 -80 160 160" aria-label="俯视路线，箭头表示莉娅朝向">
+ <g stroke="#cbb596" fill="none" opacity=".6"><circle r="48" stroke-dasharray="2 4"/><path d="M-74 0H74 M0 -74V74" stroke-width=".7"/></g>
+ <path id="trail" fill="none" stroke="#367a73" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+ <path id="arrow" fill="#984928" stroke="#fff8ec" stroke-width="1.5" d="M0 -11L8 8L0 5L-8 8Z"/>
+</svg>
+<footer><strong id="stage">待机</strong><span id="meters">0.00 米</span><span id="heading"></span></footer>
+<nav><button id="left" aria-pressed="false">左转 A</button><button id="go" aria-pressed="false">按住前进</button><button id="right" aria-pressed="false">右转 D</button><button id="auto" aria-pressed="false">连续走</button><button id="rate">1×</button></nav>
+<script type="application/octet-stream" id="idle">__IDLE__</script>
+<script type="application/octet-stream" id="asset">__ASSET__</script>
+<script>__SCRIPT__</script></html>

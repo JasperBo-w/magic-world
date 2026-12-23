@@ -1,0 +1,19 @@
+{
+  "hash": "17579913e1c443af531372c09971cd3532ff06f82c3fef1e7cfb4c546ef91f53",
+  "duration": 1.100000023841858,
+  "samples": 265,
+  "stride": 1.23,
+  "bookRise": 0.029452561831564195,
+  "gripDrift": 0.0000037370605961016473,
+  "legError": 0,
+  "flatDrift": 0.00013000695980357652,
+  "contactSlip": 0.00003315730088482294,
+  "loopGap": 2.1931319513321292e-7,
+  "seamDelta": 0.0009530694392948601,
+  "maxFloorError": 0.00014454450198546007,
+  "clearance": 0.05488619585960883,
+  "minAnkleGap": 0.17999896825535383,
+  "jointError": 0.0000014863023647122236,
+  "final": true,
+  "errors": []
+}

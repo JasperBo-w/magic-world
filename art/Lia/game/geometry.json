@@ -1,0 +1,204 @@
+{
+  "sourceHash": "cecac25c2766f72b46544c6a88790e595d5567ff82f40f2ad6aef066b8950b78",
+  "hash": "f1035932da4ab356ce429e75c96ff662083dbdb7c34d4d4da38bb2a9fcb89d24",
+  "original": 455614,
+  "triangles": 79945,
+  "vertices": 42567,
+  "parts": 9,
+  "sourceBytes": 10159572,
+  "bytes": 1682056,
+  "report": [
+    {
+      "name": "Antique gold | library keys",
+      "group": "gold",
+      "original": 2776,
+      "reduced": 484,
+      "vertices": 264,
+      "weightedError": 0.0013929
+    },
+    {
+      "name": "Antique gold | shooting star and open book",
+      "group": "gold",
+      "original": 3868,
+      "reduced": 1036,
+      "vertices": 720,
+      "weightedError": 0.0010289
+    },
+    {
+      "name": "Chestnut",
+      "group": "Chestnut",
+      "original": 42216,
+      "reduced": 8382,
+      "vertices": 4333,
+      "weightedError": 0.0037071
+    },
+    {
+      "name": "Chignon",
+      "group": "Chestnut",
+      "original": 22748,
+      "reduced": 3022,
+      "vertices": 1585,
+      "weightedError": 0.0023896
+    },
+    {
+      "name": "Expression",
+      "group": "Expression",
+      "original": 12436,
+      "reduced": 2840,
+      "vertices": 1698,
+      "weightedError": 0.0002893
+    },
+    {
+      "name": "Fringe",
+      "group": "Chestnut",
+      "original": 40664,
+      "reduced": 7308,
+      "vertices": 3797,
+      "weightedError": 0.0021194
+    },
+    {
+      "name": "Glimmer",
+      "group": "Expression",
+      "original": 984,
+      "reduced": 252,
+      "vertices": 138,
+      "weightedError": 0.0001156
+    },
+    {
+      "name": "Jade cabochon",
+      "group": "Jade",
+      "original": 1908,
+      "reduced": 360,
+      "vertices": 186,
+      "weightedError": 0.0004715
+    },
+    {
+      "name": "Lagoon",
+      "group": "Expression",
+      "original": 3168,
+      "reduced": 950,
+      "vertices": 556,
+      "weightedError": 0.0000127
+    },
+    {
+      "name": "Linen | gathered bishop sleeves and button cuffs",
+      "group": "Linen bishop",
+      "original": 19352,
+      "reduced": 3904,
+      "vertices": 1992,
+      "weightedError": 0.0011233
+    },
+    {
+      "name": "Linen | ruffled collar and placket",
+      "group": "Twill",
+      "original": 18016,
+      "reduced": 1844,
+      "vertices": 966,
+      "weightedError": 0.0021784
+    },
+    {
+      "name": "Neck and ears",
+      "group": "Skin",
+      "original": 4124,
+      "reduced": 992,
+      "vertices": 514,
+      "weightedError": 0.0008718
+    },
+    {
+      "name": "Porcelain",
+      "group": "Expression",
+      "original": 2016,
+      "reduced": 719,
+      "vertices": 440,
+      "weightedError": 0.0000193
+    },
+    {
+      "name": "Saddle leather | courier pouch",
+      "group": "Saddle",
+      "original": 3858,
+      "reduced": 896,
+      "vertices": 468,
+      "weightedError": 0.0042006
+    },
+    {
+      "name": "Saddle leather | crossed belts",
+      "group": "Saddle",
+      "original": 7898,
+      "reduced": 2688,
+      "vertices": 1463,
+      "weightedError": 0.0010062
+    },
+    {
+      "name": "Saddle leather | lace-up walking boots",
+      "group": "Saddle",
+      "original": 52632,
+      "reduced": 8472,
+      "vertices": 4444,
+      "weightedError": 0.0034226
+    },
+    {
+      "name": "Sea silk",
+      "group": "Chestnut",
+      "original": 4332,
+      "reduced": 1896,
+      "vertices": 1040,
+      "weightedError": 0.0010977
+    },
+    {
+      "name": "Skin",
+      "group": "Skin",
+      "original": 46812,
+      "reduced": 6650,
+      "vertices": 3327,
+      "weightedError": 0.0001327
+    },
+    {
+      "name": "Skin | hands",
+      "group": "Skin | hands",
+      "original": 85376,
+      "reduced": 13592,
+      "vertices": 7054,
+      "weightedError": 0.0001542
+    },
+    {
+      "name": "Sun gold",
+      "group": "gold",
+      "original": 1568,
+      "reduced": 512,
+      "vertices": 340,
+      "weightedError": 0.0007763
+    },
+    {
+      "name": "Sun gold | buckle",
+      "group": "gold",
+      "original": 792,
+      "reduced": 178,
+      "vertices": 93,
+      "weightedError": 0.0014922
+    },
+    {
+      "name": "Sun gold | winged setting",
+      "group": "gold",
+      "original": 3666,
+      "reduced": 804,
+      "vertices": 420,
+      "weightedError": 0.0021805
+    },
+    {
+      "name": "Twill | midnight cape with bound hem",
+      "group": "Twill",
+      "original": 24032,
+      "reduced": 6732,
+      "vertices": 3975,
+      "weightedError": 0.001192
+    },
+    {
+      "name": "Wool | divided culottes, godets and stockings",
+      "group": "Twill",
+      "original": 50372,
+      "reduced": 5432,
+      "vertices": 2754,
+      "weightedError": 0.00169
+    }
+  ]
+}

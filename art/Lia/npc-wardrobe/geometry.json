@@ -1,0 +1,76 @@
+{
+  "controllerIdentical": true,
+  "configs": 432,
+  "checks": [
+    {
+      "mode": "idle",
+      "samples": 361,
+      "geometryFrames": 61,
+      "maxFlatDrift": 4.1931350644964815e-7,
+      "maxFloorError": 2.0520950460103202e-7,
+      "loopGap": 1.9361416921844708e-7,
+      "collisions": {
+        "legs": 0,
+        "handCloth": 0,
+        "handPouch": 0,
+        "sleevePouch": 0,
+        "sleeveCape": 0,
+        "handKeys": 0
+      }
+    },
+    {
+      "mode": "walk",
+      "samples": 265,
+      "geometryFrames": 67,
+      "maxFlatDrift": 0.00013000695980357652,
+      "maxFloorError": 0.00014454450198546007,
+      "loopGap": 2.1931319513321292e-7,
+      "collisions": {
+        "legs": 0,
+        "handCloth": 0,
+        "handPouch": 0,
+        "sleevePouch": 0,
+        "sleeveCape": 0,
+        "handKeys": 0
+      }
+    }
+  ],
+  "seams": [
+    {
+      "name": "sleeveRoot",
+      "vertices": 112,
+      "maxDelta": 0
+    },
+    {
+      "name": "cuffs",
+      "vertices": 502,
+      "maxDelta": 0
+    },
+    {
+      "name": "blouse",
+      "vertices": 472,
+      "maxDelta": 0
+    },
+    {
+      "name": "belt",
+      "vertices": 1463,
+      "maxDelta": 0
+    },
+    {
+      "name": "hem",
+      "vertices": 541,
+      "maxDelta": 0
+    },
+    {
+      "name": "bootTops",
+      "vertices": 1263,
+      "maxDelta": 0
+    },
+    {
+      "name": "nape",
+      "vertices": 1198,
+      "maxDelta": 0
+    }
+  ],
+  "originalsUnchanged": true
+}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>平原草地对照 · Small Magic</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#121a19;color:#f6f1dc;font:15px/1.6 "Microsoft YaHei",sans-serif}
+main{width:min(95vw,1440px,calc((100vh - 145px)*16/9));min-width:min(95vw,720px);margin:2vh auto}
+header,nav,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:10px}
+h1{font:600 20px Georgia,"SimSun",serif;letter-spacing:.08em;margin:7px 0}
+button,a{color:#dadfcf;border:1px solid #43534a;padding:5px 14px;background:transparent;font:inherit;border-radius:5px;text-decoration:none;cursor:pointer}
+button[aria-pressed=true],button:hover,a:hover{background:#e8d19e;color:#17231f;border-color:#e8d19e}
+figure{margin:0;aspect-ratio:16/9;position:relative;overflow:hidden;background:#1b2925;--split:50%}
+img,figure input{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+figure input{opacity:0;cursor:ew-resize;touch-action:none}
+figure:focus-within{outline:2px solid #ecd197}
+i{position:absolute;left:var(--split);height:100%;width:2px;transform:translateX(-50%);background:#fff7dc;box-shadow:0 0 7px #0006}
+i:after{content:'↔';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:0 7px;border:2px solid #fff7dc;background:#142621b8;border-radius:100%;font:22px/35px sans-serif}
+span{position:absolute;top:3%;padding:4px 12px;border-radius:4px;background:#0f1c19c9;font-size:14px}
+.left{left:2%}.right{right:2%}
+footer{justify-content:space-between;margin-top:10px;color:#bdcabf;font-size:14px}
+@media(max-width:640px){button,a{padding:4px 9px}nav{gap:4px}header{gap:4px}body{font-size:13px}span{font-size:12px}}
+</style>
+<main>
+<header><h1>平原草地对照</h1><nav aria-label="选择机位"></nav></header>
+<figure>
+<img id="after" alt="加密后"><img id="before" alt="加密前">
+<span class="left">加密前</span><span class="right">加密后</span><i></i>
+<input type="range" min="0" max="100" value="50" aria-label="左右拖动比较草地">
+</figure>
+<footer>左右拖动分隔线，对比同一位置的草丛。<a href="../">进入平原</a></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const views={shoulder:'路边',low:'脚下',bank:'溪岸',meadow:'桥后',side:'侧坡',start:'起点'};
+const slider=$('input');
+slider.oninput=()=>$('figure').style.setProperty('--split',slider.value+'%');
+function view(name){
+  for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',String(name===b.value));
+  for(const side of ['before','after'])$('#'+side).src=side+'-'+name+'.jpg';
+}
+for(const [name,label] of Object.entries(views)){
+  const button=document.createElement('button');
+  button.textContent=label;button.value=name;button.onclick=()=>view(name);$('nav').append(button);
+}
+view('shoulder');
+</script>
+</html>

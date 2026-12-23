@@ -1,12 +1,25 @@
 node_modules
 dist
+dist-pass/
+dist-plains/
 shots
 # recordings that may not be passed on as files (MISSING_ASSETS.md)
 public/audio/*.ogg
 public/audio/manifest.json
 # the recordings themselves, as fetched (tools/sounds.mjs fetch)
 sonniss/
+音效素材/
 .build.log
+
+# generated Lia preview videos, standalone HTML viewers, renders and draft binaries
+art/Lia/**/*.mp4
+art/Lia/**/*.html
+!art/Lia/**/index.template.html
+art/Lia/**/*.jpg
+art/Lia/**/*.png
+art/Lia/**/*.blend
+art/Lia/**/*.glb
+!art/Lia/npc-preview/shared.glb
 
 # the wizard and his recorded moves: in the game, never passed on as files (MISSING_ASSETS.md)
 mixamo/

@@ -146,6 +146,27 @@ const EMBLEMS = {
     { d: 'M0 -2 Q-3.4 -8.4 0 -10.2 Q3.4 -8.4 0 -2 M1.9 -0.6 Q7.8 -4.6 9.6 -1.4 Q7.6 2.2 1.9 -0.6 M1.2 1.6 Q5.6 7.2 3.2 9.6 Q-0.4 7.4 1.2 1.6 M-1.2 1.6 Q0.4 7.4 -3.2 9.6 Q-5.6 7.2 -1.2 1.6 M-1.9 -0.6 Q-7.6 2.2 -9.6 -1.4 Q-7.8 -4.6 -1.9 -0.6 Z', fill: true },
     { d: 'M0 -12 L0 12 M-2.2 -8.6 L2.2 -8.6', thin: true },
   ],
+  // 霸王色霸气：暗黑核心瞳环与放射黑红闪电裂纹
+  haki: [
+    { d: 'M0 -10.8 A10.8 10.8 0 1 1 0 10.8 A10.8 10.8 0 1 1 0 -10.8 Z', thin: true },
+    { d: 'M0 -5.2 A5.2 5.2 0 1 1 0 5.2 A5.2 5.2 0 1 1 0 -5.2 Z', dark: true },
+    { d: 'M0 -2.0 A2.0 2.0 0 1 1 0 2.0 A2.0 2.0 0 1 1 0 -2.0 Z', fill: true },
+    { d: 'M-11.2 -4.8 L-6.6 -2.2 L-8.0 0.8 L-4.8 2.4 M11.2 -4.8 L6.6 -2.2 L8.0 0.8 L4.8 2.4 M-3.6 -11.4 L-1.0 -6.4 L1.6 -8.0 L3.4 -11.4 M-3.4 11.4 L-1.2 6.6 L1.4 8.0 L3.6 11.4' },
+  ],
+  // 重力魔法（魔王的御前）：漆黑重力核心、六芒暗环与三道向下压箭
+  gravity: [
+    { d: 'M0 -10.6 A10.6 10.6 0 1 1 0 10.6 A10.6 10.6 0 1 1 0 -10.6 Z', thin: true },
+    { d: 'M0 -3.6 A3.6 3.6 0 1 1 0 3.6 A3.6 3.6 0 1 1 0 -3.6 Z', dark: true },
+    { d: 'M0 -10.4 L0 -5.2 M-2.2 -7.0 L0 -4.8 L2.2 -7.0 M-7.2 -8.2 L-4.2 -3.8 M7.2 -8.2 L4.2 -3.8' },
+    { d: 'M-8.4 6.2 Q0 10.2 8.4 6.2 M-6.0 8.6 Q0 11.4 6.0 8.6', thin: true },
+  ],
+  // 超电磁炮（Railgun）：双电磁轨道、硬币核心与贯穿极速光矢
+  railgun: [
+    { d: 'M-11.2 -4.8 L6.2 -4.8 M-11.2 4.8 L6.2 4.8', thin: true },
+    { d: 'M-6.4 -2.8 A2.8 2.8 0 1 1 -6.4 2.8 A2.8 2.8 0 1 1 -6.4 -2.8 Z', fill: true },
+    { d: 'M-3.0 0 L11.4 0 M6.4 -3.8 L11.6 0 L6.4 3.8' },
+    { d: 'M-1.5 -8.2 L0.8 -4.8 M3.5 8.2 L5.8 4.8', thin: true },
+  ],
   // a funnel: bands of it, narrowing and leaning as they go down
   tornado: [{ d: 'M-9 -8 Q0 -5.4 9 -8 M-7 -4.2 Q0.4 -1.8 7.4 -4.4 M-4.6 -0.4 Q0.8 1.6 5.6 -0.6 M-2.4 3.4 Q1 5 4 3.2 M-0.4 7 Q1.2 8.2 2.6 7' }],
 };
@@ -159,7 +180,7 @@ export function spellBar(box, spells, art = null) {
   const row = document.createElement('div'); row.className = 'row'; box.appendChild(row);
   const name = document.createElement('div'); name.className = 'name'; box.appendChild(name);
   const action = document.createElement('span'); action.className = 'action'; box.appendChild(action);
-  const tips = { solar: '按住左键凝聚黑日 · 松手沿地面碾碎前方', chibaku: '左键按住聚星悬停 · 再按左键砸落  /  右键 天碍震星', bloom: '按住瞄准晶路，松开绽放', domain: '左键 伏魔御厨子  /  右键 无量空处', babylon: '左键 万剑  /  右键 Ea', susanoo: '左键觉醒，再按连斩 · 按住右键蓄力，松开射箭', cleave: '拖动最多画三道，停笔约 1 秒释放 · 右键取消', gather: '面向太阳蓄力', quake: '左键空震 · 右键大地震撼', senbon: '按住卍解·樱花护身  /  松手洪流冲向准星' };
+  const tips = { railgun: '左键 短按瞬射 · 长按硬币蓄力贯穿超电磁炮  /  右键 瞬发电磁穿甲枪', gravity: '左键 短按瞬压 · 长按魔王的御前  /  右键 瞬发或蓄力重力奇点', haki: '左键 开启持续节奏威压漫步 · 再按 终结裂天  /  右键 霸缠隔空轰击', solar: '按住左键凝聚黑日 · 松手沿地面碾碎前方', chibaku: '左键按住聚星悬停 · 再按左键砸落  /  右键 天碍震星', bloom: '按住瞄准晶路，松开绽放', domain: '左键 伏魔御厨子  /  右键 无量空处', babylon: '左键 万剑  /  右键 Ea', susanoo: '左键觉醒，再按连斩 · 按住右键蓄力，松开射箭', cleave: '拖动最多画三道，停笔约 1 秒释放 · 右键取消', gather: '面向太阳蓄力', quake: '左键空震 · 右键大地震撼', senbon: '按住卍解·樱花护身  /  松手洪流冲向准星' };
   const items = spells.map((s, i) => {
     const it = document.createElement('div');
     it.className = 'spell'; it.style.setProperty('--c', s.colour);
@@ -184,7 +205,7 @@ export function spellBar(box, spells, art = null) {
       it.appendChild(img);
     }
     // 键帽要和 spells.js 的 keydown 表一一对应（不是简单的序号）
-    const keyCaps = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', '[', ']', 'B', 'C', 'N', 'G', 'T', 'K', 'X', 'Z', 'J', 'U', 'Q', 'I', 'O', ';', ','];
+    const keyCaps = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', '[', ']', 'B', 'C', 'N', 'G', 'T', 'K', 'X', 'Z', 'J', 'U', 'Q', 'I', 'O', ';', ',', '.', '/', '\\'];
     const key = document.createElement('i'); key.textContent = keyCaps[i] ?? String(i + 1); it.appendChild(key);
     row.appendChild(it);
     return it;

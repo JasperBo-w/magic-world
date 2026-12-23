@@ -27,6 +27,11 @@ import { createFire } from './fire.js';
 import { createFlames } from './flames.js';
 import { createBeam } from './beam.js';
 import { createRuin } from './ruin.js';
+import { apothecary, atlas, forge, tavern } from './entrance-plan.js';
+import { stairXs } from './ramparts.js';
+import { academy } from './academy-plan.js';
+import { createAcademyCast } from './academy-cast.js';
+import { firstHunt } from './first-hunt.js';
 import { createBlast } from './blast.js';
 import { createHole } from './hole.js';
 import { createGather } from './gather.js';
@@ -36,6 +41,8 @@ import { createSpells, SPELLS, COLOSSUS } from './spells.js';
 import { createPurple } from './purple.js';
 import { createGojo } from './gojo.js';
 import { createDomain } from './domain.js';
+import { createAltar } from './altar.js';
+import { createColosseum } from './colosseum.js';
 import { createSound } from './sound.js';
 import { createTime } from './time.js';
 import { spellBar } from './hud.js';
@@ -206,10 +213,12 @@ scene.add(fx.group);
 say('立起围墙');
 await turn();
 const ruin = q.has('noruin') || duelling ? null : await createRuin({ air, meadow: world, scene, fx, say, turn, slowCard: Number(q.get('slowcard')) || 1 }).catch((e) => { console.warn('no buildings:', e); return null; });
-if (ruin) world.blockers = (f) => { ruin.block(f); world.capBlock?.(f); };
+const colosseum = !duelling ? await createColosseum({ scene, air, world }).catch((e) => { console.warn('no colosseum:', e); return null; }) : null;
+world.blockers = (f) => { ruin?.block(f); colosseum?.block(f); world.capBlock?.(f); };
 // (no WebGPU, or it failed: the meadow and the spells are all there, the buildings are not, and they are told why)
-else if (!q.has('noruin') && !duelling) lack('浏览器未启用 WebGPU，建筑暂不可用');
+if (!ruin && !q.has('noruin') && !duelling) lack('浏览器未启用 WebGPU，建筑暂不可用');
 lap('ruin');
+const academyCast = ruin ? createAcademyCast(scene, air, ruin) : null;
 const flames = createFlames(air);
 scene.add(flames.mesh);
 const fire = createFire({ world, air, fx, flames });
@@ -242,7 +251,10 @@ const gojoM = staff && !duelling ? createGojo({ air, world, fx, ruin, scene, hea
 const domainM = staff && !duelling ? createDomain({ air, world, fx, fire, ruin, scene, camera, cleave, heard: hearWrap }) : null;
 // (the lattice is cleave's grid variant: thrown with the right button while the Cleave is selected)
 const gridM = staff && !duelling ? createLattice({ scene, world, ruin, fx, heard: hearWrap }) : null;
-const spells = staff && !duelling ? createSpells({ purple: purpleM, gojo: gojoM, domain: domainM, lattice: gridM, world, air, fx, fire, staff, beam, ruin, blast, hole, twister, time, cleave, giant, gather, zenith, camera, walker, scene, handAt, dom: renderer.domElement, isThird: () => third, npc: drill, onSelect: (i) => { spellsBar.select(i); if (SPELLS[i]?.key === 'gather') hymn?.ready(); if (SPELLS[i]?.key === 'zenith') anthem?.ready(); } }) : null;
+const hunt = staff && !duelling && q.has('sandbox') && q.has('hunt')
+  ? firstHunt({scene,air,world,walker,ruin,fx,cue:(what,options={})=>sound?.cue(what,options)}) : null;
+const altar = staff && !duelling ? createAltar({ scene, air, world, fx, fire, ruin, walker, say: hearWrap }) : null;
+const spells = staff && !duelling ? createSpells({ hunt, altar, purple: purpleM, gojo: gojoM, domain: domainM, lattice: gridM, world, air, fx, fire, staff, beam, ruin, blast, hole, twister, time, cleave, giant, gather, zenith, camera, walker, scene, handAt, dom: renderer.domElement, isThird: () => third, npc: drill, onSelect: (i) => { spellsBar.select(i); if (SPELLS[i]?.key === 'gather') hymn?.ready(); if (SPELLS[i]?.key === 'zenith') anthem?.ready(); } }) : null;
 spellsBar.select(spells?.selected ?? 0);
 fitting.push(() => post.resize());
 lap('staff');
@@ -316,6 +328,10 @@ function tourTree(step = 1) {
   return { index: tourTreeAt, count: tourTrees.length, id: t.id, x: walker.feet.x, z: walker.feet.z };
 }
 const TOWN_STOPS = [
+  { name: '古碑召唤祭坛', x: 5, z: -18, fx: 5, fz: -31, pitch: -0.04 },
+  { name: '古罗马大斗兽场 · 竞技沙场', x: -24, z: -340, fx: 12, fz: -340, pitch: -0.10 },
+  { name: '古罗马大斗兽场 · 凯旋门大道', x: 0, z: -178, fx: 0, fz: -340, pitch: -0.10 },
+  { name: '奥术高塔', x: 90, z: -84, fx: 124, fz: -84, pitch: -0.22 },
   { name: '集市酒馆', x: -18, z: 36, fx: -22, fz: 48 },
   { name: '西河石桥', x: -34, z: 16, fx: -34, fz: 5 },
   { name: '东区市政厅', x: 44, z: 26, fx: 58, fz: 38 },
@@ -323,8 +339,9 @@ const TOWN_STOPS = [
   { name: '南区庄园', x: -40, z: -38, fx: -52, fz: -52 },
   { name: '西翼哨所', x: -106, z: -18, fx: -120, fz: -12 },
   { name: '北谷远村', x: 18, z: 110, fx: 10, fz: 124 },
-  { name: '北谷山门', x: 56, z: 99, fx: 56, fz: 118 },
+  { name: '北谷山门', x: 56, z: 143, fx: 56, fz: 118, pitch: -0.144 },
   { name: '东岭风车坡', x: 118, z: 87, fx: 118, fz: 66, pitch: -0.32 },
+  { name: '星泉广场', x: 42, z: 76.8, fx: 56, fz: 88.3, pitch: -0.305 },
 ];
 const townTip = document.getElementById('town-tip');
 let tourTownAt = -1;
@@ -410,8 +427,15 @@ function resetMeadow() {
   world.unbare(0);
   world.unboil?.();
   ruin?.reset();
+  altar?.reset();
+    academyCast?.reset();
   syncRuinTip();
   fire.reset();
+  if (hunt) {
+    hop.t=hop.wait=hop.up=0; hop.since=9;
+    hunt.reset();
+    me?.body.position.copy(walker.feet);
+  }
   world.state.data.set(state0); world.state.touch();
   world.trees.forEach((t, i) => { if (!t || !woods0[i]) return; t.burnt = woods0[i][0]; t.frost = woods0[i][1]; t.burning = 0; t.warm = 0; t.shake = 0; world.treeChanged(t); });
 }
@@ -523,6 +547,11 @@ function tick(dt) {
   if (inp.cast !== null && spells) { if (inp.cast !== padCast) { padCast = inp.cast; if (padCast) spells.press(); else spells.release(); } if (inp.spell) spells.select(spells.selected + inp.spell); }
   if (inp.any) sound?.wake();
   if (inp.reset && !deaf) resetMeadow();
+  if (hunt?.ended) {
+    inp.move.x=inp.move.y=0;
+    inp.jump=inp.jumpHeld=inp.dash=inp.flightToggle=inp.descend=false;
+    hop.t=0; walker.hang=false;
+  }
   if (resetTip && !resetTip.hidden) resetTip.style.setProperty('--g', inp.resetHold ?? 0);
   // (while the Cleave is drawn the look moves its brush, and the view holds still)
   // (and while its brush is out he stands where he is; the right button, or a pad's left trigger, puts it away)
@@ -536,6 +565,18 @@ function tick(dt) {
   // (the Cleave's stopped and slowed time is his as well: he walks, jumps and falls as slowly as the world goes, and
   // only his look is his own. Otherwise he ran about at full speed among things hanging in the air.)
   if (spells?.atomicLocked) { inp.move.x = inp.move.y = 0; inp.look.x = inp.look.y = 0; inp.jump = inp.jumpHeld = false; inp.descend = false; inp.flightToggle = false; inp.sprint = false; inp.dash = false; inp.spell = 0; inp.cast = null; }
+  // 霸王色漫步态：自动向前沉稳慢走（约 1.45m/s），按 WASD 可按慢走速度自由转向与走位，屏蔽冲刺/闪避
+  if (spells?.hakiWalk) {
+    if (Math.hypot(inp.move.x, inp.move.y) > 0.05) {
+      inp.move.x *= 0.36;
+      inp.move.y *= 0.36;
+    } else {
+      inp.move.x = 0;
+      inp.move.y = 0.34;
+    }
+    inp.sprint = false;
+    inp.dash = false;
+  }
   if (inp.flightToggle && spells && !duel && !paused && walker.aloft == null) toggleFlightMode();
   walker.update(dt * (cleave?.pace ?? 1), inp);
   syncFlyTip();
@@ -559,24 +600,54 @@ function tick(dt) {
   if (free) { camera.position.copy(free.position); camera.lookAt(free.target); } else walker.look(camera);
   eyeAt.position.copy(walker.feet).setY(walker.feet.y + 1.66);
   // (from behind your own wizard: back along the way you look, a little over his right shoulder, never under the ground)
+  let closeWall=false;
   if (third && me && !free) {
     // (in a dash the eye is left behind a moment and comes after, so that he is seen to go)
     const keep = duel?.follow ?? (hop.since > 0.7 ? 0 : 6 + 39 * (hop.since / 0.7));
     if (keep > 0) camera.position.copy(anchor.lerp(camera.position, 1 - Math.exp(-dt * keep))); else anchor.copy(camera.position);
     camera.updateMatrixWorld(true);
-    camera.position.addScaledVector(behind.setFromMatrixColumn(camera.matrixWorld, 2), 3.3).addScaledVector(behind.setFromMatrixColumn(camera.matrixWorld, 0), 0.62);
-    camera.position.y = Math.max(camera.position.y + 0.22, world.ground(camera.position.x, camera.position.z) + 0.35);
+    camera.position.addScaledVector(behind.setFromMatrixColumn(camera.matrixWorld, 2), hunt?3.95:3.3).addScaledVector(behind.setFromMatrixColumn(camera.matrixWorld, 0), hunt?1.7:0.62);
+    camera.position.y = Math.max(camera.position.y + (hunt?1.12:0.22), world.ground(camera.position.x, camera.position.z) + 0.35);
+    // Clip the shoulder camera against surviving walls in the shop and towers.
+    const onWall=walker.feet.x>25 && walker.feet.x<82 && walker.feet.z>105 && walker.feet.z<121 &&
+      (walker.feet.z>115 || stairXs.some(x=>Math.abs(x-walker.feet.x)<1.5));
+    const inShops=(Math.abs(walker.feet.z-apothecary.z)<6 && walker.feet.x>apothecary.x-5.6 && walker.feet.x<atlas.x+5.6)
+      || (Math.abs(walker.feet.z-forge.z)<5 && walker.feet.x>forge.x-5.6 && walker.feet.x<tavern.x+5.6);
+    const inAcademy=Math.abs(walker.feet.x-academy.x)<12 && Math.abs(walker.feet.z-academy.z)<9;
+    if (ruin && (hunt || onWall || inShops || inAcademy)) {
+      const boom=behind.subVectors(camera.position,eyeAt.position);
+      const hit=ruin.sweepBall(eyeAt.position,boom,1,.19);
+      if(hit){
+        closeWall=hit.time*boom.length()<.86;
+        camera.position.copy(eyeAt.position).addScaledVector(boom,closeWall?0:hit.time);
+      }
+    }
+    if (hunt) {
+      // Converge the shoulder view on the player's aim line, never snap to the target.
+      const depth=THREE.MathUtils.clamp(walker.feet.distanceTo(hunt.state.at),3,10);
+      camera.lookAt(camera.getWorldDirection(behind).multiplyScalar(depth).add(eyeAt.position));
+    }
   }
   // (the giant: the eye is taken back and up behind him, so that he, they and what he strikes are all in it)
   // (and Zenith: back behind whoever hangs in the sky under their sun)
   const farView = skyShot.k > 0 ? skyShot : giant && giant.view.k > 0 ? giant.view : zenith && zenith.view.k > 0 ? zenith.view : spells?.atomicView?.k > 0 ? spells.atomicView : null, wide = !free && farView ? farView.k : 0;
   if (wide > 0) { camera.updateMatrixWorld(true); wideQ.setFromRotationMatrix(wideM.lookAt(farView.eye, farView.target, camera.up)); camera.position.lerp(farView.eye, wide); camera.quaternion.slerp(wideQ, wide); }
   // (and shakes the eye)
-  if (blast.shake + hole.shake + twister.shake + (spells?.shake ?? 0) + (gather?.shake ?? 0) + (zenith?.shake ?? 0) + (duel?.shake ?? 0) + (cleave?.shake ?? 0) + (giant?.shake ?? 0) > 0.002) { const s = shakeScale * (blast.shake + hole.shake + (spells?.shake ?? 0) + (gather?.shake ?? 0) + (zenith?.shake ?? 0) + twister.shake * 0.5 + (duel?.shake ?? 0) + (cleave?.shake ?? 0) * 0.8 + (giant?.shake ?? 0) * 0.6); shaking += dt; camera.rotateX(Math.sin(shaking * 61) * Math.sin(shaking * 37 + 1) * 0.03 * s); camera.rotateY(Math.sin(shaking * 53 + 2) * Math.sin(shaking * 29) * 0.03 * s); camera.rotateZ(Math.sin(shaking * 47 + 4) * 0.018 * s); }
+  if (blast.shake + hole.shake + twister.shake + (spells?.shake ?? 0) + (altar?.shake ?? 0) + (gather?.shake ?? 0) + (zenith?.shake ?? 0) + (duel?.shake ?? 0) + (cleave?.shake ?? 0) + (giant?.shake ?? 0) > 0.002) { const s = shakeScale * (blast.shake + hole.shake + (spells?.shake ?? 0) + (altar?.shake ?? 0) + (gather?.shake ?? 0) + (zenith?.shake ?? 0) + twister.shake * 0.5 + (duel?.shake ?? 0) + (cleave?.shake ?? 0) * 0.8 + (giant?.shake ?? 0) * 0.6); shaking += dt; camera.rotateX(Math.sin(shaking * 61) * Math.sin(shaking * 37 + 1) * 0.03 * s); camera.rotateY(Math.sin(shaking * 53 + 2) * Math.sin(shaking * 29) * 0.03 * s); camera.rotateZ(Math.sin(shaking * 47 + 4) * 0.018 * s); }
   if (!free && spells?.quakeDip) {
     const dip=spells.quakeDip;
     camera.rotateX((walker.pitch-(third ? .36 : .82))*dip);
     if (!third) camera.position.y-=.48*dip;
+  }
+  if (!free && spells?.gravityDip > 0.002) {
+    const gd = spells.gravityDip;
+    camera.position.y -= (third ? 0.20 : 0.30) * gd;
+    camera.rotateX(-0.065 * gd);
+  }
+  const fallen=hunt?.state.result==='lost'?THREE.MathUtils.smoothstep(hunt.state.age,0,.61):0;
+  if (fallen && !third && !free) {
+    camera.position.y-=fallen*1.23;
+    camera.rotateZ(-fallen*.52);
   }
   const fault = spells?.quakeLens;
   if (fault?.z>0) camera.rotateZ(.045*fault.z*Math.cos(fault.w*6));
@@ -584,14 +655,15 @@ function tick(dt) {
   if (cleave && (cleave.jolt.x || cleave.jolt.y || cleave.jolt.z)) { camera.rotateX(cleave.jolt.x); camera.rotateY(cleave.jolt.y); camera.rotateZ(cleave.jolt.z); }
   camera.updateMatrixWorld(true);
   world.update(dt, walker.feet, camera, walker.speed);
-  if (staff) staff.bladeMotion = spells?.cast.blade;
+  if (staff) staff.bladeMotion = spells?.cast.ea ?? spells?.cast.blade;
   staff?.update(dt, walker, camera, world.sunAt?.(camera.position) ?? 1);
   if (me && !duel) {
-    me.body.visible = third || (skyShot.k > 0 ? camera.position.distanceTo(eyeAt.position) > 1.35 : wide > 0.03);
-    if (me.body.visible) {
+    me.body.visible = (third && !closeWall) || (skyShot.k > 0 ? camera.position.distanceTo(eyeAt.position) > 1.35 : wide > 0.03);
+    // Keep the world-space grip current before Ea pulls out of first person.
+    if (me.body.visible || closeWall || spells?.cast.ea) {
       // (a spell that is poured is neither gathered nor thrown: his arms are not raised for it)
       const pours = Boolean(SPELLS[spells?.selected ?? 0]?.pour);
-      me.drive({ blade: spells?.cast.blade, x: walker.feet.x, y: walker.feet.y, z: walker.feet.z, yaw: walker.yaw, vx: walker.vel.x, vy: walker.vel.y, vz: walker.vel.z, grounded: walker.grounded, flying: walker.flying, circle: pours ? 0 : spellNow.circle, kick: pours ? 0 : spellNow.kick, pour: Boolean(spells?.cast.pour), colour: spellNow.colour, power: spellNow.power, spell: spells?.cast.gesture ?? SPELLS[spells?.selected ?? 0]?.key });
+      me.drive({ ea: spells?.cast.ea, blade: spells?.cast.blade, x: walker.feet.x, y: walker.feet.y, z: walker.feet.z, yaw: walker.yaw, vx: walker.vel.x, vy: walker.vel.y, vz: walker.vel.z, grounded: walker.grounded, flying: walker.flying, circle: pours ? 0 : spellNow.circle, kick: pours ? 0 : spellNow.kick, pour: Boolean(spells?.cast.pour), colour: spellNow.colour, power: spellNow.power, spell: spells?.cast.gesture ?? SPELLS[spells?.selected ?? 0]?.key });
       // Whoever the eye belongs to goes on moving inside stopped time; only the world around them is held.
       me.update(dt, camera);
     } else {
@@ -602,6 +674,10 @@ function tick(dt) {
   if (!duel) other?.update(dt * pace, camera);
   time.before(dt);
   safe('ruin.update', () => ruin?.update(dt * pace, punchDt));
+  if (academyCast) safe('academyCast.update', () => academyCast.update(back ? 0 : dt * pace, camera, walker.feet));
+  if (hunt && begun) safe('hunt.update', () => hunt.update(dt*pace));
+  if (altar) safe('altar.update', () => altar.update(dt * pace));
+  if (colosseum) safe('colosseum.update', () => colosseum.update(dt * pace, walker.feet));
   syncRuinTip();
   // (what the Cleave cut off the land: hung by the clock on the wall, slid by the world's)
   world.slide?.(dt * pace, dt, fx, ruin?.heave);
@@ -630,12 +706,15 @@ function tick(dt) {
   {
     const baseDark = Math.max(time.dark, twister.dark, hole.dark, blast.dark, gather?.dark ?? 0);
     const dd = domainM?.dark ?? 0;
-    const jd = spells?.jceDark ?? 0, bd = spells?.babylonDark ?? 0, sd = spells?.shinraDark ?? 0, kd = spells?.kirinDark ?? 0, sud = spells?.susanooDark ?? 0, chd = spells?.chibakuDark ?? 0;
+    const jd = spells?.jceDark ?? 0, bd = spells?.babylonDark ?? 0, sd = spells?.shinraDark ?? 0, kd = spells?.kirinDark ?? 0, sud = spells?.susanooDark ?? 0, chd = spells?.chibakuDark ?? 0, hkd = spells?.hakiDark ?? 0, grd = spells?.gravityDark ?? 0, rgd = spells?.railgunDark ?? 0;
     const bloomDark = spells?.bloomDark ?? 0;
     const solarDark = spells?.solarDark ?? 0;
-    const peak = Math.max(dd, jd, bd, sd, kd, sud, chd, bloomDark, solarDark);
+    const peak = Math.max(dd, jd, bd, sd, kd, sud, chd, hkd, grd, rgd, bloomDark, solarDark);
     if (peak > baseDark) {
-      if (solarDark === peak) { post.doomWarm = 0; post.doom = solarDark * .77; post.doomTint(.17,.036,.018,.18); }
+      if (rgd === peak) { post.doomWarm = 0; post.doom = rgd * 0.56; post.doomTint(0.06, 0.16, 0.34, 0.28); }
+      else if (grd === peak) { post.doomWarm = 0; post.doom = grd * 0.68; post.doomTint(0.16, 0.035, 0.28, 0.24); }
+      else if (hkd === peak) { post.doomWarm = 0; post.doom = hkd * 0.44; post.doomTint(0.22, 0.028, 0.048, 0.36); }
+      else if (solarDark === peak) { post.doomWarm = 0; post.doom = solarDark * .77; post.doomTint(.17,.036,.018,.18); }
       else if (bloomDark === peak) { post.doomWarm = 0; post.doom = bloomDark * .83; post.doomTint(.22,.026,.15,.22); }
       else if (chd === peak) { post.doomWarm = 0; post.doom = chd * 0.72; post.doomTint(0.14, 0.06, 0.28, 0.22); }
       else if (dd === peak) {
@@ -658,8 +737,9 @@ function tick(dt) {
     const b = (1 - nightV) * 0.64 + nightV * 0.98 - duskK * 0.24;
     post.sunTint?.(Math.min(1, Math.max(0, r)), Math.min(1, Math.max(0, g)), Math.min(1, Math.max(0, b)));
   }
-  post.ink = blast.ink !== 0 ? blast.ink : gather && gather.ink !== 0 ? gather.ink : (spells?.chibakuInk ?? 0) !== 0 ? spells.chibakuInk : time.ink; post.wave = time.wave; post.rewind = time.streak; post.white = Math.max(blast.white, hole.white, twister.white, time.white, gather?.white ?? 0, zenith?.white ?? 0, duel?.white ?? 0, spells?.atomicWhite ?? 0); post.blaze = Math.max(blast.blaze * (1 - 0.88 * time.on), gather?.blaze ?? 0, zenith?.blaze ?? 0, spells?.chibakuBlaze ?? 0);
+  post.ink = blast.ink !== 0 ? blast.ink : gather && gather.ink !== 0 ? gather.ink : (spells?.chibakuInk ?? 0) !== 0 ? spells.chibakuInk : (spells?.hakiInk ?? 0) !== 0 ? spells.hakiInk : (spells?.gravityInk ?? 0) !== 0 ? spells.gravityInk : (spells?.railgunInk ?? 0) !== 0 ? spells.railgunInk : time.ink; post.wave = time.wave; post.rewind = time.streak; post.white = Math.max(blast.white, hole.white, twister.white, time.white, gather?.white ?? 0, zenith?.white ?? 0, duel?.white ?? 0, spells?.atomicWhite ?? 0); post.blaze = Math.max(blast.blaze * (1 - 0.88 * time.on), gather?.blaze ?? 0, zenith?.blaze ?? 0, spells?.chibakuBlaze ?? 0);
   post.atomic(camera, spells?.atomicPost ?? null);
+  post.haki(camera, spells?.hakiScreenFx ?? null);
   if (spells?.kirinShock?.p > 0) post.shock(camera, spells.kirinShock.at, spells.kirinShock.r, spells.kirinShock.p);
   else if (zenith?.shockP > 0) post.shock(camera, zenith.shockAt, zenith.shockR, zenith.shockP);
   else if (gather?.shockP > 0) post.shock(camera, gather.shockAt, gather.shockR, gather.shockP);
@@ -670,8 +750,12 @@ function tick(dt) {
   const redLens = spells?.redLens;
   const purpleLens = spells?.purpleLens;
   const shinraLens = spells?.shinraLens;
+  const hakiLens = spells?.hakiLens;
   const chibakuLens = spells?.chibakuLens;
-  if (shinraLens?.on) post.pressure(camera, shinraLens.centre, shinraLens.radius, shinraLens.power);
+  const gravityLens = spells?.gravityLens;
+  if (hakiLens?.on) post.pressure(camera, hakiLens.centre, hakiLens.radius, hakiLens.power);
+  else if (gravityLens?.on) post.hole(camera, gravityLens.centre, gravityLens.radius, gravityLens.power, gravityLens.pull, 0, gravityLens.reach * 2.5, 2);
+  else if (shinraLens?.on) post.pressure(camera, shinraLens.centre, shinraLens.radius, shinraLens.power);
   else if (purpleLens?.on) post.hole(camera, purpleLens.centre, purpleLens.radius, purpleLens.power, purpleLens.pull, 0, purpleLens.reach * 3, 2);
   else if (redLens?.on) post.pressure(camera, redLens.centre, redLens.radius, redLens.power);
   else if (blueLens?.on) post.hole(camera, blueLens.centre, blueLens.radius, blueLens.power, blueLens.pull, 0, blueLens.reach * 3, 1);
@@ -687,13 +771,22 @@ function tick(dt) {
   // Only the rendered caster rides in the forehead. Keep locomotion and anchors on the walker.
   const seat = me?.body.visible && spells?.susanooSeat;
   if (seat) { guardGroundPose.copy(me.body.position); me.body.position.copy(seat); }
+  if (fallen && me?.body.visible) {
+    me.body.rotateZ(fallen*1.47);
+    me.body.position.y+=.19*fallen;
+  }
   safe('post.render', () => post.render(scene, camera, free || skyShot.k > .04 || (third && me) || (giant?.view.k ?? 0) > 0.03 || (zenith?.view.k ?? 0) > 0.03 || (spells?.atomicView?.k ?? 0) > 0.03 ? null : staff, SUN));
   if (seat) { me.body.position.copy(guardGroundPose); me.body.updateMatrixWorld(true); }
+  if (fallen && me?.body.visible) {
+    me.body.rotateZ(-fallen*1.47);
+    me.body.position.y-=.19*fallen;
+  }
 }
 
 // (the measuring tools were written for a figure seen from behind: these are the same handles on one seen from within)
 const head = new THREE.Vector3();
 const lab = window.lab = {
+  academyCast, hunt, altar, colosseum,
   giant, gather, zenith, hymn, anthem, THREE, camera, input, post, renderer, scene, timings, world, walker, clock, air, fx, fire, flames, spells, ruin, blast, hole, twister, time, wizard: other, me, staff, drill, duel, net, grid: gridM, set third(v) { third = Boolean(v); }, get third() { return third; }, way: world.way, heightAt: world.ground, ground: world.ground, counts: world.counts,
   quality: qualityState, setQualityLevel,
   player: walker,
@@ -776,6 +869,30 @@ if (me) {
   me.syncLight?.(me.body.visible);
 }
 lap('first frames');
+if (hunt) { hunt.reset(); tick(1/60); }
+else if (q.has('plaza') && q.has('sandbox') && !duel) tourTown(TOWN_STOPS.length);
+else if (q.has('classmates') && q.has('sandbox') && !duel) {
+  walker.place(academy.x,84.2,0);
+  walker.pitch=.15;
+  tick(1/60);
+}
+else if (q.has('academy') && q.has('sandbox') && !duel) {
+  walker.place(academy.x,65.2,0);
+  walker.pitch=-.34;
+  tick(1/60);
+}
+else if (q.has('gate') && q.has('sandbox') && !duel) tourTown(TOWN_STOPS.findIndex(s=>s.name==='北谷山门')+1);
+else if (q.has('wall') && q.has('sandbox') && !duel) {
+  walker.place(stairXs[0],104.9,0);
+  walker.pitch=-.57;
+  tick(1/60);
+}
+else if ((q.has('apothecary') || q.has('atlas') || q.has('forge') || q.has('tavern')) && q.has('sandbox') && !duel) {
+  const shop=q.has('tavern')?tavern:q.has('forge')?forge:q.has('atlas')?atlas:apothecary;
+  walker.place(56,shop.z,Math.sign(shop.x-56)*Math.PI/2);
+  walker.pitch=-.08;
+  tick(1/60);
+}
 
 let last = performance.now();
 function run() {
@@ -1209,8 +1326,9 @@ if (!capture) {
     if (e.code === 'KeyV' && me && !e.repeat) { SET.behind = !third; settle(); }
     if (e.code === 'KeyL' && !e.repeat && begun && !paused) toggleSkyMode();
     if (e.code === 'KeyR' && !e.repeat && spells && begun && !paused) resetMeadow();
-    if (e.code === 'KeyY' && !e.repeat && spells && begun && !paused) tourTree();
-    if (e.code === 'KeyE' && !e.repeat && spells && !duel && begun && !paused) tourTown();
+    if (e.code === 'KeyY' && !hunt && !e.repeat && spells && begun && !paused) tourTree();
+    if (e.code === 'KeyE' && !hunt && !e.repeat && spells && !duel && begun && !paused) tourTown();
+    if (e.code === 'Enter' && !e.repeat && altar && !duel && begun && !paused) altar.interact();
     // (which rules: against the game's own rival, anyone's keys; against a player, the room's maker's)
     if (dev && duel && KEYS[e.code] && !e.repeat && (!net.playing || net.state.maker)) pickRules(KEYS[e.code]);
   });

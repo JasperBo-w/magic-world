@@ -1,0 +1,24 @@
+{
+  "hash": "f1035932da4ab356ce429e75c96ff662083dbdb7c34d4d4da38bb2a9fcb89d24",
+  "reads": {
+    "original": {
+      "id": "original",
+      "triangles": 455614,
+      "parts": 24,
+      "calls": 24
+    },
+    "light": {
+      "id": "light",
+      "triangles": 79945,
+      "parts": 9,
+      "calls": 9
+    }
+  },
+  "errors": [],
+  "handViews": 8,
+  "mobileWidths": [
+    320,
+    360,
+    390
+  ]
+}

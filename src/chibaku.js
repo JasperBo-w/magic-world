@@ -624,7 +624,8 @@ export function createChibaku({
   let chargeAudioT = 0;
   let slabAudioT = 0;
 
-  const clampMap = (v) => Math.max(-160, Math.min(160, v));
+  const clampX = (v) => Math.max(-180, Math.min(180, v));
+  const clampZ = (v) => Math.max(-500, Math.min(180, v));
 
   function computeAimPoint(camera, dir, hit, minDist = 18, maxDist = 76) {
     flat.set(dir.x, 0, dir.z);
@@ -633,15 +634,16 @@ export function createChibaku({
     if (!hit?.none && hit?.point) tA.copy(hit.point);
     else tA.copy(camera.position).addScaledVector(flat, 36);
     const d = Math.hypot(tA.x - camera.position.x, tA.z - camera.position.z);
-    if (d < minDist) {
-      tA.x = camera.position.x + flat.x * minDist;
-      tA.z = camera.position.z + flat.z * minDist;
+    const lo = hit?.boss ? 8 : minDist;
+    if (d < lo) {
+      tA.x = camera.position.x + flat.x * lo;
+      tA.z = camera.position.z + flat.z * lo;
     } else if (d > maxDist) {
       tA.x = camera.position.x + flat.x * maxDist;
       tA.z = camera.position.z + flat.z * maxDist;
     }
-    tA.x = clampMap(tA.x);
-    tA.z = clampMap(tA.z);
+    tA.x = clampX(tA.x);
+    tA.z = clampZ(tA.z);
     tA.y = Math.max(world.ground(tA.x, tA.z), world.water);
     return tA;
   }
@@ -711,8 +713,8 @@ export function createChibaku({
     for (let i = 0; i < TETHER_COUNT; i++) {
       const a = (i / TETHER_COUNT) * TAU + rnd(0.22);
       const r = 6 + (i % 7) * 4.5 + Math.random() * 5;
-      const x = clampMap(G.x + Math.cos(a) * r);
-      const z = clampMap(G.z + Math.sin(a) * r);
+      const x = clampX(G.x + Math.cos(a) * r);
+      const z = clampZ(G.z + Math.sin(a) * r);
       const y = Math.max(world.ground(x, z), world.water) - 0.3;
       tetherFromAttr.setXYZ(i, x, y, z);
       tetherSeedAttr.setXY(i, 0.35 + (i % 5) * 0.22, i * 1.37);
@@ -984,13 +986,13 @@ export function createChibaku({
     if (fromHover || C.y > G.y + R + 6) {
       const aim = computeAimPoint(camera, dir, hit, 18, 78);
       dropTarget.set(
-        clampMap(G.x * 0.45 + aim.x * 0.55),
+        clampX(G.x * 0.45 + aim.x * 0.55),
         0,
-        clampMap(G.z * 0.45 + aim.z * 0.55),
+        clampZ(G.z * 0.45 + aim.z * 0.55),
       );
       dropTarget.y = Math.max(world.ground(dropTarget.x, dropTarget.z), world.water);
     } else {
-      dropTarget.set(clampMap(C.x), Math.max(world.ground(C.x, C.z), world.water), clampMap(C.z));
+      dropTarget.set(clampX(C.x), Math.max(world.ground(C.x, C.z), world.water), clampZ(C.z));
     }
     R2 = Math.max(14.5, R * 1.28);
     M2.set(C.x, C.y + 46, C.z);
@@ -1041,8 +1043,8 @@ export function createChibaku({
         for (let n = 0; n < 6; n++) {
           const a = (n / 6) * TAU + rnd(0.35);
           const d = craterR * (1.25 + 0.55 * Math.random());
-          const fx_ = clampMap(gx + Math.cos(a) * d);
-          const fz_ = clampMap(gz + Math.sin(a) * d);
+          const fx_ = clampX(gx + Math.cos(a) * d);
+          const fz_ = clampZ(gz + Math.sin(a) * d);
           if (Math.hypot(fx_ - feet.x, fz_ - feet.z) > 5.5 && world.ground(fx_, fz_) > world.water + 0.35) {
             world.dig(fx_, fz_, 3.2 + 1.8 * Math.random(), 1.4 + 1.2 * Math.random(), { later: true });
           }
@@ -1257,8 +1259,8 @@ export function createChibaku({
           for (let k = 0; k < perFrame; k++) {
             const a = Math.random() * TAU;
             const d = 4 + (14 + 34 * charge) * Math.sqrt(Math.random());
-            const sx = clampMap(G.x + Math.cos(a) * d);
-            const sz = clampMap(G.z + Math.sin(a) * d);
+            const sx = clampX(G.x + Math.cos(a) * d);
+            const sz = clampZ(G.z + Math.sin(a) * d);
             if (Math.hypot(sx - feet.x, sz - feet.z) > 6.0 && world.ground(sx, sz) > world.water + 0.15) {
               spawnSlab(sx, sz, 1.3 + 2.4 * Math.random());
             }
@@ -1290,8 +1292,8 @@ export function createChibaku({
           digTimer = 0;
           const a = Math.random() * TAU;
           const d = 3 + 14 * Math.random();
-          const dx = clampMap(G.x + Math.cos(a) * d);
-          const dz = clampMap(G.z + Math.sin(a) * d);
+          const dx = clampX(G.x + Math.cos(a) * d);
+          const dz = clampZ(G.z + Math.sin(a) * d);
           if (Math.hypot(dx - feet.x, dz - feet.z) > 6.5 && world.ground(dx, dz) > world.water + 0.4) {
             world.dig(dx, dz, 2.2 + 2.0 * charge, 0.75 + 0.6 * charge, { rays: 0, spread: 1.7, later: true });
             world.tellDug?.(Infinity, 2, true);

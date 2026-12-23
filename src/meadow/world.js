@@ -6,16 +6,50 @@
 import { slamSeam } from '../slam-seams.js';
 import * as THREE from 'three';
 import { GARDENS, LANES, PADS, YARDS } from '../structures.js';
+import { academy } from '../academy-plan.js';
 import { noise, rng } from '../noise.js';
 import { ball, block, knead, put, roll, sstep } from '../shape.js';
 import { AIR, GROUND, MAP, SUN, shadowed, TILT } from '../air.js';
 import { createGrass, createFlowers } from '../grass.js';
 import { createPaint, createDabs, createSolids } from '../paint.js';
+import { romanTerrainY } from '../colosseum.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const TAU = Math.PI * 2, C = (hex) => new THREE.Color(hex);
 export const WATER = -0.14;
-const HOME = [0, -4], EDGE = 168, TRAIL_EDGE = 116, SHADOW_EDGE = EDGE + 4, CANOPY_EDGE = EDGE + 4;
+const HOME = [0, -4], EDGE = 184, TRAIL_EDGE = 116, SHADOW_EDGE = EDGE + 4, CANOPY_EDGE = EDGE + 4;
+export const COLOSSEUM_ZONE = Object.freeze({ x: 0, z: -340, y: 2.0, r: 182, aveHalfW: 36, aveZMax: -150 });
+function clampPlayablePos(f) {
+  // Region 1: Meadow & Village (circle around HOME, radius EDGE)
+  const vx = f.x - HOME[0], vz = f.z - HOME[1];
+  const vd = Math.hypot(vx, vz);
+  if (vd <= EDGE) return;
+
+  // Region 2: Grand Roman Colosseum Basin (circle around [0, -340], radius 165m)
+  const cx = f.x - COLOSSEUM_ZONE.x, cz = f.z - COLOSSEUM_ZONE.z;
+  const cd = Math.hypot(cx, cz);
+  if (cd <= COLOSSEUM_ZONE.r) return;
+
+  // Region 3: Imperial Stone Avenue Corridor connecting Village <-> Roman Colosseum
+  if (Math.abs(f.x - COLOSSEUM_ZONE.x) <= COLOSSEUM_ZONE.aveHalfW && f.z >= COLOSSEUM_ZONE.z && f.z <= COLOSSEUM_ZONE.aveZMax) return;
+
+  // Clamp to the nearest boundary point across all 3 connected playable regions
+  const p1x = HOME[0] + (vx / Math.max(vd, 1e-4)) * EDGE;
+  const p1z = HOME[1] + (vz / Math.max(vd, 1e-4)) * EDGE;
+  const d1 = (f.x - p1x) ** 2 + (f.z - p1z) ** 2;
+
+  const p2x = COLOSSEUM_ZONE.x + (cx / Math.max(cd, 1e-4)) * COLOSSEUM_ZONE.r;
+  const p2z = COLOSSEUM_ZONE.z + (cz / Math.max(cd, 1e-4)) * COLOSSEUM_ZONE.r;
+  const d2 = (f.x - p2x) ** 2 + (f.z - p2z) ** 2;
+
+  const p3x = Math.max(COLOSSEUM_ZONE.x - COLOSSEUM_ZONE.aveHalfW, Math.min(COLOSSEUM_ZONE.x + COLOSSEUM_ZONE.aveHalfW, f.x));
+  const p3z = Math.max(COLOSSEUM_ZONE.z, Math.min(COLOSSEUM_ZONE.aveZMax, f.z));
+  const d3 = (f.x - p3x) ** 2 + (f.z - p3z) ** 2;
+
+  if (d2 <= d1 && d2 <= d3) { f.x = p2x; f.z = p2z; }
+  else if (d3 <= d1) { f.x = p3x; f.z = p3z; }
+  else { f.x = p1x; f.z = p1z; }
+}
 const CIRCLE = [5, -31], POND = [19, 5, 7.5];
 // (a hill at the meadow's north end, behind the hamlet, to stand on above its roofs: where, how far its foot is, how high)
 const HILL = [4, 72, 27, 9];
@@ -223,6 +257,7 @@ const DN = 512, DCELL = MAP.size / DN, dugMap = new Float32Array(DN * DN), bareM
 // (A hole can go this far below the water that lies under the meadow, at the height of the stream: then there is water in the bottom of it.)
 const SUNK = 0.95;
 let dugAny = false;
+let activeColosseum = null;
 export function dugAt(x, z) {
   if (!dugAny) return 0;
   const u = (x - MAP.x0) / DCELL - 0.5, v = (z - MAP.z0) / DCELL - 0.5, i = Math.floor(u), j = Math.floor(v);
@@ -237,23 +272,51 @@ function baseGround(x, z) {
   if (!levelled) {
     levelled = true;
     const groups = {};
-    for (const p of PADS) { p.y = raw(p.x, p.z); (groups[p.group ?? p.name] ??= []).push(p); }
+    for (const p of PADS) { p.y = raw(p.x, p.levelZ ?? p.z); (groups[p.group ?? p.name] ??= []).push(p); }
     for (const list of Object.values(groups)) { const y = list.reduce((a, p) => a + p.y, 0) / list.length; for (const p of list) p.y = y; }
   }
   let h = raw(x, z);
   for (const p of PADS) {
-    const dx = Math.abs(x - p.x) - p.hx;
+    // The four shops meet the downhill road along a broad apron. Keep the
+    // short blend on the back wall so the neighbouring foundations stay level.
+    const apron = p.front && (x-p.x)*p.front>0;
+    const dx = (Math.abs(x - p.x) - p.hx) * (p.front ? (apron ? .38 : 2.8) : 1);
     if (dx >= p.fall) continue;
-    const dz = Math.abs(z - p.z) - p.hz;
+    const dz = (Math.abs(z - p.z) - p.hz) * (apron ? 1-.24*sstep(0,p.hx,Math.abs(x-p.x)) : 1);
     if (dz >= p.fall) continue;
     const d = Math.hypot(Math.max(dx, 0), Math.max(dz, 0));
     if (d < p.fall) h += (p.y - h) * (1 - sstep(0, p.fall, d));
+  }
+  // Grade the two new approaches along the street, keeping the crossfall
+  // off the paving and easing back before the neighbouring house pads.
+  if(x>9 && x<33 && z>64 && z<82){
+    const a=(1-sstep(1.65,2.89,Math.abs(x-12)))*sstep(64,66,z);
+    const b=(1-sstep(1.4,3.65,Math.abs(z-79.35)))*sstep(10.4,12,x)*(1-sstep(29,33,x));
+    const rise=academy.y+(10.71-academy.y)*(1-sstep(66,75.7,z));
+    h+=(rise-h)*a;
+    const ramp=academy.y+(2.34-academy.y)*sstep(21.6,32,x);
+    h+=(ramp-h)*b*(1-sstep(80.75,82,z));
+  }
+  // Smooth South Valley Pass leading from the village gently down into the Roman Colosseum basin (zero 12m hump!)
+  if (z < -102) {
+    const passK = (1 - sstep(22, 60, Math.abs(x))) * sstep(-102, -162, z);
+    if (passK > 0) h += (2.0 - h) * passK;
+  }
+  // Seamless full-width southern border blend finishing BEFORE landNear's edge (z = -191.6) so heights match to the mm!
+  if (z < -154) {
+    const k = sstep(-154, -188, z);
+    if (k > 0) {
+      const targetH = romanTerrainY(x, z);
+      h += (targetH - h) * k;
+    }
   }
   return h;
 }
 export function ground(x, z) {
   const h = baseGround(x, z);
-  return dugAny ? h + dugAt(x, z) : h;
+  const d1 = dugAny ? dugAt(x, z) : 0;
+  const d2 = activeColosseum && z < -180 ? activeColosseum.dugAt(x, z) : 0;
+  return h + d1 + d2;
 }
 const laneLines = LANES.map((l) => along(new THREE.CatmullRomCurve3(l.map(([x, z]) => V(x, 0, z))).getPoints(24).map((p) => [p.x, p.z])));
 const nearLane = (x, z) => Math.min(...laneLines.map((f) => f(x, z)));
@@ -288,6 +351,7 @@ export async function createWorld({ air, scene, say, turn }) {
   let seed = 10, kindMap = null, heightData = null;
   const madeAt = new Float32Array(DN * DN);
   const floors = [], caps = [];
+  let upperWalk = null, colosseumRef = null;
   /** A cell of the picture of the ground's height is written again, from how it was made and how far it has been moved. */
   // ---- what is cut off the land and goes on its way (cap, slide) ----
   // A block is columns of earth over cells of the ground as it was made: for each cell how thick (cells), how far its
@@ -494,7 +558,9 @@ export async function createWorld({ air, scene, say, turn }) {
       const c1Clear = c1Clearing(x, z) * reach, c3Clear = c3Clearing(x, z) * reach;
       const c3bClear = c3bClearing(x, z) * reach;
       const c3cClear = inC3C ? c3cClearing(x, z) * reach : 0;
-      const path = Math.max(sstep(1.25, 0.5, nearWay(x, z) + 0.35 * noise(x * 0.6, z * 0.6)), lane, trail * 0.92, ridge * 0.92, link * 0.34, forestTrail * 0.93, forestLink * 0.3, flowerTrail * 0.9, flowerLink * 0.24) * sstep(WATER + 0.05, WATER + 0.35, y), w = wet(x, z);
+      const approach = z>93 && z<142 && Math.abs(x-56)<4.35-2.25*sstep(127,142,z);
+      const court = approach || (x>43 && x<77 && z>75.6 && z<85.8) || (x>44 && x<58 && z>=85.8 && z<95) || (x>=58 && x<71 && z>91 && z<95);
+      const path = Math.max(court?1:0, sstep(1.25, 0.5, nearWay(x, z) + 0.35 * noise(x * 0.6, z * 0.6)), lane, trail * 0.92, ridge * 0.92, link * 0.34, forestTrail * 0.93, forestLink * 0.3, flowerTrail * 0.9, flowerLink * 0.24) * sstep(WATER + 0.05, WATER + 0.35, y), w = wet(x, z);
       const shore = sstep(-1.6, -0.2, w), ring = Math.hypot(x - CIRCLE[0], z - CIRCLE[1]);
       // flowers: thick in drifts, none on the path, the shore or among the stones
       // (and thickest of all in a garden)
@@ -709,11 +775,11 @@ export async function createWorld({ air, scene, say, turn }) {
   transformed.y = texture2D(tHeight, lUv).r;
   float lhx = texture2D(tHeight, lUv + vec2(lE, 0.0)).r - texture2D(tHeight, lUv - vec2(lE, 0.0)).r, lhz = texture2D(tHeight, lUv + vec2(0.0, lE)).r - texture2D(tHeight, lUv - vec2(0.0, lE)).r;
   vWorld = transformed; vNw = normalize(vec3(-lhx, 2.0 * uMap.w * lE, -lhz));` : '#include <begin_vertex>\n  vWorld = position; vNw = normal;',
-      fragmentPars: 'varying vec3 vWorld; varying vec3 vNw; uniform vec4 uStreetLights[6];',
+      fragmentPars: 'varying vec3 vWorld; varying vec3 vNw; uniform vec4 uStreetLights[6]; uniform vec4 uStarWell;',
       fragment: /* glsl */ `
   vec2 xz = vWorld.xz, uv = mapUv(xz);
   float inMap = step(abs(uv.x - 0.5), 0.498) * step(abs(uv.y - 0.5), 0.498);
-  ${near ? '' : 'if (inMap > 0.5) discard;'}
+  ${near ? '' : 'if (inMap > 0.5) discard; if (xz.y < -191.0 && xz.y > -718.0 && abs(xz.x) < 418.0) discard;'}
   vec4 lKind = mix(vec4(0.0, 0.0, 0.0, 1.0), texture2D(tKind, uv), inMap), lSt = stateAt(xz) * inMap;
   vec3 lRoot, lTip; meadow(xz, lRoot, lTip);
   float lD = distance(vWorld, cameraPosition);
@@ -725,6 +791,74 @@ export async function createWorld({ air, scene, say, turn }) {
   lCol = mix(lCol, mix(uAsh * 0.7, vec3(0.2, 0.19, 0.18), smoothstep(0.4, 0.72, aNoise(xz * 1.9 + 11.0)) * 0.7 * lSt.r), max(lSt.r, min(1.0, lSt.b * 1.7)) * 0.92);
   lCol = mix(lCol, uEarth * (0.82 + 0.36 * smoothstep(0.3, 0.7, aNoise(xz * 1.3))), lKind.r);
   lCol = mix(lCol, mix(uSand, uEarth * 0.55, smoothstep(0.3, 0.8, aNoise(xz * 0.8))), lKind.g);
+  // Setts are part of the earth surface, so excavation, scorching and frost
+  // still expose the ground. The inner courses follow the circular fountain.
+  vec2 courtP = xz - vec2(60.,79.6);
+  if((abs(courtP.x)<18. && xz.y>75. && xz.y<96.) || (abs(xz.x-56.)<6. && xz.y>=96. && xz.y<144.)
+    || (xz.x>9. && xz.x<45. && xz.y>65. && xz.y<82.)){
+    vec2 edge = abs(xz-vec2(60.,80.45))-vec2(16.35,4.75);
+    float d = length(max(edge+.9,0.)) + min(max(edge.x,edge.y),-.9);
+    vec2 laneP = abs(xz-vec2(50.9,88.3))-vec2(6.7,6.6);
+    d = min(d,min(max(laneP.x,laneP.y),max(abs(xz.x-63.)-8.,abs(xz.y-93.1)-1.95)));
+    float ax=abs(xz.x-56.);
+    float width=3.25+.92*smoothstep(94.,98.,xz.y)-.84*smoothstep(112.,116.,xz.y)
+                +.55*smoothstep(120.,124.,xz.y)-2.06*smoothstep(127.,142.,xz.y);
+    float approach=max(ax-width,abs(xz.y-117.)-24.);
+    d=min(d,approach);
+    float school=min(max(abs(xz.x-12.)-1.62,abs(xz.y-73.8)-7.85),
+                     max(abs(xz.y-79.35)-1.37,abs(xz.x-28.)-16.15));
+    d=min(d,school);
+    float r = length(courtP);
+    bool circle = r<3.84;
+    vec2 tile = (xz+vec2(.022,-.02)*aNoise(xz*3.5))/vec2(.68,.39);
+    if(circle) tile = vec2(atan(courtP.y,courtP.x)*8.91268, r/.32);
+    tile.x += .5*mod(floor(tile.y),2.);
+    vec2 seam = (.5-abs(fract(tile)-.5))*vec2(.62,.39);
+    float bevel = min(seam.x,seam.y);
+    float grain = aNoise(floor(tile)*3.27);
+    vec3 stone = mix(vec3(.235,.215,.207),vec3(.55,.465,.378),.72*grain+.28*aNoise(xz*6.));
+    if((circle && (r>3.51 || abs(r-2.4)<.16)) || d>-.38) stone=vec3(.11,.145,.19)*(.8+.45*grain);
+    stone *= .58+.42*smoothstep(.001,.021+min(.055,lD*.0013),bevel);
+    if(school<0. && xz.x<43.65 && school>-.36){
+      stone*=vec3(.42,.36,.71);
+      if(abs(school+.27)<.035)stone=vec3(.87,.52,.16);
+    }
+    if(circle && (abs(r-3.53)<.035 || abs(r-2.4)<.028)) stone=vec3(.82,.48,.13);
+    if(xz.y>94. && approach<.1){
+      float border=width-ax;
+      float dash=abs(fract(xz.y*.8)-.5);
+      if(border<.61)stone*=vec3(.32,.51,.79);
+      if(abs(border-.6)<.034 || abs(border-.16)<.022 || abs(border-.38)+dash<.135)
+        stone=vec3(.87,.49,.115)*(.79+.36*grain);
+      // Brass compass inlays mark the two crossings and the gate threshold.
+      vec2 a=abs(vec2(ax,xz.y-(xz.y<112.?106.:xz.y<123.5?118.:129.)));
+      float radius=length(a);
+      if(radius<1.97){
+        vec2 b=vec2(a.x+a.y,abs(a.x-a.y))*.7071;
+        float point=min(max(a.x,a.y)+min(a.x,a.y)*4.1,1.44*(max(b.x,b.y)+min(b.x,b.y)*4.1));
+        stone*=vec3(.27,.55,.86);
+        if(abs(radius-1.81)<.053 || abs(radius-1.34)<.027 || point<1.76)
+          stone=mix(vec3(.99,.59,.17),vec3(.98,.8,.46),step(a.x,a.y));
+        if(radius<.273)stone=vec3(.045,.63,.69);
+      }
+    }
+    if(xz.y>138.)d+=smoothstep(138.,143.,xz.y)*(.44+aNoise(xz*3.));
+    lCol = mix(lCol,stone,(1.-smoothstep(-.06,.08,d))*(1.-lSt.r*.9));
+  }
+  // Weathered Roman Via Triumphalis stone approach feathering organically out of the South Valley Pass
+  if (xz.y < -148.0 && abs(xz.x) < 22.0) {
+    float rdFade = 1.0 - smoothstep(-178.0, -148.0, xz.y);
+    float rdEdge = abs(xz.x) + (aNoise(xz * 0.14 + 3.7) - 0.5) * 2.4;
+    float rdMask = (1.0 - smoothstep(11.5, 16.5, rdEdge)) * rdFade;
+    if (rdMask > 0.005) {
+      vec2 cobUv = xz * 0.45;
+      float cobG = aNoise(floor(cobUv) * 3.17 + 1.3);
+      vec3 cobCol = mix(vec3(0.45, 0.39, 0.31), vec3(0.61, 0.53, 0.42), cobG * 0.62 + 0.38 * aNoise(xz * 2.2));
+      float dust = aNoise(xz * 0.07 + 2.1);
+      cobCol = mix(cobCol, vec3(0.55, 0.47, 0.36), dust * 0.35);
+      lCol = mix(lCol, cobCol, rdMask * (1.0 - lSt.r * 0.85));
+    }
+  }
   // Dug ground. What is under the meadow lies in layers, and a hole shows them as rings down its sides: a dark line of
   // topsoil under the turf, brown earth, ochre clay, and stony ground at the bottom of a deep one. Earth thrown out
   // and heaped is loose: brown, and dark where it is damp. (None of it is one flat colour, and its edge is ragged.)
@@ -758,6 +892,8 @@ export async function createWorld({ air, scene, say, turn }) {
   float lSun = smoothstep(-0.1, 0.55, dot(lN, uSun)) * outgoingLight.g * lSelf * (1.0 - 0.6 * lHollow);
   // (the bottom of a hole sees less of the sky)
   vec3 lC = lit(lCol, lSun * mix(1.0, 0.62, lKind.a * (1.0 - lBare)), (1.0 - 0.55 * smoothstep(0.3, 2.4, lDeep)) * (1.0 - 0.75 * lHollow)) + lCol * lamps(vWorld);
+  float poolLight = max(0.,1.-dot(courtP,courtP)/35.);
+  lC += vec3(.015,.32,.43)*uStarWell.w*poolLight*poolLight*(.6+.12*sin(uNow*2.-length(courtP)*6.));
   if (uStreetLights[0].w > 0.01) {
     for (int i=0;i<6;i++) {
       vec3 offset = uStreetLights[i].xyz - vWorld;
@@ -842,6 +978,7 @@ export async function createWorld({ air, scene, say, turn }) {
         }
         void main() {
           vec2 xz = vWorld.xz;
+          if (xz.y < -190.5) discard;
           float depth = vWorld.y - texture2D(tHeight, mapUv(xz)).r;
           // (boiled away: it stands lower by more than it is deep anywhere, so none of it is left; at the edge of
           // what was boiled, where less of it went, the shallows go first)
@@ -1029,6 +1166,34 @@ export async function createWorld({ air, scene, say, turn }) {
   pine(72, 61, 15.4);
   tree(99, -28, { h: 10.4, spread: 4.6, pal: WARM, lean: -0.3 });
 
+  // Native Small Magic painterly groves framing the South Valley Pass & Roman Colosseum hills
+  // (Uses far=true so trees[] stays safely within air.js's fixed tTrees capacity while keeping 100% lush painterly foliage!)
+  for (const [tx, tz, kind, h] of [
+    [-28, -148, 'pine', 17.5], [29, -152, 'pine', 16.5],
+    [-36, -166, 'warm', 10.8], [35, -170, 'green', 10.4],
+    [-27, -184, 'pine', 18.2], [28, -188, 'pine', 17.8],
+    [-42, -198, 'warm', 11.2], [44, -204, 'warm', 10.6],
+    [-28, -214, 'pine', 17.0], [29, -218, 'pine', 18.5],
+    [-48, -228, 'green', 11.5], [46, -230, 'warm', 10.8],
+    [-34, -236, 'pine', 16.2], [35, -238, 'pine', 16.8],
+  ]) {
+    if (kind === 'pine') pine(tx, tz, h, true);
+    else tree(tx, tz, { h, spread: h * 0.46, pal: kind === 'warm' ? WARM : GREEN, lean: (R() - 0.5) * 0.8, far: true });
+    colliders.push({ x: tx, z: tz, r: 0.55 });
+  }
+  // Mediterranean painterly pine & oak ring across the sculpted Roman hills surrounding the Colosseum
+  for (let i = 0; i < 52; i++) {
+    const a = (i / 52) * TAU + (R() - 0.5) * 0.08;
+    const northDelta = Math.atan2(Math.sin(a - Math.PI * 0.5), Math.cos(a - Math.PI * 0.5));
+    if (Math.abs(northDelta) < 0.24) continue;
+    const dist = 138 + R() * 88;
+    const rx = COLOSSEUM_ZONE.x + Math.cos(a) * dist;
+    const rz = COLOSSEUM_ZONE.z + Math.sin(a) * dist;
+    if (rz > -205) continue;
+    if (i % 2 === 0) pine(rx, rz, 14.5 + R() * 6.5, true);
+    else tree(rx, rz, { h: 9.2 + R() * 4.2, spread: 4.4 + R() * 2.0, pal: i % 4 === 1 ? WARM : (dist < 175 ? GREEN : FAR), far: true });
+  }
+
   // ===================================================================================================== rocks and stones
   say('垒起巨石');
   await turn();
@@ -1123,6 +1288,8 @@ export async function createWorld({ air, scene, say, turn }) {
     let made = 0;
     for (let i = 0; i < 2400 && made < 300; i++) {
       const a = R() * TAU, r = 160 + 240 * R() * R(), x = HOME[0] + Math.cos(a) * r, z = HOME[1] + Math.sin(a) * r;
+      if (Math.hypot(x - COLOSSEUM_ZONE.x, z - COLOSSEUM_ZONE.z) < 138) continue;
+      if (Math.abs(x - COLOSSEUM_ZONE.x) < 28 && z < -148 && z > -340) continue;
       if (wet(x, z) > -5 || noise(x * 0.02 + 5, z * 0.02) * 0.7 + noise(x * 0.07, z * 0.07) * 0.3 < -0.05) continue;
       if (R() < 0.3) pine(x, z, 13 + 6 * R(), true); else tree(x, z, { h: 8 + 5 * R(), spread: 3.6 + 1.6 * R(), pal: FAR, far: true });
       made++;
@@ -1396,8 +1563,20 @@ export async function createWorld({ air, scene, say, turn }) {
   };
   Object.assign(world_, {
     ground, baseGround, colliders, home: HOME, edge: EDGE, water: WATER, trees, paint,
+    clampPos: clampPlayablePos,
+    setColosseum(col) { colosseumRef = col; activeColosseum = col; },
     /** The ground as it is walked on: frozen water bears a walker. */
-    walk(x, z, y) { let g = ground(x, z); if (caps.length) { const t = capTop(x, z, y); if (t !== null && t > g && (y === undefined || t <= y + 0.75)) g = t; } if (g < WATER && state[(Math.floor((z - MAP.z0) / (MAP.size / STATE)) * STATE + Math.floor((x - MAP.x0) / (MAP.size / STATE))) * 4 + 1] > 110) g = WATER + 0.02; if (!dugAny || dugAt(x, z) > -0.2) for (const f of floors) if (x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1 && f.y > g) g = f.y; return g; },
+    walk(x, z, y) {
+      let g = ground(x, z);
+      if (caps.length) { const t = capTop(x, z, y); if (t !== null && t > g && (y === undefined || t <= y + 0.75)) g = t; }
+      if (g < WATER && state[(Math.floor((z - MAP.z0) / (MAP.size / STATE)) * STATE + Math.floor((x - MAP.x0) / (MAP.size / STATE))) * 4 + 1] > 110) g = WATER + 0.02;
+      if (!dugAny || dugAt(x, z) > -0.2) for (const f of floors) if (x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1 && f.y > g) g = f.y;
+      if (colosseumRef) {
+        const cy = colosseumRef.walkY(x, z, y);
+        if (cy > g) g = cy;
+      }
+      return upperWalk && y!==undefined ? Math.max(g,upperWalk(x,z,y)) : g;
+    },
     /** The parts trees are grown in. */
     parts,
     /** The ground is torn bare about a place (where a tree was pulled up). */
@@ -1426,6 +1605,7 @@ export async function createWorld({ air, scene, say, turn }) {
       }
       U.tKind.value.needsUpdate = true;
       if (box) { dugAny = dugMap.some((v) => v !== 0); U.tHeight.value.needsUpdate = true; world_.onDig?.(box); }
+      if (n === 0) activeColosseum?.resetDig?.();
     },
     /**
      * The ground is dug out about a place: a bowl `r` across its half and `depth` deep, steep under its edge, with
@@ -1466,6 +1646,7 @@ export async function createWorld({ air, scene, say, turn }) {
       return plan;
     },
     dig(x, z, r, depth, { lip = 0.17 * depth, rays = 1, spread = 2.4, later = false, plan = null } = {}) {
+      if (activeColosseum && z - r * 1.8 < -180) activeColosseum.dig(x, z, r, depth, { lip });
       if (caps.length) capBite(x, z, r);
       // (`spread`: how far out, in radii, anything is changed. A hole with no lip and nothing flung needs less than a crater does, and costs less.
       // `later`: whoever keeps the physics' ground is not told now, which is most of what a hole costs: the stretch is kept in `dugLater` for `tellDug`.
@@ -1501,6 +1682,7 @@ export async function createWorld({ air, scene, say, turn }) {
     // Advance one shell of the quake. Irregular plates rotate about different
     // axes and keep their offsets after the larger visual tilt settles.
     buckle(x,z,inner,outer,radius,strength,seed,slam=false) {
+      if (activeColosseum && z - outer < -180 && slam) activeColosseum.dig(x, z, radius * 0.55, strength * 1.45);
       const at=(p,o)=>Math.floor((p-o)/DCELL);
       const kept={k:[],was:[],dug:{c:[],was:[],bare:[]},box:[x-outer,z-outer,x+outer,z+outer]};
       const span=12+strength*4, inner2=inner*inner, outer2=outer*outer;
@@ -1571,6 +1753,7 @@ export async function createWorld({ air, scene, say, turn }) {
      */
     gash(pts, w, depth, { lip = 0.16 * depth, small = 2, later = false } = {}) {
       if (pts.length < 2) return 0;
+      if (activeColosseum) activeColosseum.gash(pts, w, depth);
       const at = (v, o) => Math.floor(((v - o) / MAP.size) * DN), far = w * 2.4;
       let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
       for (const [x, z] of pts) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
@@ -1873,6 +2056,7 @@ export async function createWorld({ air, scene, say, turn }) {
       if (!high(f.x, f.capOk[1])) f.z = f.capOk[1]; else if (!high(f.capOk[0], f.z)) f.x = f.capOk[0]; else { f.x = f.capOk[0]; f.z = f.capOk[1]; }
     },
     /** A terrace is laid: it is walked on at its own height, and nothing grows through it. */
+    raisedWalk(sample) { upperWalk=sample; },
     pave(f) {
       floors.push(f);
       const at = (v, o) => Math.floor(((v - o) / MAP.size) * 512);
@@ -1900,6 +2084,10 @@ export async function createWorld({ air, scene, say, turn }) {
       const over = (t) => o.y + d.y * t - Math.max(ground(o.x + d.x * t, o.z + d.z * t), WATER);
       let a = 0, found = false;
       for (let t = 0.6; t < hit; t += 0.6 + t * 0.02) { if (over(t) < 0) { let b = t; for (let k = 0; k < 6; k++) { const m = (a + b) / 2; if (over(m) < 0) b = m; else a = m; } hit = b; tree = null; found = true; break; } a = t; }
+      if (colosseumRef) {
+        const ch = colosseumRef.ray(o, d, hit);
+        if (ch !== null && ch < hit) { hit = ch; tree = null; found = true; }
+      }
       const point = V(o.x + d.x * hit, o.y + d.y * hit, o.z + d.z * hit);
       return { point, dist: hit, tree, ground: found, water: found && ground(point.x, point.z) < WATER, none: !found && !tree };
     },

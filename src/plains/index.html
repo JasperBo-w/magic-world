@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>风起平原 · 远望星穹学院 | Small Magic</title>
+<link rel="stylesheet" href="./invitation.css">
+<link rel="stylesheet" href="./star-watch.css">
+<style>
+body{margin:0;overflow:hidden;color:#fff9e9;background:#253b4a;font:14px/1.6 "Microsoft YaHei",sans-serif}
+canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#load,#keys,#end{position:fixed;left:50%;transform:translateX(-50%);text-align:center;z-index:1;pointer-events:none}
+#load{top:44%;font:22px "Songti SC","SimSun",serif;letter-spacing:.22em}
+#keys,#end{padding:9px 34px;width:max-content;max-width:84vw;font-size:13px;letter-spacing:.09em;background:linear-gradient(90deg,transparent,#10232bb8 11%,#10232bb8 89%,transparent);text-shadow:0 1px 4px #000}
+#end{top:5%}#keys{bottom:3%;transition:opacity .6s}b{color:#ffe3a7;font:bold 15px Georgia,serif}#keys.fade{opacity:0}
+@media(max-width:640px){#keys,#end{box-sizing:border-box;padding:8px 14px;max-width:96vw;font-size:12px;letter-spacing:.02em}}
+</style>
+</head>
+<body>
+<div id="load" role="status">正在进入平原…</div>
+<div id="end" hidden></div>
+<div id="keys" hidden><b>W</b> 沿路走　 <b>M</b> 选风车路　 <b>Shift</b> 快跑　 <b>WASD</b> 移动　 拖动环视　 <b>V</b> 切视角　 <b>R</b> 复位　 <b>H</b> 提示</div>
+<dialog id="invitation" aria-labelledby="letter-title" aria-describedby="letter-body">
+  <article>
+    <svg class="fibre" aria-hidden="true">
+      <defs>
+        <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".59 .32" numOctaves="3" seed="7" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+        <g id="filigree" stroke="currentColor" fill="none">
+          <path d="M0 42Q4 25 17 17Q25 4 42 0M0 21C14 28 22 11 11 9C5 8 4 16 10 16M21 0C28 14 11 22 9 11"/>
+          <path d="M3 3L6 4L4 6ZM17 20L18 25L25 18L20 17ZM30 5Q36 11 41 5Q34 5 30 5M5 30Q11 36 5 41Q5 34 5 30" fill="currentColor"/>
+        </g>
+      </defs>
+      <rect width="100%" height="100%" filter="url(#paper)"/>
+    </svg>
+    <svg class="corner" aria-hidden="true"><use href="#filigree"/></svg>
+    <svg class="corner ne" aria-hidden="true"><use href="#filigree"/></svg>
+    <svg class="corner se" aria-hidden="true"><use href="#filigree"/></svg>
+    <svg class="corner sw" aria-hidden="true"><use href="#filigree"/></svg>
+    <div class="stationery">
+      <svg class="skyline" viewBox="0 0 360 112" aria-hidden="true">
+        <defs>
+          <g id="spire" stroke-linejoin="round">
+            <path fill="#f2e5c5" d="M-6 0V-35L-8-37H8L6-35V0"/>
+            <path fill="#426062" d="M-8-37L-4-43L0-62L4-43L8-37Z"/>
+            <path fill="none" d="M0-66V-37M-4-41H4M-6-33H6M-6-20H6M-6-18H6M-4 0V-13Q0-20 4-13V0M-2-23V-28L0-30L2-28V-23"/>
+          </g>
+          <g id="cloister">
+            <path d="M0 0V-12Q4-22 8-12V0M9 0V-12Q13-22 17-12V0M18 0V-12Q22-22 26-12V0M27 0V-12Q31-22 35-12V0M36 0V-12Q40-22 44-12V0"/>
+            <path d="M-2-18H46M-4-20H48M-2 0H46M2-20L9-27H37L44-20Z"/>
+          </g>
+          <path id="letter-star" d="M0-9L1.5-1.5L7 0L1.5 1.5L0 9L-1.5 1.5L-7 0L-1.5-1.5Z"/>
+        </defs>
+        <g fill="none" stroke="#ae8240" stroke-width=".84">
+          <circle cx="180" cy="63" r="45" stroke-dasharray="1 4"/><circle cx="180" cy="63" r="41"/>
+          <path d="M20 79L52 70L84 76L117 51L144 65M214 62L245 46L278 68L310 62L342 80"/>
+          <ellipse cx="180" cy="52" rx="72" ry="16" transform="rotate(-11 180 52)"/>
+          <g fill="#bc8f43"><use href="#letter-star" transform="translate(180 10)"/><use href="#letter-star" transform="translate(116 52) scale(.64)"/><use href="#letter-star" transform="translate(245 46) scale(.65)"/><use href="#letter-star" transform="translate(310 62) scale(.5)"/>
+            <circle cx="52" cy="70" r="2"/><circle cx="84" cy="76" r="1.5"/><circle cx="278" cy="68" r="2"/></g>
+        </g>
+        <g fill="none" stroke="currentColor" stroke-width="1">
+          <path d="M14 96L51 92L76 81L88 83L108 76L135 82M225 84L253 75L286 85L306 84L327 93L347 96M38 98H322M87 101H273M132 104H228"/>
+          <use href="#spire" transform="translate(119 97) scale(.67)"/><use href="#spire" transform="translate(241 97) scale(.67)"/>
+          <use href="#spire" transform="translate(149 90) scale(.9)"/><use href="#spire" transform="translate(211 90) scale(.9)"/>
+          <use href="#spire" transform="translate(180 96) scale(1.23)"/>
+          <use href="#cloister" transform="translate(126 97)"/><use href="#cloister" transform="translate(190 97)"/>
+          <path fill="#f5e9cd" d="M161 98V76H199V98M157 76L180 62L203 76Z"/>
+          <circle cx="180" cy="70" r="3.5"/><path d="M173 98V86Q180 72 187 86V98M167 82V96M193 82V96M162 79H198"/>
+          <path d="M64 96V91H115M74 96V91M84 96V91M94 96V91M104 96V91M245 91H296V96M255 91V96M265 91V96M275 91V96M285 91V96"/>
+        </g>
+        <path d="M110 59C108 80 236 59 250 40" fill="none" stroke="#bc903d" stroke-width="1.8"/>
+      </svg>
+      <div class="brand">星穹学院</div>
+      <h1 id="letter-title">入学邀请函</h1>
+      <div id="letter-body">
+        <p>致远道而来的旅人，</p>
+        <p class="passage">你的信到了。方才，星盘上浮出一道金线，越过溪桥，绕过风车，沿着你走过的石阶一路升到云端。</p>
+        <p class="passage">观星塔的西窗下，为你留了一张书桌。请收好这封信，抬头望向钟楼。<span id="star-inscription">今夜升起的第一颗星，等你来命名。</span></p>
+      </div>
+      <div class="signed"><span>观星塔守夜人</span>
+        <svg class="seal" viewBox="-40 -40 80 80" aria-hidden="true">
+          <defs><radialGradient id="wax" cx=".32" cy=".24"><stop stop-color="#d75334"/><stop offset=".65" stop-color="#a4261a"/><stop offset=".9" stop-color="#781510"/><stop offset="1" stop-color="#b7381e"/></radialGradient></defs>
+          <path d="M-34-9Q-39-26-18-30Q-7-41 10-34Q30-33 32-14Q42-1 32 10Q31 30 14 31Q3 39-12 34Q-31 34-33 14Q-40 4-34-9" fill="url(#wax)" stroke="#77251b" stroke-width="2"/>
+          <circle r="27" fill="#932018" stroke="#ed7752" stroke-width="2"/><circle r="23" fill="none" stroke="#f1b16c" stroke-dasharray="1 3" stroke-width="1.8"/>
+          <g fill="none" stroke="#ffcf80" stroke-width="1.4"><ellipse rx="21" ry="7" transform="rotate(-23)"/><circle r="14"/></g>
+          <use href="#letter-star" transform="scale(2.4)" fill="#ffe4a0"/><circle r="3" fill="#98331c"/>
+        </svg>
+      </div>
+      <form method="dialog"><button type="submit" autofocus><kbd>E</kbd>收好邀请函</button></form>
+    </div>
+  </article>
+</dialog>
+<dialog id="star-watch" aria-labelledby="star-title">
+  <button type="button" class="leave"><kbd>Esc</kbd> 返回桥头</button>
+  <form hidden autocomplete="off">
+    <div class="star-rule" aria-hidden="true">
+      <svg viewBox="-60 -19 120 38" fill="none" stroke="currentColor">
+        <circle r="14" stroke-dasharray="1 3"/><circle r="11"/>
+        <ellipse rx="25" ry="5" transform="rotate(-19)"/>
+        <path d="M0-13 2-2 10 0 2 2 0 13-2 2-10 0-2-2Z" fill="currentColor" stroke="none"/>
+        <path d="M-54 0H-29M29 0H54M-42-3-39 0-42 3-45 0ZM42-3 45 0 42 3 39 0Z"/>
+      </svg>
+    </div>
+    <label id="star-title" for="star-name">为初星命名</label>
+    <div class="quill">
+      <input id="star-name" maxlength="24" placeholder="写下星名" enterkeyhint="done" spellcheck="false" aria-describedby="star-help">
+      <button type="submit">刻入星图</button>
+    </div>
+    <div id="star-help" role="status">最多十二个字，星名会写进邀请函</div>
+  </form>
+  <div class="inscribed" hidden aria-live="polite"><span></span></div>
+</dialog>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#253142">
+<link rel="icon" href="data:,">
+<title>星穹学院 · 山口 | Small Magic</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;overflow:hidden;background:#263549;color:#fff6dc;font:14px/1.55 "Microsoft YaHei",sans-serif}
+  canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+  #load,#keys,#end{position:fixed;left:50%;transform:translateX(-50%);text-align:center;z-index:1;pointer-events:none}
+  #end{top:5%;padding:6px 22px;color:#fff2d9;background:#182331bd;letter-spacing:.12em}
+  #load{top:45%;font:20px Georgia,"SimSun",serif;letter-spacing:.25em}
+  #keys{bottom:3.5%;width:max-content;max-width:96vw;letter-spacing:.09em;font-size:13px;padding:7px 24px 8px;background:linear-gradient(90deg,transparent,#1018219e 12%,#1018219e 88%,transparent);text-shadow:0 1px 4px #000;transition:opacity .55s}
+  b{font:600 14px Georgia,serif;color:#ffe0a8} #keys.fade{opacity:0}
+</style>
+</head>
+<body>
+<div id="load">正在进入山口…</div>
+<div id="end" hidden>已到桥头　 <b>R</b> 返回山口</div>
+<div id="keys" hidden><b>WASD</b> 移动　 <b>Shift</b> 快跑　 拖动环视　 <b>V</b> 切视角　 <b>R</b> 回山口　 <b>H</b> 提示</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

@@ -558,6 +558,8 @@ export class World {
   readbackEvery = 0;
   /** Read joints back every N world reads (default 1; >1 reduces PCIe traffic on alternating frames). */
   jointReadEvery = 1;
+  /** Automatic readbacks may track fractures only. Use readJoints() for fresh force/bend. */
+  autoBreaksOnly = false;
 
   private readonly slots: (Body | null)[] = [];
   private readonly free: number[] = [];
@@ -603,6 +605,7 @@ export class World {
   private owed = 0;
   private reading: Promise<void> | null = null;
   private readCount = 0;
+  private jointRevision = 0;
   private snapshotVersion = 0;
   private snapshotStep = 0;
   /** The next read reads the joints (readJoints). */
@@ -1057,7 +1060,7 @@ export class World {
       }):adaptation;
       void settled.finally(()=>{this.adapting=false;});
     }
-    if (this.readbackEvery > 0 && this.steps % this.readbackEvery === 0 && !this.reading) void this.read(this.tracked ?? undefined);
+    if (this.readbackEvery > 0 && this.steps % this.readbackEvery === 0 && !this.reading) void this.readBack(this.tracked ?? undefined, this.autoBreaksOnly);
   }
 
   /** @internal A body's pushes: this step's impulses, or its standing forces. */
@@ -1310,6 +1313,16 @@ export class World {
    * can break or yield: then Joint.force and Joint.bend are fresh (else, readJoints).
    */
   read(bodies?: Body[]): Promise<void> {
+    return this.readBack(bodies, false);
+  }
+
+  /** A full restore overwrites even surviving joints in place. Their old GPU
+   * snapshots no longer apply, even though their placement ids are unchanged. */
+  invalidateJointReadback(): void {
+    this.jointRevision++;
+  }
+
+  private readBack(bodies: Body[] | undefined, breaksOnly: boolean): Promise<void> {
     if (this.reading) return this.reading;
     this.flush();
     const writes = this.writes;
@@ -1322,19 +1335,20 @@ export class World {
     this.jointsWanted = false;
     // The joints this readback holds the records of: those placed by now
     const placed = this.placements;
+    const jointRevision = this.jointRevision;
     const stepAt = this.steps;
     const updateSnap = !bodies || bodies.length > 0;
     this.reading = (async () => {
       const [, joints, contacts] = await Promise.all([
         this.readBodies(bodies, writes),
-        watched ? this.solver.readJoints() : Promise.resolve(null),
+        !watched ? null : breaksOnly ? this.solver.readJointBreaks() : this.solver.readJoints(),
         this.contactWatch?.read() ?? Promise.resolve(null),
       ]);
       if (updateSnap) {
         this.snapshotStep = stepAt;
         this.snapshotVersion++;
       }
-      if (joints) {
+      if (joints && jointRevision === this.jointRevision) {
         // A broken joint's penalties are zeroed (wgsl-solve.ts dualJoint): let it go properly
         const broken: Joint[] = [];
         const state: JointState = { linear: 0, angular: 0, broken: false, rest: [0, 0, 0, 1], bend: 0 };
@@ -1342,6 +1356,10 @@ export class World {
         // readback began may hold the slot of a joint that was removed: not its record to judge by
         for (const j of this.joints) {
           if (j.type === 'spring' || j.placed > placed) continue;
+          if (breaksOnly) {
+            if (joints[j.slot] && j.breakable) broken.push(j);
+            continue;
+          }
           decodeJoint(joints, j.slot, state);
           j.update(state);
           if (state.broken && j.breakable) broken.push(j);

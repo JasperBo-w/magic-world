@@ -1,0 +1,154 @@
+{
+  "channel": "msedge",
+  "version": "159.0.4402.55",
+  "errors": [],
+  "requests": [
+    "http://127.0.0.1:5568/npc-preview/shared.glb"
+  ],
+  "preview": "http://127.0.0.1:5568/npc-preview/",
+  "render": {
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "canvas": [
+      1792,
+      882
+    ],
+    "viewport": [
+      1280,
+      860
+    ],
+    "frames": 40,
+    "medianFrameMs": 6.099999999999909,
+    "p95FrameMs": 6.399999999999977,
+    "calls": 30,
+    "triangles": 242571,
+    "clips": [
+      "Lia_Walk",
+      "Lia_Idle"
+    ],
+    "uniqueClips": 2,
+    "skeletons": 3,
+    "jointInstances": 156,
+    "missing": 0
+  },
+  "pauseChecks": [
+    {
+      "mode": "idle",
+      "paused": 0,
+      "before": [
+        0.018200000000000046,
+        0.018200000000000046,
+        0.018200000000000046
+      ],
+      "after": [
+        0.018200000000000046,
+        0.36379999999999996,
+        0.36379999999999996
+      ]
+    },
+    {
+      "mode": "idle",
+      "paused": 1,
+      "before": [
+        0.036200000000000045,
+        0.40599999999999997,
+        0.40599999999999997
+      ],
+      "after": [
+        0.3879000000000001,
+        0.40599999999999997,
+        0.7577000000000003
+      ]
+    },
+    {
+      "mode": "idle",
+      "paused": 2,
+      "before": [
+        0.41810000000000014,
+        0.424,
+        0.7879000000000003
+      ],
+      "after": [
+        0.7576,
+        0.7634999999999998,
+        0.7879000000000003
+      ]
+    },
+    {
+      "mode": "walk",
+      "paused": 0,
+      "before": [
+        0.024,
+        0.03,
+        0.03
+      ],
+      "after": [
+        0.024,
+        0.37569999999999965,
+        0.37569999999999965
+      ]
+    },
+    {
+      "mode": "walk",
+      "paused": 1,
+      "before": [
+        0.06010000000000037,
+        0.4482999999999999,
+        0.4482999999999999
+      ],
+      "after": [
+        0.41180000000000005,
+        0.4482999999999999,
+        0.7999999999999998
+      ]
+    },
+    {
+      "mode": "walk",
+      "paused": 2,
+      "before": [
+        0.4903999999999999,
+        0.4784999999999997,
+        0.8726999999999997
+      ],
+      "after": [
+        0.83,
+        0.8180999999999997,
+        0.8726999999999997
+      ]
+    }
+  ],
+  "mobile": {
+    "width": 320,
+    "height": 670,
+    "overflow": []
+  },
+  "http": {
+    "http://127.0.0.1:5568/npc-preview/": {
+      "status": 200,
+      "sha256": "b94e7b6af4bb6a8877a37aec93411e570b39db7e402f19660929076d70d3bf15"
+    },
+    "http://127.0.0.1:5568/npc-preview/shared.glb": {
+      "status": 200,
+      "sha256": "16471e324fa0a34fa34d766b43e9612f842559b478910cd37c7d2f76bef0f72b"
+    },
+    "http://127.0.0.1:5568/walk/": {
+      "status": 200,
+      "sha256": "577f39f9b8f62fadae2bee29be2e5e364e4fde4655a3a7e0b5727250000cb391"
+    },
+    "http://127.0.0.1:5568/idle/": {
+      "status": 200,
+      "sha256": "3a26318c79b86569a4c0b8b561228724b98404d789d2ab4d2e403191c21a9af8"
+    },
+    "http://127.0.0.1:5568/carry-turn/": {
+      "status": 200,
+      "sha256": "e05ae4a6230ad1b15ffe9199112fea8cdae719ecc0b1bdd901575984c1127d1e"
+    },
+    "http://127.0.0.1:5551/?sandbox": {
+      "status": 200,
+      "sha256": "41aedf6db0962cb375e28e061028557ff7dbd43977c25c1590132eba717dea50"
+    },
+    "http://127.0.0.1:5551/assets/index-C2x6aILb.js": {
+      "status": 200,
+      "sha256": "b921b05c2d32713f2bb0385bd40bf11671f756b23a29285d908a13892be4f04a"
+    }
+  }
+}

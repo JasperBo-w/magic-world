@@ -12,6 +12,8 @@ import { World } from 'three-avbd';
 import { shadowed } from './air.js';
 import { conj, qmul, rotate } from './physics/builder.ts';
 import { plan, townRoofs } from './structures.js';
+import { createMarket, marketCoreSize } from './market.js';
+import { createCourt } from './star-court.js';
 import { DT, GRAVITY, GROUND_GROUP, ITERATIONS, Structure } from './physics/structure.ts';
 import { MATS } from './physics/materials.ts';
 
@@ -21,9 +23,16 @@ const sleep = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 function lookOf(p) {
   const r = p.role, m = p.mat;
   if (r === 'iron') return [1,'#29323a'];
+  if (p.group==='academy' && m==='stone') return r==='paving' ? [6,'#c4bdc9'] :
+    [0,r==='band'?'#554b7d':r==='base'?'#8b80a1':'#f2e4ce'];
   if (r === 'streetLight') return [14,'#ffce73'];
   if (r === 'wheel') return [15,'#754420'];
+  if (r === 'courtTread' || r === 'skyDeck') return [6,'#d6c5af'];
+  if (r === 'parapet') return [0,'#dfcdb2'];
   if (r === 'packing') return [16,'#b47c47'];
+  if (p.group === 'northGate' && r === 'banner') return [9,'#182e61'];
+  if (p.group === 'northGate' && r === 'band') return [0,'#6a8190'];
+  if (p.group.startsWith('avenue_') && m === 'tile') return [3, ['#256277','#a54b39','#354976','#246479'][Number(p.group.at(-1))]];
   if (r === 'madder' || r === 'turquoise') return [17,r==='madder'?'#bd3a31':'#197d78'];
   if (p.group === 'courtHouse' && m === 'tile') return [r === 'tile-x' ? 8 : 3, '#355667'];
   if (p.group === 'courtHouse' && m === 'plaster') return [2, '#ffe7ba'];
@@ -63,7 +72,7 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
 
   // the physics' measures: x as the meadow's, y the meadow's z the other way about, z up; the same origin
   const ox = 0, oy = 0, oz = 0, toPhys = (p) => [p.x, -p.z, p.y];
-  const { builder: built, floors } = plan((x, z) => meadow.ground(x, z), meadow.trees, meadow.parts);
+  const { builder: built, floors, marketDetails, courtDetails } = plan((x, z) => meadow.ground(x, z), meadow.trees, meadow.parts);
   for (const f of floors) meadow.pave(f);
   const TILES = 2304, MAX = Math.ceil((built.pieces.length + 64 + TILES) / 256) * 256;
   const world = await World.create({ device, maxBodies: MAX, gravity: [0, 0, -GRAVITY], iterations: ITERATIONS, dt: DT });
@@ -90,6 +99,14 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
   });
   world.readbackEvery = 1;
   world.jointReadEvery = 2;
+  // Settling needs joint loads. During play only fracture events are consumed.
+  // Warm the compact read during loading, before the first blast.
+  await solver.readJointBreaks();
+  world.autoBreaksOnly = true;
+  // Keep masonry in small cells even when roofs and long beams are airborne.
+  // Large independent batches have enough parallelism without eight lanes per body.
+  solver.fineCellRatio = 0.21;
+  solver.primalLanes = [2048, 512, 64];
   const splinters = (x, y, z, n) => {
     if (!fx) return;
     for (let q = 0; q < n; q++) fx.spawn({ kind: 4, x: x + fx.rnd(0.5), y: y + fx.rnd(0.5), z: z + fx.rnd(0.5), vx: fx.rnd(6), vy: 1 + 5 * Math.random(), vz: fx.rnd(6), life: 1.2 + Math.random(), size: [0.05, 0.12], colour: Math.random() < 0.5 ? [0.85, 0.7, 0.46] : [0.4, 0.26, 0.16], grav: -7, drag: 0.6, rot: Math.random() * 6.283, spin: fx.rnd(14) });
@@ -176,11 +193,13 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
     pAlb = vTint * 0.5; glow = (1.25 - 0.5 * length(uv * vec2(1.6, 3.0))) * (1.0 - 0.6 * min(lead, 1.0));
   } else if (look < 0.5) {
     // dressed stone: each its own shade, a few broad strokes across its face, worn darker along its edges, moss on what faces the sky
+    bool inCourt=abs(vWorld.x-60.)<17. && abs(vWorld.z-85.)<10.;
+    if(inCourt) damp*=.28;
     pAlb = vTint * mix(0.78, 1.08, vSeed.x) * (0.9 + 0.2 * smoothstep(0.35, 0.65, aNoise(vec2(dot(vLocal, vec3(1.3, 1.1, 0.25)) * 2.4 + vSeed.z * 20.0, vLocal.z * 4.0 + vSeed.x * 9.0))));
     pAlb *= 0.9 + 0.1 * smoothstep(0.3, 0.7, aNoise(vWorld.xz * 2.5 + vWorld.y * 0.7));
     pAlb *= 1.0 - 0.42 * (1.0 - smoothstep(0.0, 0.045, pEdge));
     float pMoss = smoothstep(0.55, 0.9, pN.y) * smoothstep(0.42, 0.7, aNoise3(vWorld * 1.6 + vSeed.z * 5.0));
-    pAlb = mix(pAlb, mix(uG4, uG2, aNoise3(vWorld * 3.0)) * 0.8, pMoss * 0.7);
+    pAlb = mix(pAlb, mix(uG4, uG2, aNoise3(vWorld * 3.0)) * 0.8, pMoss * (inCourt ? .09 : .7));
     pAlb = mix(pAlb * (1.0 - 0.28 * damp), mix(uG4, uG2, 0.4) * 0.7, damp * smoothstep(0.35, 0.7, aNoise3(vWorld * 2.3 + 9.0)) * 0.6);
   } else if (look < 1.5) {
     // timber: its grain runs along it, dark in the furrow and pale beside it; darker at its edges
@@ -287,6 +306,46 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
   let lastReadVer = -1, lastReadStep = 0, readAge = 0, accumSimDt = 0, simRate = 1;
   let prevDrawReadVer = -1, prevDrawReadStep = 0, drawReadSteps = 1, compSleepT = 0;
   const lanterns = ids.flatMap((id,k) => s.pieces[id].role === 'streetLight' ? [k] : []);
+  const drawMarket = createMarket(scene, air, s.pieces, ids, marketDetails);
+  const drawCourt = createCourt(scene,air,s,ids,courtDetails);
+  const drawSizes = ids.map(id => {
+    const trim=courtDetails.get(id);
+    if(trim?.startsWith('academy') && s.pieces[id].mat==='tile') return [.1,.1,s.pieces[id].size[2]*.96];
+    if(trim==='basin') return [1.9,1.9,.5];
+    if(trim==='brewKettle') return [.24,.24,.32];
+    if(trim==='atlasBook') return [.32,.45,.05];
+    if(trim==='forgeSocket') return [.24,.24,.13];
+    if(trim==='tavernCup') return [.16,.16,.26];
+    if(trim==='tavernShelf') return [.055,1.3,2.64];
+    if(trim==='tavernTable') return [.12,.12,.66];
+    if(trim==='tavernSeat') return [1.58,.2,.012];
+    if(trim==='tavernCasks') return [1.52,.14,1.38];
+    if(trim==='forgeRack'||trim==='forgeNorth'||trim==='forgeSouth')
+      return s.pieces[id].size.map(d=>d<.41 ? .065 : d);
+    if(trim==='atlasStack'||trim==='atlasNorth'||trim==='atlasSouth')
+      return s.pieces[id].size.map(d=>d<.4 ? .065 : d);
+    if(trim==='brewRack'||trim==='brewNorth'||trim==='brewSouth')
+      return s.pieces[id].size.map(d=>d<.35 ? .065 : d);
+    if(trim?.startsWith('crown')) return [.28,.28,1.22];
+    if(trim?.startsWith('spireCap')) return [.15,.15,1.28];
+    if(trim?.startsWith('watchRoof')) return [.15,.15,1.1];
+    return marketCoreSize(marketDetails.get(id),s.pieces[id].size);
+  });
+  const spans = ids.flatMap((id,k)=>{
+    const {role,pos:p,size:h}=s.pieces[id];
+    return role==='courtTread'||role==='skyDeck' ? [{k,p,h,top:p[2]+h[2]*.5}] : [];
+  });
+  meadow.raisedWalk((x,z,y)=>{
+    const bridge=x>=44.65&&x<=70.55&&z>=82.75&&z<=94.65;
+    const ramparts=x>=26.29&&x<=81.31&&z>=106.89&&z<=120.01;
+    if(!bridge&&!ramparts) return -Infinity;
+    const edge=ramparts ? .012 : .001; // half the expansion joint plus 2 mm
+    for(const {k,p,h,top} of spans){
+      if(top>y+.45 || Math.abs(x-p[0])>h[0]*.5+edge || Math.abs(z+p[1])>h[1]*.5+.001) continue;
+      if(Math.abs(rot[4*k+3])>.995 && Math.abs(pos[3*k]-p[0])+Math.abs(pos[3*k+1]-p[1])+Math.abs(pos[3*k+2]-p[2])<.15) return top;
+    }
+    return -Infinity;
+  });
   // (pieces a spell has taken: carried by hand, out of the physics, until it lets them go)
   const cap = new Array(ids.length).fill(null);
 
@@ -501,14 +560,17 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
   /** The physics' steps for this frame: all that it asks for, or as many as the card has time for. */
   let surge = 0, pendingSteps = 0;
   const stepPhysics = (dt, wallMs = Math.min(50, Math.max(1, dt * 1000))) => {
-    // Keep accumulated dt across skipped frames and pipeline up to 2 steps unless rendering slows.
+    // Allow an extra queued step only while both drawing and simulation fit a 60 Hz budget.
     surge = Math.max(0, surge - dt);
     const T = stepMs * slowCard;
-    const singleStep = surge > 0 || T > 8;
+    // Two catch-up steps must fit the same GPU budget as a normal frame.
+    // Otherwise a delayed frame submits twice the work and delays the next one.
+    const dtMs = DT * 1000;
+    const singleStep = surge > 0 || 2 * T > SHARE * dtMs;
     const maxSub = singleStep ? 1 : 2;
-    const maxInFlight = frameMs > 22 ? 1 : 2;
+    const maxInFlight = frameMs > 22 ? 1 : frameMs < 15 && T > 0 && T < dtMs ? 3 : 2;
     stepDebt = Math.min(DT * (maxSub + 0.99), stepDebt + Math.max(0, dt));
-    const dtMs = DT * 1000, throttled = T > SHARE * dtMs;
+    const throttled = T > SHARE * dtMs;
     if (throttled) {
       credit = Math.min(maxSub + 0.99, credit + (SHARE * wallMs) / T);
       behind += (Math.max(0, 1 - (SHARE * dtMs) / T) - behind) * 0.05;
@@ -652,6 +714,8 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
   const rouseAll = () => { for (const C of comps) letGo(C); };
 
   const seenP = new Float32Array(ids.length * 3).fill(1e9), seenQ = new Float32Array(ids.length * 4), hq = new THREE.Quaternion();
+  // The inputs are unit quaternions or their short, bounded prediction steps.
+  const quatLength = (x, y, z, w) => Math.sqrt(x*x + y*y + z*z + w*w) || 1;
   let halvesNew = false;
   let punch = null;
   function draw(visDt = 0) {
@@ -738,7 +802,7 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
               tqy = qy + hy * qw + hz * qx - hx * qz;
               tqz = qz + hz * qw + hx * qy - hy * qx;
               tqw = qw - hx * qx - hy * qy - hz * qz;
-              const tl = Math.hypot(tqx, tqy, tqz, tqw) || 1;
+              const tl = quatLength(tqx, tqy, tqz, tqw);
               tqx /= tl; tqy /= tl; tqz /= tl; tqw /= tl;
             }
             let cqx = visQ[q4], cqy = visQ[q4 + 1], cqz = visQ[q4 + 2], cqw = visQ[q4 + 3];
@@ -748,7 +812,7 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
               const nqy = cqy + hy * cqw + hz * cqx - hx * cqz;
               const nqz = cqz + hz * cqw + hx * cqy - hy * cqx;
               const nqw = cqw - hx * cqx - hy * cqy - hz * cqz;
-              const cl = Math.hypot(nqx, nqy, nqz, nqw) || 1;
+              const cl = quatLength(nqx, nqy, nqz, nqw);
               cqx = nqx / cl; cqy = nqy / cl; cqz = nqz / cl; cqw = nqw / cl;
             }
             const dot = cqx * tqx + cqy * tqy + cqz * tqz + cqw * tqw;
@@ -757,7 +821,7 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
             cqy += (tqy * sign - cqy) * smoothK;
             cqz += (tqz * sign - cqz) * smoothK;
             cqw += (tqw * sign - cqw) * smoothK;
-            const fl = Math.hypot(cqx, cqy, cqz, cqw) || 1;
+            const fl = quatLength(cqx, cqy, cqz, cqw);
             visQ[q4] = cqx / fl; visQ[q4 + 1] = cqy / fl; visQ[q4 + 2] = cqz / fl; visQ[q4 + 3] = cqw / fl;
             visActive[k] = 1;
             if (fixed && Math.abs(tx - visP[p3]) + Math.abs(ty - visP[p3 + 1]) + Math.abs(tz - visP[p3 + 2]) < 1e-4 && 1 - Math.abs(dot) < 1e-5) {
@@ -780,8 +844,14 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
       const moved = Math.abs(visP[p3] - seenP[p3]) + Math.abs(visP[p3 + 1] - seenP[p3 + 1]) + Math.abs(visP[p3 + 2] - seenP[p3 + 2]);
       if (moved < 1e-4 && Math.abs(visQ[q4] - seenQ[q4]) + Math.abs(visQ[q4 + 1] - seenQ[q4 + 1]) + Math.abs(visQ[q4 + 2] - seenQ[q4 + 2]) + Math.abs(visQ[q4 + 3] - seenQ[q4 + 3]) < 1e-4) continue;
       seenP[p3] = visP[p3]; seenP[p3 + 1] = visP[p3 + 1]; seenP[p3 + 2] = visP[p3 + 2]; seenQ[q4] = visQ[q4]; seenQ[q4 + 1] = visQ[q4 + 1]; seenQ[q4 + 2] = visQ[q4 + 2]; seenQ[q4 + 3] = visQ[q4 + 3];
-      m.compose(P.set(visP[p3], visP[p3 + 1], visP[p3 + 2]), Q.set(visQ[q4], visQ[q4 + 1], visQ[q4 + 2], visQ[q4 + 3]), S.set(piece.size[0], piece.size[1], piece.size[2])).premultiply(base);
-      mesh.setMatrixAt(k, m);
+      // Fold the fixed -90° X rotation into the copy to the instance buffer.
+      // Each column (x,y,z,w) becomes (x,z,-y,w), including the translation.
+      m.compose(P.set(visP[p3], visP[p3 + 1], visP[p3 + 2]), Q.set(visQ[q4], visQ[q4 + 1], visQ[q4 + 2], visQ[q4 + 3]), S.fromArray(drawSizes[k]));
+      const dst = mesh.instanceMatrix.array, src = m.elements, offset = k * 16;
+      for (let a = 0; a < 16; a += 4) {
+        dst[offset+a] = src[a]; dst[offset+a+1] = src[a+2];
+        dst[offset+a+2] = -src[a+1]; dst[offset+a+3] = src[a+3];
+      }
       if (k < lo) lo = k; if (k > hi) hi = k;
       if (runStart < 0) { runStart = runEnd = k; }
       else if (k - runEnd <= 64) { runEnd = k; }
@@ -803,6 +873,8 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
       else overflowRuns = true;
     }
     // Use the rendered pose, including during time reversal and debris flight.
+    if (hi >= lo) drawMarket(visP, visQ);
+    drawCourt(visP,visQ,hi>=lo);
     lanterns.forEach((k,i) => air.uniforms.uStreetLights.value[i].set(
       visP[3*k], visP[3*k+2], -visP[3*k+1], meadow.night?.value ?? 0));
     const im = mesh.instanceMatrix, moved = hi >= lo;
@@ -1236,6 +1308,7 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
     beginPunch() { endPunch(); punch = { live:new Set(), trees:new Set(), held:new Map() }; },
     endPunch, releasePunches,
     mesh, world, structure: s, count: ids.length,
+    pieceInstance: id => kOf.get(id),
     get broken() { return s.broken; },
     /** How many blocks have moved more than half a metre from where they were built. */
     get fallen() { let f = 0; for (let k = 0; k < ids.length; k++) { const a = s.pieces[ids[k]].pos; if (Math.hypot(pos[k * 3] - a[0], pos[k * 3 + 1] - a[1], pos[k * 3 + 2] - a[2]) > 0.5) f++; } return f; },
@@ -1258,7 +1331,11 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
       }
       if (punch) pinOthers();
       if (dt > 0 && !(asleep && mendIn <= 0 && easing <= 0)) stepPhysics(dt, wallMs); else behind *= 0.95;
-      if (renewing && dt > 0 && s.renew()) renewing = false;
+      if (renewing && dt > 0) {
+        // The placement step can start another read before renew restores the loads.
+        world.invalidateJointReadback();
+        if (s.renew()) renewing = false;
+      }
       // (welds made again by the spell of time are unbreakable for a moment, then as strong as they were)
       if (dt > 0 && mendIn > 0 && (mendIn -= dt) <= 0 && s.rearm(350) > 0) mendIn = 1e-6;
       const visDt = replay ? 0 : dt;
@@ -1397,6 +1474,7 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
         body.set({ position: [pos0[k * 3], pos0[k * 3 + 1], pos0[k * 3 + 2]], rotation: [rot0[k * 4], rot0[k * 4 + 1], rot0[k * 4 + 2], rot0[k * 4 + 3]], velocity: [0, 0, 0], angularVelocity: [0, 0, 0] });
         body.setFixed(true);
       }
+      world.invalidateJointReadback();
       const mended = s.remakeAll();
       sortOut(); noBeds();
       for (const C of comps) C.live = false;
@@ -2214,6 +2292,51 @@ export async function createRuin({ air, meadow, scene, fx, say, turn, slowCard =
         n++;
       }
       if (n) wake();
+      return n;
+    },
+    /**
+     * Presence of the Demon King (gravity.js): vertical hyper-gravity over a cylinder of radius `r` around `p`.
+     * Pieces are NOT exploded upward — welds fail under crushing downward load (roofs/upper masonry first when
+     * `breakFrac < 1`) and every released body is hammered straight DOWNWARD (`-Z` in physics) and pinned flat.
+     */
+    crush(p, r, downSpeed = 16, breakFrac = 1) {
+      wake();
+      const cx = p.x - ox, cy = -(p.z - oz);
+      let n = 0;
+      for (const g of groves) {
+        if (g.state !== 'stand') continue;
+        const dx = g.x0 - p.x, dz = g.z0 - p.z, d = Math.hypot(dx, dz);
+        if (d > r) continue;
+        fall(g, dx / (d || 1), -dz / (d || 1));
+        n++;
+      }
+      for (let k = 0; k < ids.length; k++) {
+        const body = s.bodies[ids[k]];
+        if (!body || cap[k] || frozenPieces.has(k) || (partOfK[k] && !logK[k])) continue;
+        const dx = pos[k * 3] - cx, dy = pos[k * 3 + 1] - cy, d = Math.hypot(dx, dy);
+        if (d > r) continue;
+        const falloff = 1 - (d / r) * 0.55;
+        const id = ids[k];
+        const welded = s.weldsOf[id].some((i) => s.joints[i]);
+        const gy = meadow.ground(pos[k * 3], -pos[k * 3 + 1]);
+        const above = pos[k * 3 + 2] - gy;
+        if (welded) {
+          if (breakFrac < 0.99 && above < (1 - breakFrac) * 6.5 && Math.random() > breakFrac * 0.65) continue;
+          letGo(comps[compOf[k]]);
+          s.release(id);
+        } else {
+          letGo(comps[compOf[k]]);
+          if (abed[k]) stirBeds(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2], 1.6);
+        }
+        const m = s.mass[id] || 1;
+        const vDown = downSpeed * falloff * (0.75 + 0.5 * Math.random()) * (s.pieces[id].mat === 'earth' ? 0.35 : 1);
+        const invD = d > 0.4 ? 1 / d : 0;
+        const inPull = -vDown * 0.08 * invD;
+        body.applyImpulse([dx * inPull * m, dy * inPull * m, -vDown * m]);
+        body.applyAngularImpulse([(Math.random() - 0.5) * m * 0.6, (Math.random() - 0.5) * m * 0.6, (Math.random() - 0.5) * m * 0.3]);
+        n++;
+      }
+      if (n) rouse(cx, cy, null, Math.min(r + 6, 48));
       return n;
     },
     /** A blast goes off at p: every tree standing within r of it is thrown down, away from it. (Nothing else is touched.) */

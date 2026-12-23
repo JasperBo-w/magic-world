@@ -199,6 +199,7 @@ export function createZenith({ air, world, fx, ruin, scene, fire = null, heard =
   let W = 0, shockR = 0, shockP = 0, browned = 0, lit = 0, trail = 0, fell = 0, flyT = 1, big = 0, seed = 0;
   const C = V(), aim = V(), G = V(), from = V(), head = V(), look = V(0, 0, 1), flat = V(0, 0, 1), side = V(1, 0, 0), tA = V(), tB = V();
   const UP = V(0, 1, 0), seated = V();
+  let altarRef = null;
 
   /** Where they look, as a way; and where on the ground that falls. */
   function sight() {
@@ -207,12 +208,21 @@ export function createZenith({ air, world, fx, ruin, scene, fire = null, heard =
     flat.set(Math.sin(who.yaw), 0, Math.cos(who.yaw)); side.set(-flat.z, 0, flat.x);
     head.copy(who.feet).setY(who.feet.y + 1.66);
     const hit = world.aim(head, look, 240);
-    if (hit.none) tA.copy(head).addScaledVector(flat, 95); else tA.copy(hit.point);
+    const bossT = altarRef?.ray ? altarRef.ray(head, look, hit.dist) : null;
+    if (bossT !== null) tA.copy(head).addScaledVector(look, bossT);
+    else if (hit.none) tA.copy(head).addScaledVector(flat, 95);
+    else tA.copy(hit.point);
     // (never through themselves: no nearer than it is wide; and never off the meadow)
     let dx = tA.x - head.x, dz = tA.z - head.z; const d = Math.hypot(dx, dz), near = 2 + R;
     if (d < near) { tA.x = head.x + flat.x * near; tA.z = head.z + flat.z * near; }
-    dx = tA.x - world.home[0]; dz = tA.z - world.home[1]; const e = Math.hypot(dx, dz), most = Math.min(world.edge + 14, MAP.x0 + MAP.size - 4);
-    if (e > most) { tA.x = world.home[0] + (dx / e) * most; tA.z = world.home[1] + (dz / e) * most; }
+    // Allow aiming freely inside both the village meadow AND the southern Roman Colosseum basin!
+    if (tA.z < -170) {
+      tA.x = Math.max(-220, Math.min(220, tA.x));
+      tA.z = Math.max(-520, tA.z);
+    } else {
+      dx = tA.x - world.home[0]; dz = tA.z - world.home[1]; const e = Math.hypot(dx, dz), most = Math.min(world.edge + 14, MAP.x0 + MAP.size - 4);
+      if (e > most) { tA.x = world.home[0] + (dx / e) * most; tA.z = world.home[1] + (dz / e) * most; }
+    }
     tA.y = Math.max(world.ground(tA.x, tA.z), world.water);
     // (it does not leap from place to place as the eye crosses a tree or a roof: it is drawn to where they look)
     if (aim.y < -900) aim.copy(tA); else aim.lerp(tA, 0.35);
@@ -329,6 +339,7 @@ export function createZenith({ air, world, fx, ruin, scene, fire = null, heard =
     get state() { return { phase, t: +t.toFixed(2), R: +R.toFixed(2), big: +big.toFixed(2), aloft: who?.aloft ?? null, C: C.toArray().map((v) => +v.toFixed(1)), aim: aim.toArray().map((v) => +v.toFixed(1)), view: +view.k.toFixed(2) }; },
 
     /** Taken up: by whom (their feet, and the way they look). */
+    setAltar(a) { altarRef = a; },
     begin(walker) {
       who = walker; phase = 'form'; t = 0; held = 0; R = R0; W = R0; big = 0; aim.set(0, -999, 0); browned = 0; lit = 0; seed = Math.random() * 40;
       base = walker.feet.y; high = 0; view.k = 0; cloud.hide();

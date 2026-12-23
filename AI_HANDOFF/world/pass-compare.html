@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>山口望向学院城 · 样景对照</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--sand:#edd6a7;--line:#39424c}
+*{box-sizing:border-box}
+body{background:#10171f;color:#fcf5e5;margin:0;font:14px/1.55 "Microsoft YaHei",sans-serif}
+main{width:min(94vw,calc((100svh - 180px) * 16 / 9),1700px);margin:auto}
+nav{order:3;width:100%;gap:2px 7px}header,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{padding:10px 0 8px}h1{margin:0 auto 0 0;font:600 24px "Songti SC","SimSun",serif;letter-spacing:.1em}
+a{color:var(--sand);text-decoration:none;border-bottom:1px solid #bfa272}
+button{border:0;background:none;color:#b6c2d3;padding:6px 6px;cursor:pointer;font:inherit}
+button:hover{color:white}button[aria-pressed=true]{color:var(--sand);box-shadow:inset 0 -2px var(--sand)}
+figure{--split:50%;position:relative;margin:0;aspect-ratio:16/9;isolation:isolate;touch-action:none;overflow:hidden;background:#28343f}
+img{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:cover;pointer-events:none}
+#front{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+figure span{background:#10171fd4;position:absolute;top:14px;padding:5px 12px;border:1px solid #ffffff30;letter-spacing:.06em;font-size:13px}
+#l{left:14px}#r{right:14px}
+i{position:absolute;left:var(--split);width:2px;background:#fff6e1;inset-block:0;transform:translateX(-50%);box-shadow:0 0 5px #121b24}
+i:after{content:'‹   ›';white-space:pre;position:absolute;top:50%;left:50%;display:grid;place-items:center;width:40px;height:40px;transform:translate(-50%,-50%);border:1px solid #fff9e2;border-radius:50%;background:#17232edb;font:22px Georgia}
+input{margin:0;inset:0;position:absolute;height:100%;width:100%;cursor:ew-resize;opacity:0}
+figure:focus-within{outline:1px solid var(--sand)}
+footer{justify-content:space-between;color:#b8c4ce;padding:13px 0;gap:10px}#caption{margin:0 auto 0 0}small{font-size:12px;color:#94a2b2}
+@media(max-width:1100px),(max-height:570px){main{width:96vw}header{gap:7px}h1{font-size:20px}nav{order:3;width:100%;gap:5px}button{padding:4px 6px}body{font-size:13px}figure span{top:6px;font-size:11px;padding:3px 6px}#l{left:6px}#r{right:6px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>山口望向学院城</h1><nav aria-label="对照方式"></nav><a href="./falls.html">瀑布与水雾 ▶</a><a href="./orbit.html">天球仪与清晰度 ▶</a><a href="./motion.html">人物动作对照 ▶</a><a href="http://127.0.0.1:5552/">进入样景 ↗</a></header>
+<figure>
+<img id="back" alt=""><img id="front" alt=""><span id="l"></span><span id="r"></span><i></i>
+<input type="range" min="0" max="100" value="50" aria-label="左右画面的分界位置">
+</figure>
+<footer><p id="caption"></p><small>拖动分界线或按 ← → 对照</small></footer>
+</main>
+<script>
+const get=id=>document.getElementById(id);
+const views=[
+ ['原图对照','生成的概念图','concept','第八版修正 · 实机','arch','向左拖看完整实机，向右拖看原图。可以对照河谷、桥拱和高塔之间的空隙。'],
+ ['学院城前后','第七版 · 山口','DM_Fzhfl/arch','第八版 · 山口','jKb6sZDG/arch','同一起点。向左拖看新版，比较主塔与圆厅的前后关系、两侧高廊和天球仪。'],
+ ['城景全貌','第七版 · 学院城','v7-city/city','第八版 · 学院城','jKb6sZDG/city','在山路上向右上方看，画面放大 1.54 倍。沿台地向上看两翼的高廊和塔群。'],
+ ['主塔花窗','第七版 · 钟塔','v7-city/crown','第八版 · 钟塔','jKb6sZDG/crown','同一机位放大 2.63 倍。对照花窗、尖拱、星钟与悬环。'],
+ ['圆厅台地','第七版 · 台地','v7-city/terrace','第八版 · 台地','jKb6sZDG/terrace','同一机位放大 2.91 倍。看圆厅外圈的柱廊、穹顶和下方花园。'],
+ ['门楼近看','第五版 · 门楼','v5-views/portal','第六版 · 门楼','CmUgg1ta/portal','第一人称，同一机位。看窗框内侧、层叠拱石、双塔和檐下投影。'],
+ ['桥拱前后','第五版 · 桥拱','v5-views/span','第六版 · 桥拱','CmUgg1ta/span','第一人称，从路边看桥拱如何接上桥墩，再看沿坡上升的桥面。'],
+ ['走近门楼','第五版 · 半途','BwugtBpf/approach','第六版 · 半途','CmUgg1ta/approach','相同的第三人称机位。顺着门楼向右看前两跨。'],
+ ['山口前后','第五版 · 山口','BwugtBpf/arch','第六版 · 山口','CmUgg1ta/arch','同一出生点。保留第五版山谷，观察远处门楼和桥拱的轮廓。'],
+ ['晨光前后','第四版 · 山口','CXRTsRUG/arch','第五版 · 山口','BwugtBpf/arch','起点机位相同。看拱下的阴影、门楼前的亮处，以及左侧山谷的远近。'],
+ ['出拱前后','第四版 · 出拱','CXRTsRUG/vista','第五版 · 出拱','BwugtBpf/vista','向左拖看新版。走出石拱后，沿左边的河道看向远山。'],
+ ['近景前后','第三版 · 山口','DaUBujaY/arch','第四版 · 山口','CXRTsRUG/arch','同一机位，观察左侧蕨叶、岩石和脚下的石缝、浅水。'],
+ ['低头近看','拱脚的蕨类与岩石','foliage','路面和车辙','paving','第一人称站在起点，分别向左下方和脚下看。拖到两端查看完整画面。'],
+ ['第二版','第二版 · 灰石要塞','old-fortress','第五版 · 晨光学院','BwugtBpf/arch','人物站在同一处山口。第五版沿用第三版的机位。'],
+ ['第一版','第一版 · 山口','old-arch','第五版 · 山口','BwugtBpf/arch','观察高塔轮廓、桥上行人和山脚的河道。'],
+ ['桥头新旧','第一版 · 桥头','old-approach','第五版 · 桥头','BwugtBpf/approach','走近门楼，观察塔冠、屋顶、拱门石和路灯。两次停步位置略有差异。'],
+ ['走出残拱','残拱下','arch','出拱后','vista','保持朝向沿石路往前走，近处的拱门逐渐移出画面。'],
+ ['左右横移','道路左侧','left','道路右侧','right','相同朝向下横移，观察桥头相对远处钟塔的位置变化。'],
+ ['同机位复位','初次进入','arch','按 R 返回','reset','同一机位、同一视角。云雾、鸟群、披风和天球仪仍在运动。'],
+ ['人物前后','第六版 · 山口','CmUgg1ta/arch','第七版 · 山口','DM_Fzhfl/arch','同一机位，观察发尾、肩领和披风下摆。点击右上角「人物动作对照」看转身和急停。'],
+ ['走向桥头','半途','approach','桥头门洞','gate','本次步行范围到桥头门洞为止。']
+];
+const path=k=>k==='concept'?'./astral-citadel-v1.png':k.startsWith('old-')?'./'+k+'.jpg':'../evidence/pass-01/'+k+'.jpg';
+const range=document.querySelector('input');
+function slide(){document.querySelector('figure').style.setProperty('--split',range.value+'%')}
+range.addEventListener('input',slide);
+const nav=document.querySelector('nav');
+views.forEach(([name,a,x,b,y,caption],i)=>{
+ const btn=document.createElement('button');btn.type='button';btn.textContent=name;
+ btn.onclick=()=>{
+  for(const child of nav.children)child.setAttribute('aria-pressed',String(child===btn));
+  get('l').textContent=get('front').alt=a;get('front').src=path(x);
+  get('r').textContent=get('back').alt=b;get('back').src=path(y);
+  get('caption').textContent=caption;range.value=50;slide();
+ };
+ nav.appendChild(btn);
+});
+function openView(){nav.children[({'#academy':1,'#city':2,'#crown':3,'#terrace':4,'#portal':5,'#span':6,'#approach':7,'#arch':8,'#light':9,'#valley':10,'#near':11,'#traveller':19})[location.hash]??0].click()}
+addEventListener('hashchange',openView);
+openView();
+</script>
+</body>
+</html>

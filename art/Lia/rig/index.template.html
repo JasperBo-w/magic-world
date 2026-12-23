@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>莉娅 · 骨骼与蒙皮</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;color:#422e22;background:#fbf1e1;font:14px "Microsoft YaHei",sans-serif}
+canvas{touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header,nav,section,aside{position:fixed}
+header{top:5%;left:4%;pointer-events:none}
+small{font:12px Georgia;letter-spacing:.18em;color:#895c30}
+h1{font:normal 38px Georgia,"STSong",serif;margin:10px 0}
+aside{top:5%;right:4%;display:flex;gap:5px;align-items:center}
+nav,section,aside{display:flex;background:#fffaf2ef;padding:5px;border-radius:30px;box-shadow:0 3px 20px #653d2621;white-space:nowrap}
+nav{bottom:2%;left:50%;transform:translateX(-50%)}
+section{left:4%;top:50%;transform:translateY(-50%);flex-direction:column}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit;border-radius:26px;padding:10px 15px}
+button:hover{background:#e8dbc6}
+button[aria-pressed=true]{background:#215553;color:#fff}
+label{display:flex;align-items:center;gap:6px;padding:0 10px;font-variant-numeric:tabular-nums}
+input{accent-color:#215553;width:105px;cursor:pointer}
+output{width:42px;text-align:right}
+@media(max-width:900px),(max-height:580px){
+ header{display:none}
+ aside,section,nav{left:50%;right:auto;transform:translateX(-50%);text-align:center;padding:3px}
+ aside{top:6px;gap:0}
+ section{top:48px;flex-direction:row}
+ nav{bottom:8px}
+ button{font-size:12px;padding:8px clamp(4px,1.65vw,12px)}
+ label{font-size:12px;padding:0 5px;gap:3px}
+ input{width:21vw}output{width:34px}
+}
+</style>
+<header><small>SMALL MAGIC　 /　 04</small><h1>莉娅 · Lia</h1>52 根骨骼　·　拖动旋转　·　滚轮缩放</header>
+<aside><button id="play">往复演示</button><label>幅度<input type="range" min="0" max="100" value="100"><output>100%</output></label><button id="bones">骨骼</button></aside>
+<section><button data-pose="rest">原姿</button><button data-pose="look">转头</button><button data-pose="reach">抬臂</button><button data-pose="bend">屈肘</button><button data-pose="curl">握指</button><button data-pose="step">屈膝</button></section>
+<nav><button data-view="0">正面</button><button data-view="-.68">斜侧</button><button data-view="-1.57">侧面</button><button data-view="3.14159">背面</button><button data-hand="1">左手</button><button data-hand="-1">右手</button><button id="reset">全身</button></nav>
+<script type="application/octet-stream" id="asset">__ASSET__</script>
+<script>__SCRIPT__</script></html>

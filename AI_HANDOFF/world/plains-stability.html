@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>平原 · 半山草甸与驿舍</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;background:#111b20;color:#fbf2da;font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif;display:grid;place-items:center}
+main{width:min(96vw,1660px,max(880px,calc((100svh - 205px)*16/9)));padding:15px 0}
+header,nav,footer,aside{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header,footer{justify-content:space-between}
+h1{margin:0;font:500 23px/1.4 "Songti SC",SimSun,serif;letter-spacing:.12em}
+nav{margin:12px 0;gap:5px}button,a{font:inherit;color:#f2dba4;cursor:pointer;text-decoration:none;border:1px solid #5d645e;background:none;padding:5px 10px;border-radius:4px}
+button:hover,button[aria-pressed=true],a:hover{color:#1f271f;background:#efd9a7}
+figure{position:relative;margin:0;aspect-ratio:16/9;overflow:hidden;--split:50%;background:#080f12}
+img,canvas,figure input{position:absolute;inset:0;width:100%;height:100%;margin:0}#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+i{position:absolute;top:0;bottom:0;left:var(--split);border-left:2px solid ivory}
+i::after{content:'↔';font:21px/36px system-ui;position:absolute;top:50%;left:-19px;width:36px;background:#14202ecc;border:1px solid ivory;text-align:center;border-radius:50%;transform:translateY(-50%)}
+figure input{cursor:ew-resize;opacity:0;touch-action:pan-y}figure:focus-within{outline:1px solid #f2dba4}
+footer{color:#b7c3c1;font-size:13px;margin-top:10px}aside{margin-top:9px}aside input{flex:1;min-width:60px;accent-color:#f2dba4}
+[hidden]{display:none}output{font-variant-numeric:tabular-nums}
+@media(max-width:760px),(max-height:450px){main{width:96vw}button,a{padding:5px 8px}h1{font-size:20px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>平原 · 半山草甸与驿舍</h1><div><a href="../?post=corner">走到窗下 ↗</a> <a href="../?climb=back">去半山 ↗</a> <a href="stability-walk.mp4">新版录像 ↗</a></div></header>
+<nav aria-label="对比画面"></nav>
+<figure>
+  <img id="now" alt="新版"><img id="old" alt="上版">
+  <canvas width="1600" height="900" hidden aria-label="同一时刻的上版和新版走动画面"></canvas>
+  <i></i><input aria-label="拖动比较两版" type="range" min="0" max="100" value="50">
+</figure>
+<aside hidden><button id="toggle">播放</button><input type="range" aria-label="录像进度" min="0" max="11" value="0" step="0.03333333"><output>0.0 / 11 秒</output></aside>
+<footer><span>左侧为上版，右侧为新版。拖动分隔线对比。</span><span id="note"></span></footer>
+<video muted loop playsinline hidden preload="none"></video>
+</main>
+<script>
+const names={walk:'▶ 走动对比',back:'半山回望',slope:'山坡斜看',facade:'窗下仰视',corner:'房角',flash:'闪烁检测',inn:'驿舍',porch:'门廊',rear:'背面',stable:'马厩',east:'东农舍',west:'西农舍',steps:'山路',crest:'风车坡',start:'溪边'};
+const el=s=>document.querySelector(s),nav=el('nav'),split=el('figure input'),figure=el('figure');
+const video=el('video'),canvas=el('canvas'),ctx=canvas.getContext('2d'),seek=el('aside input');
+const note=el('#note'),toggle=el('#toggle');
+// Both views share one encoded video frame, even when seeking or dropping frames.
+function draw(){
+  if(video.readyState<2||canvas.hidden)return;
+  const w=canvas.width,h=canvas.height,cut=Math.round(split.value*w/100);
+  if(cut)ctx.drawImage(video,0,0,cut,h,0,0,cut,h);
+  if(cut<w)ctx.drawImage(video,w+cut,0,w-cut,h,cut,0,w-cut,h);
+  seek.value=video.currentTime;
+  el('output').value=video.currentTime.toFixed(1)+' / 11 秒';
+}
+function tick(){draw();video.requestVideoFrameCallback(tick)}
+if(video.requestVideoFrameCallback)video.requestVideoFrameCallback(tick);
+else video.ontimeupdate=draw;
+video.onseeked=video.onloadeddata=draw;
+video.onplay=()=>toggle.textContent='暂停';
+video.onpause=()=>toggle.textContent='播放';
+// The local preview server sends whole files without HTTP byte ranges.
+// A single local blob lets the video seek and loop without another request.
+let source;
+async function play(){
+  try{
+    if(!video.src){
+      toggle.disabled=seek.disabled=true;toggle.textContent='载入中';
+      source??=fetch('stability-pair.mp4').then(r=>{if(!r.ok)throw Error(r.status);return r.blob()}).then(blob=>URL.createObjectURL(blob));
+      const url=await source;
+      if(!video.src)video.src=url;
+    }
+    if(!canvas.hidden)await video.play();
+  }catch(e){
+    if(e.name!=='AbortError'){source=null;note.textContent='请点播放，或打开上方新版录像。'}
+  }finally{
+    toggle.disabled=seek.disabled=false;toggle.textContent=video.paused?'播放':'暂停';
+  }
+}
+toggle.onclick=()=>video.paused?play():video.pause();
+seek.oninput=()=>{video.pause();video.currentTime=Number(seek.value)};
+split.oninput=()=>{figure.style.setProperty('--split',split.value+'%');draw()};
+function show(key){
+  const motion=key==='walk',diff=key==='flash';
+  canvas.hidden=el('aside').hidden=!motion;
+  figure.style.aspectRatio=key==='facade'?'2088/990':'16/9';
+  el('#old').hidden=el('#now').hidden=motion;
+  if(motion){
+    note.textContent='窗下横移 · 半山转头 · 沿溪走动，左右逐帧同步。';
+    draw();play();
+  }else{
+    video.pause();
+    const file=key+(diff?'.png':'.jpg');
+    el('#old').src='stability-before-'+file;
+    el('#now').src='stability-after-'+file;
+    note.textContent=diff?'固定动画，镜头横移最多 0.5 毫米。越亮代表像素变化越大，细边缘也会计入。':'同一机位和时刻，选中分隔线后可按方向键微调。';
+  }
+  for(const b of nav.children)b.setAttribute('aria-pressed',String(b.value===key));
+  history.replaceState(null,'','#'+key);
+}
+for(const [key,name] of Object.entries(names)){
+  const b=document.createElement('button');b.value=key;b.textContent=name;b.onclick=()=>show(key);nav.append(b);
+}
+function fromHash(){show(Object.hasOwn(names,location.hash.slice(1))?location.hash.slice(1):'back')}
+window.onhashchange=fromHash;
+fromHash();
+</script>
+</body>
+</html>

@@ -278,7 +278,7 @@ export function createStaff({ air, atlas }) {
     /** The spell in the staff: its colour, how strongly it is held, how far gathered (0 to 1), and the kick of one thrown. */
     cast(colour, power, circle, kick, dt, sides = 3, skill = '') {
       handKey = skill;
-      const handSpell = skill === 'solar' || Boolean(handTestPose) || String(skill).startsWith('quake') || String(skill).startsWith('chibaku') || skill === 'blue' || String(skill).startsWith('red') || skill === 'purple' || String(skill).startsWith('kirin') || String(skill).startsWith('shinra') || String(skill).startsWith('babylon') || String(skill).startsWith('jce') || String(skill).startsWith('susanoo') || String(skill).startsWith('domain') || String(skill).startsWith('sigil');
+      const handSpell = skill === 'solar' || Boolean(handTestPose) || String(skill).startsWith('quake') || String(skill).startsWith('chibaku') || String(skill).startsWith('haki') || String(skill).startsWith('gravity') || String(skill).startsWith('railgun') || skill === 'blue' || String(skill).startsWith('red') || skill === 'purple' || String(skill).startsWith('kirin') || String(skill).startsWith('shinra') || String(skill).startsWith('babylon') || String(skill).startsWith('jce') || String(skill).startsWith('susanoo') || String(skill).startsWith('domain') || String(skill).startsWith('sigil');
       rig.visible = !handSpell;
       ring.visible = !handSpell;
       hands.show(handSpell);

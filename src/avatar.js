@@ -2,6 +2,7 @@ import { mountVesper } from './vesper.js';
 import {astrolabe} from './astrolabe.js';
 import drawFrames from './solar-draw.json';
 import solarFrames from './solar-motion.json';
+import { createEaBlade } from './ea-blade.js';
 import { createSolarBlade } from './solar-blade.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -241,6 +242,7 @@ export async function createAvatar({ scene }) {
   }
 
   const blade = createSolarBlade(root);
+  const eaBlade = createEaBlade(root);
   const joints={Torso:body,Head:head,UpperR:armR.pivot,LowerR:armR.elbow,Wrist:armR.hand,
     UpperL:armL.pivot,LowerL:armL.elbow,ThighR:legR.pivot,ShinR:legR.knee,FootR:legR.ankle,
     ThighL:legL.pivot,ShinL:legL.knee,FootL:legL.ankle};
@@ -447,6 +449,10 @@ export async function createAvatar({ scene }) {
       body.rotation.x-=.095*tuck+.12*landing;
       legL.ankle.rotation.x = -(legL.pivot.rotation.x + legL.knee.rotation.x) * 0.42;
       legR.ankle.rotation.x = -(legR.pivot.rotation.x + legR.knee.rotation.x) * 0.42;
+      armL.pivot.rotation.set(0, 0, 0);
+      armR.pivot.rotation.set(0, 0, 0);
+      armL.elbow.rotation.set(0, 0, 0);
+      armR.elbow.rotation.set(0, 0, 0);
       armL.pivot.rotation.x = 0.055 - armSwing * groundWalk + cast * 0.16 - kick * 0.08 + flyBlend * (0.12 - flySpeed * 0.34);
       // The staff hand steadies the shaft; the free hand keeps the full walking swing.
       armR.pivot.rotation.x = 0.055 + armSwing * groundWalk * 0.16 + cast * 0.38 - kick * 0.16 + flyBlend * (0.08 - flySpeed * 0.22);
@@ -469,7 +475,10 @@ export async function createAvatar({ scene }) {
       redBlend += (redTarget - redBlend) * (1 - Math.exp(-Math.max(0, dt) * 12));
       const quake = String(spell).startsWith('quake');
       const chibaku = String(spell).startsWith('chibaku');
-      const spellGesture = quake ? (spell==='quakeIdle'?'idle':spell==='quakeReach'?'open':'fist') : chibaku ? (spell==='chibakuClap'?'domainShrineCharge':spell==='chibakuHold'?'open':spell==='chibakuDrop'?'fist':'idle') : spell === 'blue' ? 'blue'
+      const hakiSpell = String(spell).startsWith('haki');
+      const gravSpell = String(spell).startsWith('gravity');
+      const railSpell = String(spell).startsWith('railgun');
+      const spellGesture = quake ? (spell==='quakeIdle'?'idle':spell==='quakeReach'?'open':'fist') : chibaku ? (spell==='chibakuClap'?'domainShrineCharge':spell==='chibakuHold'?'open':spell==='chibakuDrop'?'fist':'idle') : hakiSpell ? (spell==='hakiWalk'?'fist':spell==='hakiGather'?'fist':spell==='hakiBurst'?'open':spell==='hakiStrike'?'fist':'idle') : gravSpell ? (spell==='gravityIdle'?'idle':'open') : railSpell ? (spell==='railgunIdle'?'idle':'point') : spell === 'blue' ? 'blue'
         : spell === 'red' || spell === 'redReturn' ? 'red'
         : spell === 'purple' ? 'purple'
         : spell === 'kirinCharge' ? 'kirinCharge'
@@ -505,8 +514,8 @@ export async function createAvatar({ scene }) {
       const isDomVoid = spellGesture === 'domainVoidCharge' || spellGesture === 'domainVoidLive';
       const isDomain = isDomShrine || isDomVoid || spellGesture === 'domainIdle';
       const isSigil = spellGesture === 'sigilDraw' || spellGesture === 'sigilRelease' || spellGesture === 'sigilIdle';
-      const leftGesture = forcedHandPose || (spell==='quakeRaise'||spell==='quakeSmash'?'open':null) || (target.blade && "solarGrip") || (spellGesture === 'red' || isKirin || isBabylon || isDomVoid ? '' : spellGesture) || 'idle';
-      const rightGesture = forcedHandPose || (target.blade ? 'solarGrip' : spellGesture) || 'staff';
+      const leftGesture = forcedHandPose || (spell==='quakeRaise'||spell==='quakeSmash'?'open':null) || (target.blade && "solarGrip") || (spellGesture === 'red' || isKirin || isBabylon || isDomVoid || gravSpell || railSpell ? '' : spellGesture) || 'idle';
+      const rightGesture = forcedHandPose || (target.blade || target.ea ? 'solarGrip' : spellGesture) || 'staff';
 
       handPose = spellGesture || forcedHandPose || 'staff';
       if (leftGesture !== handPoseL) {
@@ -537,9 +546,27 @@ export async function createAvatar({ scene }) {
       const sigRel = spellGesture === 'sigilRelease' ? 1 : 0;
       const brushSw = sigDr ? Math.sin(performance.now() * 0.0064) : 0;
       const chibakuLift = chibaku && spell !== 'chibakuIdle' ? (spell === 'chibakuClap' ? 0.95 : spell === 'chibakuHold' ? 1.55 : 0.75) : 0;
+      const hakiLiftR = hakiSpell ? (spell === 'hakiWalk' ? -0.46 : spell === 'hakiGather' ? 0.78 : spell === 'hakiBurst' ? 0.24 : spell === 'hakiStrike' ? 0.92 : 0) : 0;
+      const hakiLiftL = hakiSpell ? (spell === 'hakiWalk' ? -0.38 : spell === 'hakiGather' ? 0.78 : spell === 'hakiBurst' ? 0.34 : spell === 'hakiStrike' ? -0.18 : 0) : 0;
+      const gravLiftR = gravSpell ? (spell === 'gravityPress' ? 0.96 : spell === 'gravitySlam' ? 0.42 : spell === 'gravityOrb' ? 0.88 : spell === 'gravityThrow' ? 1.05 : 0) : 0;
+      const gravLiftL = gravSpell && spell !== 'gravityIdle' ? -0.42 : 0;
+      const railLiftR = railSpell ? (spell === 'railgunCharge' ? 0.48 : spell === 'railgunFire' ? 0.62 : 0) : 0;
+      const railLiftL = railSpell && spell !== 'railgunIdle' ? -0.35 : 0;
       const quakeLift=quake && spell!=='quakeIdle' ? (spell==='quakePull' ? .53 : 1.32) : 0;
-      const liftR = chibakuLift + quakeLift + open * 0.58 + point * 0.92 + fist * 0.58 + blue * 1.55 + red * 1.24 + purple * 0.60 + kirinUp * 2.45 + kirinDn * 0.45 + shinraUp * 0.72 + shinraOut * 1.45 + babOpen * 1.55 + jceSt * 0.65 + jceSl * 1.65 + susCast * 1.15 + domS * 1.1 + domV * 1.48 + sigDr * (1.72 + brushSw * 0.26) + sigRel * 2.15;
-      const liftL = chibakuLift + quakeLift + open * 0.46 + fist * 0.48 + blue * 1.42 + purple * 0.46 + shinraUp * 0.72 + shinraOut * 1.45 + jceSt * 0.58 + susCast * 1.15 + domS * 1.1 + (sigDr || sigRel ? 1.05 : 0);
+      const liftR = chibakuLift + hakiLiftR + gravLiftR + railLiftR + quakeLift + open * 0.58 + point * 0.92 + fist * 0.58 + blue * 1.55 + red * 1.24 + purple * 0.60 + kirinUp * 2.45 + kirinDn * 0.45 + shinraUp * 0.72 + shinraOut * 1.45 + babOpen * 1.55 + jceSt * 0.65 + jceSl * 1.65 + susCast * 1.15 + domS * 1.1 + domV * 1.48 + sigDr * (1.72 + brushSw * 0.26) + sigRel * 2.15;
+      const liftL = chibakuLift + hakiLiftL + gravLiftL + railLiftL + quakeLift + open * 0.46 + fist * 0.48 + blue * 1.42 + purple * 0.46 + shinraUp * 0.72 + shinraOut * 1.45 + jceSt * 0.58 + susCast * 1.15 + domS * 1.1 + (sigDr || sigRel ? 1.05 : 0);
+      if (spell === 'hakiWalk') {
+        // 香克斯登船式王者慢走：双臂微张垂于身侧紧握，昂首挺胸，气浪掀动衣摆
+        body.rotation.x += 0.065;
+        armR.pivot.rotation.z += 0.11;
+        armL.pivot.rotation.z -= 0.11;
+      }
+      if (spell === 'hakiBurst') {
+        // 终结解放双臂霸气外展（正 z 右臂外展、负 z 左臂外展，修正原先反号导致双臂内收穿胸）
+        body.rotation.x += 0.08;
+        armR.pivot.rotation.z += 0.58;
+        armL.pivot.rotation.z -= 0.58;
+      }
       if (spell === 'chibakuClap') {
         armR.pivot.rotation.z += 0.48;
         armL.pivot.rotation.z -= 0.48;
@@ -565,6 +592,15 @@ export async function createAvatar({ scene }) {
         legL.pivot.rotation.z = -idle * 0.065 - flyBlend * 0.05;
         legR.pivot.rotation.z = idle * 0.032 + flyBlend * 0.05;
         head.rotation.x = idle * (0.075 + 0.013 * Math.sin(breathing)) - flyBlend * (flySpeed * 0.14 - climbTilt * 0.08);
+      }
+      if(target.ea){
+        const {draw,thrust,pitch,fade}=target.ea;
+        const raise=draw*fade;
+        body.rotation.y+=.08*raise*(1-thrust);
+        armR.pivot.rotation.set(.49+.85*raise+thrust*(.15-.75*pitch),-.31*(1-thrust),.42-.33*thrust);
+        armR.elbow.rotation.x=.52+.58*raise-.91*thrust*raise;
+        armL.pivot.rotation.z-=.24*raise;
+        armL.pivot.rotation.x-=.27*raise;
       }
       settleArm(armR, rightGesture, step);
       settleArm(armL, leftGesture, step);
@@ -629,8 +665,9 @@ export async function createAvatar({ scene }) {
       staffGrip.set(0, STAFF_GRIP_Y, 0).applyQuaternion(staff.quaternion);
       staff.position.copy(grip).sub(staffGrip);
       const billow = flyBlend * (-0.18 - flySpeed * 0.32 + climbTilt * 0.14 + Math.sin(hoverT * (3.2 + flySpeed * 4.5)) * 0.08);
-      tailL.rotation.x = (-0.04 - speed * 0.022 + Math.sin(stride * 1.45 + 0.7) * 0.09 * (0.35 + groundWalk)) * (1 - flyBlend) + billow;
-      tailR.rotation.x = (-0.04 - speed * 0.022 + Math.sin(stride * 1.45) * 0.09 * (0.35 + groundWalk)) * (1 - flyBlend) + billow + flyBlend * Math.sin(hoverT * 3.7 + 0.8) * 0.04;
+      const hakiBillow = spell === 'hakiWalk' ? -0.22 - 0.08 * Math.sin(hoverT * 5.6) : spell === 'hakiBurst' ? -0.42 : 0;
+      tailL.rotation.x = (-0.04 - speed * 0.022 + Math.sin(stride * 1.45 + 0.7) * 0.09 * (0.35 + groundWalk)) * (1 - flyBlend) + billow + hakiBillow;
+      tailR.rotation.x = (-0.04 - speed * 0.022 + Math.sin(stride * 1.45) * 0.09 * (0.35 + groundWalk)) * (1 - flyBlend) + billow + flyBlend * Math.sin(hoverT * 3.7 + 0.8) * 0.04 + hakiBillow;
       tailL.rotation.z = (-0.05 - swing * 0.055 * groundWalk) * (1 - flyBlend) - flyBlend * 0.08;
       tailR.rotation.z = (0.05 - swing * 0.055 * groundWalk) * (1 - flyBlend) + flyBlend * 0.08;
       if(character==='dio' && parts){
@@ -641,7 +678,8 @@ export async function createAvatar({ scene }) {
       if(!target.blade) head.rotation.y = Math.sin(stride * 0.75) * 0.028 * groundWalk - body.rotation.y;
       head.rotation.z = -body.rotation.z * 0.35;
       blade(target.blade,armR.handRig,armR.hand,armL.handRig,body);
-      staff.visible = !target.blade && !quake && !chibaku && (!forcedHandPose || forcedHandPose === 'staff') && !(blue || red || purple || isKirin || isShinra || isBabylon || isJce || isSusanoo || isDomain || isSigil);
+      eaBlade(target.ea,armR.handRig,armR.hand);
+      staff.visible = !target.blade && !quake && !chibaku && !hakiSpell && !gravSpell && !railSpell && (!forcedHandPose || forcedHandPose === 'staff') && !(blue || red || purple || isKirin || isShinra || isBabylon || isJce || isSusanoo || isDomain || isSigil);
       if (root.visible && staff.visible) {
         orb.getWorldPosition(lightPos);
         staffLight.position.copy(lightPos);

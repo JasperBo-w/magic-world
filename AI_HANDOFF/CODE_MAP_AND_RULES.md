@@ -84,6 +84,7 @@ window.lab.setNight(true, false)
 3. `npm run build`。
 4. 运行对应探针并记录 JSON。
 5. 需要视觉判断时生成截图并亲自查看。
-6. 更新 `CURRENT_TASK.md`。
-7. 向用户汇报真实结果，等待确认。
+6. 更新 `CURRENT_TASK.md` 与 `CODEX_HANDOFF.md`。
+7. 及时 `git add`、`git commit` 并 `git push` 更新 git 仓库（`origin/main`）。
+8. 向用户汇报真实结果，等待确认。
 

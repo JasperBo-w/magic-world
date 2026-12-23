@@ -1,0 +1,85 @@
+/* Unfold the paper about its centre crease. Keep text selectable at every size. */
+#invitation {
+  --ink:#253b40;--brass:#966c33;
+  width:min(448px,93vw);max-width:none;max-height:96dvh;
+  position:fixed;inset:0 auto 0 clamp(18px,6vw,132px);margin:auto 0;
+  background:transparent;color:var(--ink);border:0;padding:0;overflow:auto;
+  scrollbar-width:thin;outline:0;font-family:"STKaiti","KaiTi","Songti SC","SimSun",serif;
+  filter:drop-shadow(0 12px 22px #07151f73);
+}
+#invitation::backdrop {
+  background:linear-gradient(90deg,#07192599,#0e263646 41%,#10233812 73%,#10233820);
+}
+#invitation[open] article{animation:unfold .66s cubic-bezier(.22,.8,.21,1) both}
+#invitation[open] .stationery{animation:ink .62s .21s ease-out both}
+#invitation[open] .seal{animation:imprint .45s .55s ease-out both}
+@keyframes unfold{
+  0%{clip-path:inset(46% 39%);transform:perspective(820px) rotateX(-36deg) rotate(4deg) scale(.61);opacity:.3}
+  37%{clip-path:inset(37% 0);opacity:1}
+  100%{clip-path:inset(0);transform:perspective(820px) rotateX(0)}
+}
+@keyframes ink{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes imprint{from{opacity:.1;transform:scale(1.22) rotate(-14deg)}to{opacity:1;transform:scale(1) rotate(-8deg)}}
+#invitation article{
+  position:relative;isolation:isolate;padding:27px 43px 30px;box-sizing:border-box;
+  clip-path:polygon(0 10px,10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px));
+  background:
+    linear-gradient(180deg,transparent 48%,#97723a14 49.7%,#fff9e7ac 50%,transparent 50.7%),
+    radial-gradient(ellipse at 51% 44%,#fff9e4 11%,#f5e9c9 65%,#dabb88 100%);
+  box-shadow:inset 0 0 0 2px #93612d,inset 0 0 0 5px #ebd5a0,inset 0 0 0 6px #b79356;
+}
+#invitation article::before{
+  content:"";position:absolute;inset:12px;pointer-events:none;
+  border:1px solid #ae8c4f;outline:1px solid #bea26990;outline-offset:3px;
+}
+#invitation .fibre{position:absolute;inset:0;width:100%;height:100%;opacity:.23;mix-blend-mode:multiply;pointer-events:none}
+#invitation .corner{position:absolute;left:13px;top:13px;width:49px;height:49px;color:var(--brass)}
+#invitation .ne{left:auto;right:13px;transform:scaleX(-1)}
+#invitation .se{inset:auto 13px 13px auto;transform:rotate(180deg)}
+#invitation .sw{top:auto;bottom:13px;transform:scaleY(-1)}
+#invitation .skyline{width:100%;height:103px;display:block;color:#395658}
+#invitation h1,#invitation p{margin:0}
+#invitation h1{
+  text-align:center;font:600 30px/1.4 "STSong","Songti SC","SimSun",serif;letter-spacing:.21em;text-indent:.21em;
+  margin:5px auto 18px;
+}
+#invitation .brand{
+  display:flex;align-items:center;justify-content:center;gap:11px;color:#785021;
+  font:600 13px/1.6 "Songti SC","SimSun",serif;letter-spacing:.38em;text-indent:.38em;
+}
+#invitation .brand::before,#invitation .brand::after{content:"";width:46px;height:1px;background:#af8545}
+#invitation p{font-size:17px;line-height:1.85;letter-spacing:.037em;text-wrap:pretty}
+#invitation .passage{margin-top:9px;text-indent:2em}
+#invitation .signed{margin-top:15px;display:flex;align-items:center;justify-content:flex-end;gap:11px}
+#invitation .signed span{font-size:16px;letter-spacing:.145em}
+#invitation .seal{width:68px;height:68px;filter:drop-shadow(1px 2px 1px #53320f67)}
+#invitation form{margin:18px auto 0;text-align:center}
+#invitation button{
+  background:linear-gradient(#294c50,#153439);font:14px/1.6 "Microsoft YaHei",sans-serif;
+  color:#ffefc4;border:1px solid #886d38;padding:9px 27px;letter-spacing:.13em;cursor:pointer;
+  box-shadow:inset 0 0 0 3px #203f42,inset 0 0 0 4px #b99b62,0 2px 3px #784f2a40;
+}
+#invitation kbd{font:600 15px Georgia,serif;color:#fed287;margin-right:10px}
+#invitation button:hover{background:#305a59}
+#invitation button:focus-visible{outline:2px solid #785322;outline-offset:3px}
+@media(max-width:940px){
+  #invitation{inset:0;margin:auto}
+  #invitation::backdrop{background:#09203465}
+}
+@media(max-width:460px),(max-height:680px){
+  #invitation article{padding:22px 29px 24px}
+  #invitation .skyline{height:75px}
+  #invitation h1{font-size:25px;margin:4px auto 12px}
+  #invitation p{font-size:15px;line-height:1.68}
+  #invitation .signed,#invitation form{margin-top:8px}
+  #invitation .seal{width:54px;height:54px}
+}
+@media(max-height:480px){
+  #invitation{width:min(600px,94vw)}
+  #invitation .skyline{display:none}
+  #invitation h1{font-size:21px;margin-bottom:7px}
+  #invitation .signed{float:right;margin:4px 0 0}
+  #invitation .signed span{font-size:13px}
+  #invitation form{text-align:left}
+}
+@media(prefers-reduced-motion:reduce){#invitation[open] *{animation:none!important}}

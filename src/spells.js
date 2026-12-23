@@ -40,6 +40,9 @@ import { createBabylon } from './babylon.js';
 import { createJce } from './jce.js';
 import { createSusanoo } from './susanoo.js';
 import { createChibaku } from './chibaku.js';
+import { createHaki } from './haki.js';
+import { createGravity } from './gravity.js';
+import { createRailgun } from './railgun.js';
 
 /** The Colossus is not finished: he is in the game only when the address says ?colossus. */
 export const COLOSSUS = new URLSearchParams(location.search).has('colossus');
@@ -85,10 +88,16 @@ export const SPELLS = [
   // 卍解·千本樱景严：朽木白哉落刀卍解，两列巨刃升起碎为亿万樱花刀刃，按住环绕护身，松手洪流冲向准星卷成樱花漩涡
   { key:'senbon', name:'千本樱景严', colour:'#ff8ab8', pour:false, sides:5 },
   { key:'solar', name:'日轮断界', colour:'#ffb34a', pour:false, sides:9 },
+  // 霸王色霸气：左键按一下开启持续节奏威压漫步（慢走），再按左键终结大解放裂天；右键「霸缠·隔空轰击」
+  { key:'haki', name:'霸王色霸气', colour:'#ff1f38', pour:false, sides:8 },
+  // 重力魔法（黑色五叶草 · 但丁）：左键按住「魔王的御前」百倍垂直压塌，松手终结镇压；右键「重力奇点」空间吞噬
+  { key:'gravity', name:'重力魔法', colour:'#9d4edd', pour:false, sides:6 },
+  // 超电磁炮（Railgun）：左键短按瞬射、长按硬币弹起电磁加速环轰出 135m 贯穿炮；右键瞬发电磁穿甲枪
+  { key:'railgun', name:'超电磁炮', colour:'#ff9e2c', pour:false, sides:6 },
 ].filter((s) => s.key !== 'colossus' || COLOSSUS);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, hole, twister, time, cleave, giant, gather, zenith, camera, walker, dom, onSelect, scene, handAt, purple: purpleM, gojo: gojoM, domain: domainM, lattice: gridM, isThird, npc }) {
+export function createSpells({ hunt, altar, world, air, fx, fire, staff, beam, ruin, blast, hole, twister, time, cleave, giant, gather, zenith, camera, walker, dom, onSelect, scene, handAt, purple: purpleM, gojo: gojoM, domain: domainM, lattice: gridM, isThird, npc }) {
   const U = air.uniforms, rnd = fx.rnd, cols = SPELLS.map((s) => new THREE.Color(s.colour));
   const dir = V(0, 0, -1), tip = V(0, 0, 0), tmp = V(0, 0, 0), flat = V(0, 0, 0), blueAim = V(0, 0, 0), redAim = V(0, 0, 0), purpleAim = V(0, 0, 0), kirinHand = V(0, 0, 0);
   const bolts = [], gusts = [], flash = { x: 0, y: -999, z: 0, power: 0, r: 1, c: [1, 1, 1] }, shock = { x: 0, z: 0, r: 1, power: 0 };
@@ -101,14 +110,19 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
   let atomicPhase = null, atomicFallT = 0, atomicSparkMesh = null; // 蓄满之后：光弹坠向落点的演出
   let rmb = false; // 右键（格网斩 / 替身出拳用）
   let gridEdge = false; // 右键格网斩：按住一次只发一道
-  let standWorldOn = false, standClick = false, susanooEdge = false, susanooTap = false;
+  let standWorldOn = false, standClick = false, susanooEdge = false, susanooTap = false, hakiEdge = false, hakiTap = false;
   function clearGuardInput() {
-    if (SPELLS[selected].key === 'susanoo') down = rmb = false;
-    susanooTap = susanooEdge = false;
+    if (SPELLS[selected].key === 'susanoo' || SPELLS[selected].key === 'babylon' || SPELLS[selected].key === 'haki' || SPELLS[selected].key === 'gravity' || SPELLS[selected].key === 'railgun') down = rmb = false;
+    susanooTap = susanooEdge = hakiTap = hakiEdge = false;
   }
   const gridUp = V(0, 1, 0);
-  const standWorld = createTheWorld({ scene, world, ruin, fx, camera, heard: (w, o) => { try { heard?.(w, o); } catch (e) {} } });
-  const atomic = createAtomic({ scene, world, fx, ruin, isThird });
+  let winterBossHit = false, winterTickAcc = 0;
+  let sigilBossHit = false;
+  let holeTickAcc = 0, holeWasPhase = 'idle';
+  let twisterTickAcc = 0, twisterWasPhase = 'idle';
+  let gatherWasPhase = 'idle', zenithWasPhase = 'idle';
+  const standWorld = createTheWorld({ scene, world, ruin, fx, camera, heard: (w, o) => { try { heard?.(w, o); } catch (e) {} }, onAreaHit: areaHit, altar });
+  const atomic = createAtomic({ scene, world, fx, ruin, isThird, onAreaHit: areaHit });
   const skySigil = createSkyJudgment({ scene, world, fx, ruin, isThird });
   const blue = createBlue({ scene, world, fx, ruin, camera, handAt, isThird, onAreaHit: areaHit, say: (what, o) => { try { heard?.(what, o); } catch (e) {} } });
   const red = createRed({ scene, world, fx, ruin, camera, handAt, isThird, onAreaHit: areaHit, onImpact: orbImpact, say: (what, o) => { try { heard?.(what, o); } catch (e) {} } });
@@ -157,6 +171,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     fx,
     fire,
     ruin,
+    altar,
     onAreaHit: areaHit,
     onOrbHit: (point, radius, strength) => strikeOrb(point, radius, strength, dir, 'susanoo'),
   });
@@ -164,6 +179,8 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     onAreaHit: areaHit,
     onOrbHit: (point, radius, strength, direction) => strikeOrb(point, radius, strength, direction, 'purple'),
   });
+  domainM?.setHandlers?.({ onAreaHit: areaHit });
+  zenith?.setAltar?.(altar);
   // 原子：蓄了多久、收在哪儿、天暗到什么程度
   let atomicOn = false, atomicT = 0, atomicAt = null, atomicDim = 0;
   const sunCol0 = U.uSunCol.value.clone();
@@ -172,7 +189,10 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
   // Latch a tap even when both edges arrive between simulation ticks.
   let skyTap=false;
   function pressCast() {
+    if (hunt?.ended) return;
+    if (hunt && !down && cooldown<=0 && hold===0) hold=Number.EPSILON;
     if (!down && SPELLS[selected].key === 'susanoo') susanooTap = true;
+    if (!down && SPELLS[selected].key === 'haki') hakiTap = true;
     // Preserve a short wind tap even when mouseup precedes the next tick.
     if(!down && SPELLS[selected].key==='wind' && cooldown<=0 && hold===0) hold=Number.EPSILON;
     if(!down && SPELLS[selected].key==='singularity' && !hole.busy && cooldown<=0) skyTap=true;
@@ -181,8 +201,9 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     down=true;
   }
   const select = (i) => {
+    if (hunt && i!==0) return;
     skyTap=false;
-    if (quake.phase === 'strike' || quake.phase === 'pull' || atomic.active || skySigil.blocking || kirin.blocking || shinra.blocking || babylon.blocking || jce.blocking || susanoo.blocking || chibaku.blocking) return;
+    if (quake.phase === 'strike' || quake.phase === 'pull' || atomic.active || skySigil.blocking || kirin.blocking || shinra.blocking || babylon.blocking || jce.blocking || susanoo.blocking || chibaku.blocking || haki.blocking || gravity.blocking) return;
     const next = ((i % SPELLS.length) + SPELLS.length) % SPELLS.length;
     // (领域选种类时，把当前法术键交给领域形态选择；此时仍留在领域上)
     if (domainM?.phase === 'choose' && SPELLS[next]?.key !== 'domain') { domainM.choose(SPELLS[next]?.key); return; }
@@ -197,7 +218,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     if (moon) { moon = false; gather.release(); }
     if (noon) { noon = false; zenith.release(); }
     cleave?.cancel();
-    atomicOn = false; atomicT = 0; atomic.cancel(); skySigil.cancel(); kirin.cancel(); shinra.cancel(); senbon.cancel(); babylon.cancel(); jce.cancel(); susanoo.cancel(); clearGuardInput();
+    atomicOn = false; atomicT = 0; atomic.cancel(); skySigil.cancel(); kirin.cancel(); shinra.cancel(); senbon.cancel(); babylon.cancel(); jce.cancel(); susanoo.cancel(); haki.cancel(); gravity.cancel(); railgun.cancel(); clearGuardInput();
     if (blue.phase === 'charge' || blue.phase === 'flight') blue.cancel();
     red.cancel();
     purpleM?.cancel?.(); gojoM?.cancel?.();
@@ -221,7 +242,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     addEventListener('mouseup', (e) => { if (e.button === 0) down = false; if (e.button === 2) rmb = false; });
     addEventListener('keydown', (e) => {
       if (e.code === 'Quote' && domainM?.phase === 'choose') { domainM.choose('shrine'); return; }
-      const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal', 'BracketLeft', 'BracketRight', 'KeyB', 'KeyC', 'KeyN', 'KeyG', 'KeyT', 'KeyK', 'KeyX', 'KeyZ', 'KeyJ', 'KeyU', 'KeyQ', 'KeyI', 'KeyO', 'Semicolon', 'Comma'].indexOf(e.code);
+      const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal', 'BracketLeft', 'BracketRight', 'KeyB', 'KeyC', 'KeyN', 'KeyG', 'KeyT', 'KeyK', 'KeyX', 'KeyZ', 'KeyJ', 'KeyU', 'KeyQ', 'KeyI', 'KeyO', 'Semicolon', 'Comma', 'Period', 'Slash', 'Backslash'].indexOf(e.code);
       if (n >= 0 && n < SPELLS.length) select(n);
     });
     dom.addEventListener('wheel', (e) => select(selected + Math.sign(e.deltaY)));
@@ -240,7 +261,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
   const growth = createGrowth(scene, world, fx, camera);
   const solar=createSolar({scene,world,ruin,flash,shock,areaHit,say:(what,o)=>heard?.(what,o)});
   const bloom=createBloom({scene,world,ruin,fx,flash,shock,areaHit,say:(what,o)=>heard?.(what,o)});
-  const quake=createQuake({world,ruin,fx,air,scene,staff,handAt,isThird,say:(what,o)=>heard?.(what,o)});
+  const quake=createQuake({world,ruin,fx,air,scene,staff,handAt,isThird,onAreaHit:areaHit,say:(what,o)=>heard?.(what,o)});
   const chibaku = createChibaku({
     scene,
     world,
@@ -255,6 +276,34 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     onOrbHit: (point, radius, strength) => strikeOrb(point, radius, strength, V(0, -1, 0), 'chibaku'),
     say: (what, o) => { try { heard?.(what, o); } catch (e) {} },
   });
+  const haki = createHaki({
+    scene,
+    world,
+    fx,
+    fire,
+    ruin,
+    onAreaHit: areaHit,
+    onOrbHit: (point, radius, strength) => strikeOrb(point, radius, strength, dir, 'haki'),
+  });
+  haki.say = (what, o) => { try { heard?.(what, o); } catch (e) {} };
+  const gravity = createGravity({
+    scene,
+    world,
+    fx,
+    ruin,
+    onAreaHit: areaHit,
+    onOrbHit: (point, radius, strength) => strikeOrb(point, radius, strength, dir, 'gravity'),
+  });
+  gravity.say = (what, o) => { try { heard?.(what, o); } catch (e) {} };
+  const railgun = createRailgun({
+    scene,
+    world,
+    fx,
+    fire,
+    ruin,
+    onAreaHit: areaHit,
+  });
+  railgun.say = (what, o) => { try { heard?.(what, o); } catch (e) {} };
   atomic.say = (what, o) => { try { heard?.(what, o); } catch (e) {} };
   skySigil.say = (what, o) => { try { heard?.(what, o); } catch (e) {} };
   kirin.say = (what, o) => { try { heard?.(what, o); } catch (e) {} };
@@ -263,7 +312,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
   babylon.say = (what, o) => { try { heard?.(what, o); } catch (e) {} };
   jce.say = (what, o) => { try { heard?.(what, o); } catch (e) {} };
   susanoo.say = (what, o) => { try { heard?.(what, o); } catch (e) {} };
-  const cast = { key: 'fire', gesture: 'fire', holding: false, charge: 0, pour: null, target: null, spread: 0, water: false };
+  const cast = { get ea() { return babylon.weapon; }, key: 'fire', gesture: 'fire', holding: false, charge: 0, pour: null, target: null, spread: 0, water: false };
   const lamp = (i, x, y, z, r, c, power) => { if (power > 0.004) lit = true; U.uLamp.value[i].set(x, y, z, r); U.uLampCol.value[i].set(c[0] * power, c[1] * power, c[2] * power); };
 
   // --- fire ---
@@ -272,7 +321,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     const big = charge, speed = 36 - 12 * big, to = tmp.copy(hit.point).sub(tip), far = to.length();
     const v = to.normalize().multiplyScalar(speed); v.y += (far / speed) * 1.6;
     bolts.push({ p: tip.clone(), v: v.clone(), life: 0, big });
-    kick = 0.6 + 0.6 * big; cooldown = 0.25;
+    kick = 0.6 + 0.6 * big; cooldown = hunt ? .55 : .25;
     for (let i = 0; i < 14; i++) fx.spawn({ kind: 1, x: tip.x, y: tip.y, z: tip.z, vx: dir.x * 6 + rnd(3), vy: dir.y * 6 + rnd(3), vz: dir.z * 6 + rnd(3), life: 0.3 + 0.3 * Math.random(), size: [0.03, 0.01], colour: [1, 0.6, 0.15], drag: 2 });
   }
   function burst(p, big, meteor, contact) {
@@ -291,6 +340,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     // The fire footprint can reach past a wall. Only a direct hit can break its facing.
     if (meteor) ruin?.blast(p, 1.7 + 2.1 * big, 1 + 0.9 * big);
     else ruin?.fireImpact(p, big, contact);
+    altar?.hitArea?.(p, (meteor ? 6.5 : 2.6) + 2.8 * big, meteor ? 3.5 + 2.0 * big : 1.15 + 1.35 * big, null, meteor ? 'meteor' : 'fire');
     // it melts frost where it lands, and sets light to what will burn
     if (melt(p.x, p.z, r * 1.2) > 0) for (let i = 0; i < 10; i++) fx.spawn({ kind: 2, x: p.x + rnd(r), y: p.y + 0.5, z: p.z + rnd(r), vy: 2, life: 2, size: [0.8, 2.6], colour: [0.92, 0.95, 1], alpha: 0.4, wind: 0.6 });
     if (!onWater) fire.ignite(p.x, p.z, r, 0.6);
@@ -310,8 +360,19 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
   // --- wind ---
   function throwWind(charge) {
     heard?.('windThrow', { charge });
-    flat.set(dir.x, 0, dir.z).normalize();
-    gusts.push({ x: walker.feet.x + flat.x * 1.5, z: walker.feet.z + flat.z * 1.5, dx: flat.x, dz: flat.z, t: 0, life: 1.1 + 0.8 * charge, wide: 4.5 + 4.5 * charge, speed: 22, hit: new Set() });
+    flat.set(dir.x, 0, dir.z); if (flat.lengthSq() < 1e-4) flat.set(0, 0, -1); else flat.normalize();
+    const gy0 = Math.max(world.water, world.ground(walker.feet.x, walker.feet.z));
+    const aerial = walker.feet.y > gy0 + 2.2;
+    gusts.push({
+      x: walker.feet.x + flat.x * 1.5,
+      y: aerial ? walker.feet.y + 0.9 : gy0,
+      z: walker.feet.z + flat.z * 1.5,
+      dx: flat.x,
+      dy: aerial ? dir.y : 0,
+      dz: flat.z,
+      aerial,
+      t: 0, life: 1.1 + 0.8 * charge, wide: 4.5 + 4.5 * charge, speed: 22, hit: new Set(),
+    });
     kick = 0.5 + 0.5 * charge; cooldown = 0.3;
     for (let i = 0; i < 26; i++) fx.spawn({ kind: 5, x: tip.x + rnd(0.3), y: tip.y + rnd(0.3), z: tip.z + rnd(0.3), vx: dir.x * 26 + rnd(7), vy: dir.y * 26 + rnd(5), vz: dir.z * 26 + rnd(7), life: 0.22 + 0.15 * Math.random(), size: [0.012, 0.012], colour: [0.92, 1, 0.96], alpha: 0.5, rot: 30 + 30 * Math.random() });
   }
@@ -429,10 +490,11 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
   }
 
   function areaHit(point, radius, power, direction, source = 'other') {
-    if (!npc?.damage || !npc.at) return null;
+    const altarRes = altar?.hitArea?.(point, radius, power, direction, source) ?? null;
+    if (!npc?.damage || !npc.at) return altarRes;
     const at = npc.at;
     const d = Math.hypot(at.x - point.x, at.y - point.y, at.z - point.z);
-    if (d > radius || npc.dead) return null;
+    if (d > radius || npc.dead) return altarRes;
     const falloff = Math.max(0.18, 1 - d / Math.max(0.001, radius));
     const amount = power * 34 * falloff;
     npc.damage(amount, direction, power);
@@ -461,7 +523,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     keys: () => SPELLS.map((s) => s.key),
     /** 测试钩子：在任意坐标直接排入一次原子爆炸（自动化验证用） */
     atomicBoom(x, z) { pending.push({ t: 0.01, x, z, y: 0, atomic: true }); },
-    get __modules() { const t = (o) => typeof (o && o.cancel) === 'function' ? 'ok' : typeof o; return { purple: t(purpleM), gojo: t(gojoM), domain: t(domainM), theworld: t(standWorld), cleave: t(cleave), grid: t(gridM), kirin: t(kirin), shinra: t(shinra), babylon: t(babylon), jce: t(jce), susanoo: t(susanoo), chibaku: t(chibaku) }; },
+    get __modules() { const t = (o) => typeof (o && o.cancel) === 'function' ? 'ok' : typeof o; return { purple: t(purpleM), gojo: t(gojoM), domain: t(domainM), theworld: t(standWorld), cleave: t(cleave), grid: t(gridM), kirin: t(kirin), shinra: t(shinra), babylon: t(babylon), jce: t(jce), susanoo: t(susanoo), chibaku: t(chibaku), haki: t(haki) }; },
     get __grid() { return gridM ? { count: gridM.count, shake: +gridM.shake.toFixed(2) } : null; },
     get __domain() { return domainM ? { ...(domainM.debug ?? { phase: domainM.phase, kind: domainM.kind, radius: +domainM.radius.toFixed(1) }), progress: +domainHoldT.toFixed(2), selected } : null; },
     get __theworld() { return { on: standWorldOn, ...standWorld.state }; },
@@ -471,10 +533,11 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     get __bloom(){return bloom.debug;},
     get __quake(){return quake.debug;},
     get __chibaku(){return { ...chibaku.debug, cooldown: +cooldown.toFixed(2) };},
+    get __haki(){return { ...haki.debug, cooldown: +cooldown.toFixed(2) };},
     get quakeDip(){return quake.dip;},
     get quakeLens(){return quake.lens;},
     atomicStop() {
-      solar.cancel(); bloom.cancel(); if (SPELLS[selected].key==='quake') { down=rmb=false; } quake.cancel(); chibaku.cancel();
+      solar.cancel(); bloom.cancel(); if (SPELLS[selected].key==='quake') { down=rmb=false; } quake.cancel(); chibaku.cancel(); haki.cancel();
       atomic.cancel();
       kirin.cancel();
       shinra.cancel();
@@ -494,7 +557,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
       heard?.('atomicCancel');
     },
     /** 陨石落地前，地抖的劲儿（主循环拿去做镜头震动） */
-    get shake() { return Math.max(tremor, solar.shake, bloom.shake, quake.shake, standWorld.shake, atomic.shake, skySigil.shake, kirin.shake, shinra.shake, senbon.shake, babylon.shake, jce.shake, susanoo.shake, chibaku.shake, domainM?.shake ?? 0, blue.shake, red.shake, purpleM?.shake ?? 0); },
+    get shake() { return Math.max(tremor, solar.shake, bloom.shake, quake.shake, standWorld.shake, atomic.shake, skySigil.shake, kirin.shake, shinra.shake, senbon.shake, babylon.shake, jce.shake, susanoo.shake, chibaku.shake, haki.shake, gravity.shake, railgun.shake, domainM?.shake ?? 0, blue.shake, red.shake, purpleM?.shake ?? 0); },
     get __atomic() { return { on: atomicOn, t: +atomicT.toFixed(2), cd: +cooldown.toFixed(2), ...atomic.debug, down }; },
     get __sigil() { return skySigil.debug; },
     get __kirin() { return { ...kirin.debug, cooldown: +cooldown.toFixed(2) }; },
@@ -510,11 +573,11 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     get __combat() { return { lastAreaHit, npc: npc ? { hp: npc.hp, maxHp: npc.maxHp, dead: npc.dead } : null }; },
     orbRay(origin, direction, max = 80) { return blue.ray(origin, direction, max); },
     orbStrike(point, radius = 1, power = 1, source = 'test') { return strikeOrb(point, radius, power, dir, source); },
-    get atomicLocked() { return atomic.locked || skySigil.locked || kirin.locked || shinra.locked || babylon.locked || jce.locked || susanoo.locked; },
+    get atomicLocked() { return atomic.locked || skySigil.locked || kirin.locked || shinra.locked || babylon.locked || jce.locked || susanoo.locked || haki.locked; },
     get atomicView() { return susanoo.active && susanoo.view.k > 0 ? susanoo.view : jce.active && jce.view.k > 0 ? jce.view : babylon.active && babylon.view.k > 0 ? babylon.view : shinra.active && shinra.view.k > 0 ? shinra.view : kirin.active && kirin.view.k > 0 ? kirin.view : skySigil.active ? skySigil.view : atomic.view; },
-    get atomicFov() { return solar.fov + bloom.fov + Math.max(quake.fov, atomic.fov, skySigil.fov, kirin.fov, shinra.fov, senbon.fov, babylon.fov, jce.fov, susanoo.fov, chibaku.fov) + (domainM?.fov ?? 0); },
-    get atomicWhite() { return Math.max(atomic.white, skySigil.white, kirin.white, shinra.white, babylon.white, jce.white, susanoo.white, chibaku.white, domainM?.white ?? 0); },
-    get atomicHeat() { return Math.max(atomic.heat, skySigil.heat, kirin.heat, shinra.heat, babylon.heat, jce.heat, susanoo.heat); },
+    get atomicFov() { return solar.fov + bloom.fov + Math.max(quake.fov, atomic.fov, skySigil.fov, kirin.fov, shinra.fov, senbon.fov, babylon.fov, jce.fov, susanoo.fov, chibaku.fov, haki.fov, gravity.fov) + railgun.fov + (domainM?.fov ?? 0); },
+    get atomicWhite() { return Math.max(atomic.white, skySigil.white, kirin.white, shinra.white, babylon.white, jce.white, susanoo.white, chibaku.white, haki.white, gravity.white, railgun.white, domainM?.white ?? 0); },
+    get atomicHeat() { return Math.max(atomic.heat, skySigil.heat, kirin.heat, shinra.heat, babylon.heat, jce.heat, susanoo.heat, haki.heat); },
     get atomicPost() { return shinra.active && shinra.post.on ? shinra.post : kirin.active && kirin.post.on ? kirin.post : skySigil.active ? skySigil.post : atomic.post; },
     get solarDark() { return solar.dark; },
     get bloomDark() { return bloom.dark; },
@@ -522,6 +585,19 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     get chibakuInk() { return chibaku.ink; },
     get chibakuBlaze() { return chibaku.blaze; },
     get chibakuLens() { return chibaku.lens; },
+    get hakiDark() { return haki.dark; },
+    get hakiInk() { return haki.ink; },
+    get hakiLens() { return haki.pressureLens; },
+    get hakiScreenFx() { return haki.screenFx; },
+    get hakiWalk() { return haki.walking; },
+    get __gravity() { return { ...gravity.debug, cooldown: +cooldown.toFixed(2) }; },
+    get __railgun() { return { ...railgun.debug, cooldown: +cooldown.toFixed(2) }; },
+    get railgunDark() { return railgun.dark; },
+    get railgunInk() { return railgun.ink; },
+    get gravityDark() { return gravity.dark; },
+    get gravityInk() { return gravity.ink; },
+    get gravityLens() { return gravity.lens; },
+    get gravityDip() { return gravity.dip; },
     get kirinDark() { return kirin.dark; },
     get shinraDark() { return shinra.dark; },
     get babylonDark() { return babylon.dark; },
@@ -529,7 +605,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     get susanooDark() { return susanoo.dark; },
     get susanooSeat() { return susanoo.seat; },
     get kirinShock() {
-      const list = [susanoo.shockPost, jce.shockPost, babylon.shockPost, shinra.shockPost, kirin.shockPost, chibaku.shockPost];
+      const list = [susanoo.shockPost, jce.shockPost, babylon.shockPost, shinra.shockPost, kirin.shockPost, chibaku.shockPost, haki.shockPost, gravity.shockPost, railgun.shockPost];
       if (domainM?.shockPost) list.unshift(domainM.shockPost);
       let best = kirin.shockPost;
       for (const s of list) if (s.p > best.p) best = s;
@@ -539,9 +615,9 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     get blueLens() { return blue.lens; },
     get redLens() { return red.lens; },
     get purpleLens() { return purpleM?.lens ?? null; },
-    get atomicCharge() { return atomic.active ? Math.min(1, atomic.debug.t / 4.35) : kirin.active && kirin.phase === 'gather' ? kirin.charge : shinra.active && shinra.phase === 'gather' ? shinra.charge : babylon.active && (babylon.phase === 'barrage' || babylon.phase === 'eaCharge') ? babylon.charge : jce.active && jce.phase === 'gather' ? jce.charge : susanoo.active ? susanoo.charge : chibaku.active && chibaku.phase === 'gather' ? chibaku.charge : domainM?.busy ? domainM.charge : 0; },
-    atomicWarm() { atomic.warm(); skySigil.warm(); kirin.warm(); shinra.warm(); babylon.warm(); jce.warm(); susanoo.warm(); chibaku.warm(); blue.warm(camera); red.warm(camera); purpleM?.warm?.(camera); },
-    atomicCool() { atomic.cool(); skySigil.cool(); kirin.cool(); shinra.cool(); babylon.cool(); jce.cool(); susanoo.cool(); chibaku.cool(); },
+    get atomicCharge() { return atomic.active ? Math.min(1, atomic.debug.t / 4.35) : kirin.active && kirin.phase === 'gather' ? kirin.charge : shinra.active && shinra.phase === 'gather' ? shinra.charge : haki.active && (haki.phase === 'walk' || haki.phase === 'clashCharge') ? haki.charge : gravity.active && (gravity.phase === 'press' || gravity.phase === 'orbCharge') ? gravity.charge : babylon.active && (babylon.phase === 'barrage' || babylon.phase === 'eaCharge') ? babylon.charge : jce.active && jce.phase === 'gather' ? jce.charge : susanoo.active ? susanoo.charge : chibaku.active && chibaku.phase === 'gather' ? chibaku.charge : domainM?.busy ? domainM.charge : 0; },
+    atomicWarm() { atomic.warm(); skySigil.warm(); kirin.warm(); shinra.warm(); babylon.warm(); jce.warm(); susanoo.warm(); chibaku.warm(); haki.warm(); gravity.warm(); blue.warm(camera); red.warm(camera); purpleM?.warm?.(camera); },
+    atomicCool() { atomic.cool(); skySigil.cool(); kirin.cool(); shinra.cool(); babylon.cool(); jce.cool(); susanoo.cool(); chibaku.cool(); haki.cool(); gravity.cool(); },
     get cast() { return cast; }, set hear(fn) { heard = fn; },
     press: pressCast, release() { down = false; },
     pressRight() { pressSecondary(); }, releaseRight() { rmb = false; },
@@ -551,7 +627,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     from(v) { origin = v ? (origin ?? new THREE.Vector3()).copy(v) : null; },
     get busy() { return bolts.length + gusts.length; },
     /** Whatever is being cast or is in the air comes to nothing (the world is being put back). */
-    reset() { winter.clear(); elements.clear(); restoration.clear(); growth.clear(); skyTap=false; tether=false; hole.reset(); solar.cancel(); bloom.cancel(); if (SPELLS[selected].key==='quake') { down=rmb=false; } quake.cancel(); chibaku.cancel(); bolts.length = 0; gusts.length = 0; pending.length = 0; standWorldOn = false; standClick = false; clearGuardInput(); standWorld.clear(); senbon.cancel(); atomic.cancel(); skySigil.cancel(); kirin.cancel(); shinra.cancel(); babylon.cancel(); jce.cancel(); susanoo.cancel(); blue.cancel(); red.clear(); purpleM?.clear?.(); world.eclipse?.(0, 0, 0); for (const ring of atomicRings) ring.m.visible = false; atomicOn = false; atomicT = 0; atomicDim = 0; sealPower = 0; U.uSeal.value.w = 0; if (world.applyAtmosphere) world.applyAtmosphere(); else U.uSunCol.value.copy(sunCol0); if (channel) { channel = false; blast.cancel(); } if (leash) { leash = false; twister.release(); } moon = false; gather?.clear(); noon = false; zenith?.clear(); cleave?.clear(); gridM?.clear(); giant?.clear(); domainM?.clear(); down = false; hold = 0; domainHoldT = 0; cooldown = 0.4; flash.power = 0; shock.power = 0; },
+    reset() { winter.clear(); elements.clear(); restoration.clear(); growth.clear(); skyTap=false; tether=false; hole.reset(); solar.cancel(); bloom.cancel(); if (SPELLS[selected].key==='quake') { down=rmb=false; } quake.cancel(); chibaku.cancel(); haki.cancel(); gravity.cancel(); railgun.reset(); bolts.length = 0; gusts.length = 0; pending.length = 0; standWorldOn = false; standClick = false; clearGuardInput(); standWorld.clear(); senbon.cancel(); atomic.cancel(); skySigil.cancel(); kirin.cancel(); shinra.cancel(); babylon.cancel(); jce.cancel(); susanoo.cancel(); blue.cancel(); red.clear(); purpleM?.clear?.(); world.eclipse?.(0, 0, 0); for (const ring of atomicRings) ring.m.visible = false; atomicOn = false; atomicT = 0; atomicDim = 0; sealPower = 0; U.uSeal.value.w = 0; if (world.applyAtmosphere) world.applyAtmosphere(); else U.uSunCol.value.copy(sunCol0); if (channel) { channel = false; blast.cancel(); } if (leash) { leash = false; twister.release(); } moon = false; gather?.clear(); noon = false; zenith?.clear(); cleave?.clear(); gridM?.clear(); giant?.clear(); domainM?.clear(); down = false; hold = 0; domainHoldT = 0; cooldown = 0.4; flash.power = 0; shock.power = 0; },
     /** How bright the last burst still is to the eye, 0 to 1. */
     get glare() { return flash.power * flash.power * Math.max(0, 1 - Math.hypot(flash.x - camera.position.x, flash.z - camera.position.z) / 50); },
     get worldPace() { return standWorldOn && SPELLS[selected]?.key === 'theworld' ? 0 : Math.min(atomic.slow, chibaku.pace, domainM?.pace ?? 1); },
@@ -559,6 +635,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
     get standAttacking() { return standWorldOn && SPELLS[selected]?.key === 'theworld' && standWorld.state.attacking; },
     blast, hole, twister, cleave, giant, gather, zenith,
     update(dt, realDt = dt) {
+      if (hunt?.ended) { down=false; hold=0; bolts.length=0; }
       elements.begin(dt, blast);
       const spell = SPELLS[selected], col = cols[selected];
       camera.getWorldDirection(dir);
@@ -566,9 +643,18 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
       staff.tip(camera, tip);
       if (origin) tip.copy(origin);
       const hit = world.aim(camera.position, dir, 70), reach = spell.key === 'frost' ? 17 : 34;
-      // (a block of the ruin may stand nearer than the ground or a tree)
+      // (a block of the ruin or the active Titan Boss may stand nearer than the ground or a tree)
       const block = ruin ? ruin.ray(camera.position, dir, hit.dist) : null;
       if (block !== null) { hit.point.copy(camera.position).addScaledVector(dir, block); hit.dist = block; hit.ground = hit.water = hit.none = false; hit.tree = null; }
+      const bossHitDist = altar?.ray ? altar.ray(camera.position, dir, hit.dist) : null;
+      if (bossHitDist !== null) { hit.point.copy(camera.position).addScaledVector(dir, bossHitDist); hit.dist = bossHitDist; hit.ground = hit.water = hit.none = false; hit.tree = null; hit.boss = true; }
+      if (hunt && spell.key==='fire') {
+        const distance=hunt.sweep(camera.position,dir,hit.dist,0);
+        if (distance!==null) {
+          hit.point.copy(camera.position).addScaledVector(dir,distance);
+          hit.dist=distance; hit.ground=hit.water=hit.none=false; hit.tree=null;
+        }
+      }
       if (spell.key !== 'blue') {
         const orb = blue.ray(camera.position, dir, Math.max(hit.dist, 72));
         if (orb && orb.t < hit.dist) {
@@ -580,12 +666,30 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
         }
       }
       cooldown = Math.max(0, cooldown - dt);
+      if(hunt) hunt.state.cooldown=cooldown/.55;
       restoration.update(dt);
       const previousIce = winter.age;
       winter.update(dt,tip);
       const iceCast = winter.age>=0 && winter.age<1.55;
       const iceStrike = iceCast && winter.age>=.75;
       if (iceStrike && previousIce<.75) kick=1.1;
+      if (winter.age < 0.75) {
+        winterBossHit = false;
+        winterTickAcc = 0;
+      } else if (altar && !altar.dead) {
+        const bAt = altar.at;
+        const bDist = Math.hypot(bAt.x - winter.centre.x, bAt.z - winter.centre.z);
+        if (!winterBossHit && winter.radius >= bDist - 4.5) {
+          winterBossHit = true;
+          areaHit(bAt, 18, 6.2, null, 'frost');
+        } else if (winterBossHit) {
+          winterTickAcc += dt;
+          if (winterTickAcc >= 0.65) {
+            winterTickAcc = 0;
+            areaHit(bAt, 14, 1.35, null, 'frost');
+          }
+        }
+      }
       let growthRadius = 0;
       let power = 1, circle = 0, seal = 0, sealR = 0, target = null;
       if (down && cooldown <= 0) hold += dt;
@@ -654,7 +758,13 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
         // (right button: pmar's grid variant — a lattice of cuts thrown where the staff points)
         if (rmb && !gridEdge && cooldown <= 0 && gridM) {
           gridEdge = true;
-          gridM.fire(camera.position, dir, gridUp.set(0, 1, 0).applyQuaternion(camera.quaternion), { red: false, owner: 'player' });
+          gridM.fire(camera.position, dir, gridUp.set(0, 1, 0).applyQuaternion(camera.quaternion), {
+            red: false,
+            owner: 'player',
+            passed: (p, s) => {
+              if (!s._bossHit && altar?.hitArea?.(p, 6.2, 4.8, s.d, 'cleaveGrid')) s._bossHit = true;
+            },
+          });
           kick = Math.max(kick, 1.2); cooldown = 0.9;
         }
         if (!rmb) gridEdge = false;
@@ -665,7 +775,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
           const n = 30 * realDt;
           for (let q = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); q > 0; q--) fx.spawn({ kind: 3, x: tip.x + rnd(0.04), y: tip.y + rnd(0.04), z: tip.z + rnd(0.04), vx: rnd(0.3), vy: rnd(0.3), vz: rnd(0.3), life: 0.25 + 0.2 * Math.random(), size: [0.06, 0.02], colour: [1, 0.95, 0.8] });
         } else if (cleave.phase === 'strike') { power = 1.6; circle = 1; }
-        if (was !== 'strike' && cleave.phase === 'strike') { kick = 1.5; cooldown = 0.9; }
+        if (was !== 'strike' && cleave.phase === 'strike') { kick = 1.5; cooldown = 0.9; altar?.hitArea?.(tmp.copy(camera.position).addScaledVector(dir, 18), 22, 3.6, dir, 'cleave'); }
         hold = 0;
       } else if (spell.key === 'colossus' && giant) {
         // The Colossus: held, a giant is written behind them and raises his staff as they do; let go, his comes down (giant.js)
@@ -730,6 +840,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
             elements.drop();
             blast.fire();
             strikeOrb(blast.centre, 9, 2.2 + 1.8 * blast.charge, dir, 'explosion');
+            altar?.hitArea?.(blast.centre, 14, 4.2, dir, 'explosion');
             channel = false; cooldown = 2.5; kick = 1.6;
           }
         } else if (channel) { channel = false; blast.cancel(); }
@@ -938,10 +1049,12 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
         const ruinHit = ruin?.ray?.(camera.position, dir, 120);
         let aimDist = hit.none ? 72 : hit.dist;
         if (ruinHit && ruinHit.dist > 1.5 && ruinHit.dist < aimDist) aimDist = ruinHit.dist;
+        const babBoss = altar?.ray ? altar.ray(camera.position, dir, aimDist) : null;
+        if (babBoss !== null && babBoss > 1.5 && babBoss < aimDist) aimDist = babBoss;
         const bp = tmp.copy(camera.position).addScaledVector(dir, Math.max(8, aimDist));
 
         if (rmb && !down && cooldown <= 0) {
-          if (babylon.phase === 'idle' || babylon.phase === 'closing') babylon.beginEa(walker.feet, camera);
+          if (babylon.phase === 'idle' || babylon.phase === 'closing') babylon.beginEa(walker.feet);
         } else if (!rmb && babylon.phase === 'eaCharge') {
           if (babylon.releaseEa(walker.feet, camera)) { cooldown = 4.6; kick = 3.6; }
         } else if (down && cooldown <= 0 && babylon.phase !== 'eaCharge' && babylon.phase !== 'eaFire') {
@@ -966,11 +1079,11 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
         flat.set(dir.x, 0, dir.z);
         if (flat.lengthSq() < 1e-4) flat.set(0, 0, -1);
         else flat.normalize();
-        const jp = hit.none ? tmp.copy(camera.position).addScaledVector(flat, 24) : tmp.copy(hit.point);
+        const jp = hit.none ? tmp.copy(camera.position).addScaledVector(dir, 24) : tmp.copy(hit.point);
         const jDist = Math.hypot(jp.x - camera.position.x, jp.z - camera.position.z);
         if (jDist < 12) { jp.x = camera.position.x + flat.x * 12; jp.z = camera.position.z + flat.z * 12; }
         else if (jDist > 52) { jp.x = camera.position.x + flat.x * 52; jp.z = camera.position.z + flat.z * 52; }
-        jp.y = Math.max(world.ground(jp.x, jp.z), world.water);
+        jp.y = Math.max(jp.y, world.ground(jp.x, jp.z), world.water);
 
         if (down && cooldown <= 0) {
           if (!jce.active) jce.begin(jp, walker.feet, camera);
@@ -1035,13 +1148,148 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
           }
         }
         hold = 0;
+      } else if (spell.key === 'haki') {
+        // 霸王色霸气 V3：
+        // - 左键按一下：开启持续有节奏霸王漫步（慢走 + 每 1.1s 威压脉冲击碎木石）；
+        // - 左键再按一下：结束漫步并触发 58m「终结解放 · 黑红裂天」；
+        // - 右键点按或蓄力：「霸缠 · 隔空轰击」（66m 定向黑红冲击波）。
+        const handPos = handAt ? handAt('right', kirinHand, 'palm') : tip;
+        const leftTrig = hakiTap || (down && !hakiEdge);
+        hakiTap = false;
+        hakiEdge = down;
+        if (rmb && !down && cooldown <= 0) {
+          if (!haki.active || haki.phase === 'walk') haki.beginClash(walker.feet, camera, dir);
+        } else if (!rmb && haki.active && haki.phase === 'clashCharge') {
+          if (haki.releaseClash(walker.feet, camera, dir, handPos)) {
+            cooldown = 2.4;
+            kick = 2.9;
+          }
+        } else if (leftTrig && haki.phase === 'walk') {
+          const mode = haki.toggle(walker.feet, camera);
+          if (mode === 'finale') {
+            cooldown = 5.4;
+            kick = 3.6;
+          }
+        } else if (leftTrig && cooldown <= 0 && !haki.active) {
+          const mode = haki.toggle(walker.feet, camera);
+          if (mode === 'walk') {
+            kick = 2.0;
+          }
+        }
+        if (haki.active) {
+          const hkState = haki.update(realDt, walker.feet, camera, dir, handPos);
+          if (rmb && haki.canAutoClash) {
+            haki.releaseClash(walker.feet, camera, dir, handPos);
+            cooldown = 2.4;
+            kick = 2.9;
+          }
+          power = 1.5 + 1.5 * hkState.charge;
+          circle = hkState.phase === 'walk' || hkState.phase === 'clashCharge' ? 0.25 + 0.75 * hkState.charge : 1.0;
+          if (hkState.phase === 'walk' && hkState.beatPulse > 0.35) {
+            Object.assign(shock, { x: hkState.origin.x, z: hkState.origin.z, r: 28, power: Math.max(shock.power, 0.95 * hkState.beatPulse) });
+          } else if (hkState.phase === 'finale') {
+            Object.assign(shock, { x: hkState.origin.x, z: hkState.origin.z, r: 58 * hkState.scale, power: Math.max(shock.power, 1.55) });
+          }
+          const hl = haki.light;
+          if (hl.power > 0.002) {
+            Object.assign(flash, { x: hl.x, y: hl.y, z: hl.z, power: hl.power, r: hl.radius, c: hl.colour });
+          }
+        }
+        hold = 0;
+      } else if (spell.key === 'gravity') {
+        // 重力魔法（黑色五叶草 · 但丁）：
+        // - 左键按住「魔王的御前」：准星处持续展开 42m 紫黑重力压界，建筑垂直压塌钉地；松手（或蓄满）降下「魔王镇压」终结一压；
+        // - 右键按住/松手「重力奇点」：掌心凝聚空间黑球沿准星缓慢碾穿并吞噬沿途建筑，终点剧烈空间塌缩。
+        const handPos = handAt ? handAt('right', kirinHand, 'palm') : tip;
+        flat.set(dir.x, 0, dir.z); if (flat.lengthSq() < 1e-4) flat.set(0, 0, -1); else flat.normalize();
+        const gp = hit.none ? tmp.copy(camera.position).addScaledVector(dir, 26) : tmp.copy(hit.point);
+        const gd = Math.hypot(gp.x - camera.position.x, gp.z - camera.position.z);
+        if (gd < 8) { gp.x = camera.position.x + flat.x * 8; gp.z = camera.position.z + flat.z * 8; }
+        else if (gd > 54) { gp.x = camera.position.x + flat.x * 54; gp.z = camera.position.z + flat.z * 54; }
+        gp.y = Math.max(gp.y, world.ground(gp.x, gp.z), world.water);
+
+        if (rmb && !down && cooldown <= 0) {
+          if (!gravity.active) gravity.beginOrb(walker.feet, camera, dir);
+        } else if (!rmb && gravity.active && gravity.phase === 'orbCharge') {
+          const orbMode = gravity.releaseOrb(walker.feet, camera, dir, handPos);
+          if (orbMode) {
+            cooldown = orbMode === 'fast' ? 1.55 : 2.6;
+            kick = orbMode === 'fast' ? 2.2 : 2.8;
+          }
+        } else if (down && cooldown <= 0 && !gravity.active) {
+          gravity.beginPress(gp, walker.feet, camera);
+          kick = 1.8;
+        } else if (!down && gravity.active && gravity.phase === 'press') {
+          const pressMode = gravity.releasePress();
+          if (pressMode) {
+            cooldown = pressMode === 'tap' ? 0.95 : 2.4;
+            kick = pressMode === 'tap' ? 2.6 : 3.6;
+          }
+        }
+        if (gravity.active) {
+          const gState = gravity.update(realDt, walker.feet, camera, dir, handPos, gp);
+          if (down && gravity.canAutoSlam) {
+            gravity.releasePress();
+            cooldown = 2.4;
+            kick = 3.6;
+          } else if (rmb && gravity.canAutoOrb) {
+            gravity.releaseOrb(walker.feet, camera, dir, handPos);
+            cooldown = 2.6;
+            kick = 2.8;
+          }
+          power = 1.5 + 1.4 * gState.charge;
+          circle = gState.phase === 'press' || gState.phase === 'orbCharge' ? 0.25 + 0.75 * gState.charge : 1.0;
+          if (gState.phase === 'slam') {
+            Object.assign(shock, { x: gState.origin.x, z: gState.origin.z, r: gState.radius, power: Math.max(shock.power, 1.4) });
+          }
+          const gl = gravity.light;
+          if (gl.power > 0.002) {
+            Object.assign(flash, { x: gl.x, y: gl.y, z: gl.z, power: gl.power, r: gl.radius, c: gl.colour });
+          }
+        }
+        hold = 0;
+      } else if (spell.key === 'railgun') {
+        // 超电磁炮（Railgun）：
+        // - 左键短按瞬射 / 长按硬币弹起三重电磁环蓄力 → 135m 金橙贯穿炮 + 7 道马赫音爆环 + 穿墙隧道拆楼；
+        // - 右键瞬发蓝白高速「电磁穿甲枪」（85m，0.55s 冷却）。
+        const handPos = handAt ? handAt('right', kirinHand, 'indexTip') : tip;
+        if (rmb && !down && cooldown <= 0 && railgun.phase !== 'charge') {
+          railgun.fireLance(handPos, dir, walker.feet);
+          cooldown = 0.55;
+          kick = 1.9;
+        } else if (down && cooldown <= 0 && !railgun.active) {
+          railgun.beginCharge(handPos, dir);
+          kick = 0.8;
+        } else if (!down && railgun.phase === 'charge') {
+          const mode = railgun.releaseShot(handPos, dir);
+          if (mode) {
+            cooldown = mode === 'full' ? 1.85 : 0.90;
+            kick = mode === 'full' ? 3.5 : 2.3;
+          }
+        }
+        if (railgun.active) {
+          const rState = railgun.update(realDt, handPos, dir, camera, walker.feet);
+          if (down && railgun.canAutoFire) {
+            railgun.releaseShot(handPos, dir);
+            cooldown = 1.85;
+            kick = 3.5;
+          }
+          power = 1.4 + 1.6 * rState.charge;
+          circle = rState.phase === 'charge' ? 0.25 + 0.75 * rState.charge : 1.0;
+          const rl = railgun.light;
+          if (rl.power > 0.002) {
+            Object.assign(flash, { x: rl.x, y: rl.y, z: rl.z, power: rl.power, r: rl.radius, c: rl.colour });
+          }
+        }
+        hold = 0;
       } else if (spell.key === 'senbon') {
         // 卍解·千本樱景严：按住落刀卍解（巨刃升起→碎为樱花刀刃环绕），松手花瓣洪流冲向准星并卷成漩涡。
         flat.set(dir.x, 0, dir.z); if (flat.lengthSq() < 1e-4) flat.set(0, 0, -1); else flat.normalize();
-        const sp = hit.none ? tmp.copy(camera.position).addScaledVector(flat, 40) : tmp.copy(hit.point);
+        const sp = hit.none ? tmp.copy(camera.position).addScaledVector(dir, 40) : tmp.copy(hit.point);
         const sd = Math.hypot(sp.x - camera.position.x, sp.z - camera.position.z);
         if (sd < 12) { sp.x = camera.position.x + flat.x * 12; sp.z = camera.position.z + flat.z * 12; }
         else if (sd > 85) { sp.x = camera.position.x + flat.x * 85; sp.z = camera.position.z + flat.z * 85; }
+        sp.y = Math.max(sp.y, world.ground(sp.x, sp.z), world.water);
         if (down && cooldown <= 0 && !senbon.active) senbon.begin(walker.feet, camera);
         if (senbon.active) {
           senbon.aim(sp);
@@ -1089,7 +1337,8 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
         else flat.normalize();
         const kp = hit.none ? tmp.copy(camera.position).addScaledVector(flat, 36) : tmp.copy(hit.point);
         const kDist = Math.hypot(kp.x - camera.position.x, kp.z - camera.position.z);
-        if (kDist < 18) { kp.x = camera.position.x + flat.x * 18; kp.z = camera.position.z + flat.z * 18; }
+        const kMin = hit.boss ? 8 : 18;
+        if (kDist < kMin) { kp.x = camera.position.x + flat.x * kMin; kp.z = camera.position.z + flat.z * kMin; }
         else if (kDist > 76) { kp.x = camera.position.x + flat.x * 76; kp.z = camera.position.z + flat.z * 76; }
         kp.y = Math.max(world.ground(kp.x, kp.z), world.water);
 
@@ -1167,10 +1416,13 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
           }
           power = Math.max(power, 1.4 + 0.8 * s.charge);
           circle = Math.max(circle, 0.3 + 0.62 * s.charge);
-          if (s.struck) {
+          if (s.struck && !sigilBossHit) {
+            sigilBossHit = true;
             Object.assign(flash, { x: s.target.x, y: s.target.y + 3, z: s.target.z, power: skySigil.white, r: 48, c: [0.8, 1.25, 2.8] });
-            strikeOrb(s.target, 13, 2.8, dir, 'sigil');
-            areaHit(s.target, 16, 2.9, dir, 'sigil');
+            strikeOrb(s.target, 16, 3.8, dir, 'sigil');
+            areaHit(s.target, 30, 8.2, dir, 'sigil');
+          } else if (!s.struck) {
+            sigilBossHit = false;
           }
         }
         hold = 0;
@@ -1284,10 +1536,38 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
       } else hold = 0;
 
       growth.update(dt, growthRadius ? target : null, growthRadius);
+      // Continue animating any already-released spell to completion when the player quick-switches to another spell!
+      tmp.copy(camera.position).addScaledVector(dir, 32);
+      if (spell.key !== 'railgun' && railgun.active) railgun.update(realDt, tip, dir, camera, walker.feet);
+      if (spell.key !== 'gravity' && gravity.active) gravity.update(realDt, walker.feet, camera, dir, tip, tmp);
+      if (spell.key !== 'haki' && haki.active) haki.update(realDt, walker.feet, camera, dir, tip);
+      if (spell.key !== 'senbon' && senbon.active) senbon.update(realDt, camera);
+      if (spell.key !== 'shinra' && shinra.active) shinra.update(realDt, camera);
+      if (spell.key !== 'kirin' && kirin.active) kirin.update(realDt, camera, tip);
+      if (spell.key !== 'babylon' && babylon.active) babylon.update(realDt, walker.feet, camera, tmp, dir);
+      if (spell.key !== 'jce' && jce.active) jce.update(realDt, walker.feet, camera);
+      if (spell.key !== 'susanoo' && susanoo.active) susanoo.update(realDt, walker, camera, tmp);
+      if (spell.key !== 'atomic' && atomic.active) atomic.update(realDt, camera);
+      if (spell.key !== 'sigil' && skySigil.active) {
+        const s = skySigil.update(realDt, camera, walker.feet);
+        if (s?.struck && !sigilBossHit) {
+          sigilBossHit = true;
+          strikeOrb(s.target, 16, 3.8, dir, 'sigil');
+          areaHit(s.target, 30, 8.2, dir, 'sigil');
+        } else if (!s?.struck) {
+          sigilBossHit = false;
+        }
+      } else if (!skySigil.active) {
+        sigilBossHit = false;
+      }
+      if (spell.key !== 'solar' && solar.phase !== 'idle') solar.update(realDt, false, false, walker.feet, dir);
+      if (spell.key !== 'bloom' && bloom.phase !== 'idle') bloom.update(realDt, false, false, walker.feet, dir);
+      if (spell.key !== 'quake' && quake.phase !== 'idle') quake.update(realDt, false, false, false, walker.feet, dir);
+      if (spell.key !== 'chibaku' && chibaku.active) chibaku.update(realDt, false, false, false, walker.feet, camera, dir, hit, tip);
       cast.key = spell.key;
       cast.blade = selectedBlade(spell.key);
-      cast.gesture = spell.key==='frost' && iceCast ? (iceStrike?'iceStrike':'iceCharge') : spell.key === 'quake' ? quake.gesture : spell.key === 'chibaku' ? chibaku.gesture : spell.key === 'red' ? red.gesture : spell.key === 'kirin' ? kirin.gesture : spell.key === 'shinra' ? shinra.gesture : spell.key === 'babylon' ? babylon.gesture : spell.key === 'jce' ? jce.gesture : spell.key === 'susanoo' ? susanoo.gesture : spell.key === 'domain' && domainM ? domainM.gesture : spell.key === 'sigil' ? skySigil.gesture : spell.key;
-      cast.holding = (spell.key === 'solar' && solar.phase === 'aim') || (spell.key === 'bloom' && bloom.phase === 'aim') || (spell.key === 'quake' && quake.phase === 'gather') || (spell.key === 'chibaku' && (chibaku.phase === 'gather' || chibaku.phase === 'hover')) || ((spell.key === 'fire' || spell.key === 'wind') && down && cooldown <= 0)
+      cast.gesture = spell.key==='frost' && iceCast ? (iceStrike?'iceStrike':'iceCharge') : spell.key === 'quake' ? quake.gesture : spell.key === 'chibaku' ? chibaku.gesture : spell.key === 'haki' ? haki.gesture : spell.key === 'gravity' ? gravity.gesture : spell.key === 'railgun' ? railgun.gesture : spell.key === 'red' ? red.gesture : spell.key === 'kirin' ? kirin.gesture : spell.key === 'shinra' ? shinra.gesture : spell.key === 'babylon' ? babylon.gesture : spell.key === 'jce' ? jce.gesture : spell.key === 'susanoo' ? susanoo.gesture : spell.key === 'domain' && domainM ? domainM.gesture : spell.key === 'sigil' ? skySigil.gesture : spell.key;
+      cast.holding = (spell.key === 'solar' && solar.phase === 'aim') || (spell.key === 'bloom' && bloom.phase === 'aim') || (spell.key === 'quake' && quake.phase === 'gather') || (spell.key === 'chibaku' && (chibaku.phase === 'gather' || chibaku.phase === 'hover')) || (spell.key === 'haki' && (haki.phase === 'walk' || haki.phase === 'clashCharge')) || (spell.key === 'gravity' && (gravity.phase === 'press' || gravity.phase === 'orbCharge')) || (spell.key === 'railgun' && railgun.phase === 'charge') || ((spell.key === 'fire' || spell.key === 'wind') && down && cooldown <= 0)
         || (spell.key === 'red' && red.phase === 'charge')
         || (spell.key === 'purple' && purpleM?.phase === 'charge')
         || (spell.key === 'kirin' && kirin.phase === 'gather')
@@ -1297,7 +1577,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
         || (spell.key === 'susanoo' && susanoo.phase === 'indraCharge')
         || (spell.key === 'domain' && domainM?.phase === 'choose');
       cast.charge = cast.holding
-        ? (spell.key === 'solar' ? solar.charge : spell.key === 'bloom' ? bloom.charge : spell.key === 'quake' ? quake.charge : spell.key === 'chibaku' ? chibaku.charge : spell.key === 'red' ? red.charge : spell.key === 'purple' ? purpleM?.charge ?? 0 : spell.key === 'kirin' ? kirin.charge : spell.key === 'shinra' ? shinra.charge : spell.key === 'senbon' ? senbon.charge : spell.key === 'babylon' ? babylon.charge : spell.key === 'jce' ? jce.charge : spell.key === 'susanoo' ? susanoo.charge : spell.key === 'domain' ? domainM?.charge ?? 0 : charge)
+        ? (spell.key === 'solar' ? solar.charge : spell.key === 'bloom' ? bloom.charge : spell.key === 'quake' ? quake.charge : spell.key === 'chibaku' ? chibaku.charge : spell.key === 'haki' ? haki.charge : spell.key === 'gravity' ? gravity.charge : spell.key === 'railgun' ? railgun.charge : spell.key === 'red' ? red.charge : spell.key === 'purple' ? purpleM?.charge ?? 0 : spell.key === 'kirin' ? kirin.charge : spell.key === 'shinra' ? shinra.charge : spell.key === 'senbon' ? senbon.charge : spell.key === 'babylon' ? babylon.charge : spell.key === 'jce' ? jce.charge : spell.key === 'susanoo' ? susanoo.charge : spell.key === 'domain' ? domainM?.charge ?? 0 : charge)
         : 0;
       cast.pour = spell.pour && (spell.key === 'growth' ? restoration.active : spell.key==='frost' ? iceStrike : down) ? spell.key : null; cast.target = cast.pour && target ? target : null;
       cast.spread = spell.key === 'frost' ? 1.2 + 4.3 * (1 - Math.exp(-hold * 0.55)) : 1.4 + 4.4 * (1 - Math.exp(-hold * 0.5));
@@ -1382,8 +1662,11 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
         const b = bolts[i];
         b.life += dt; b.v.y -= 3.2 * dt;
         const radius = 0.25 + 0.2 * b.big;
-        const contact = !b.meteor && ruin?.sweepBall(b.p, b.v, dt, radius);
-        b.p.addScaledVector(b.v, contact ? contact.time : dt);
+        let contact = !b.meteor && ruin?.sweepBall(b.p, b.v, dt, radius);
+        const targetTime=hunt && !b.meteor ? hunt.sweep(b.p,b.v,dt,radius) : null;
+        const beastHit=targetTime!==null && (!contact || targetTime<contact.time);
+        if(beastHit)contact=null;
+        b.p.addScaledVector(b.v, beastHit ? targetTime : contact ? contact.time : dt);
         if (!b.meteor) elements.bolt(b);
         if (b.mesh && b.tremors && b.tremors.length) {
           const left = (b.p.y - Math.max(world.ground(b.p.x, b.p.z), world.water)) / Math.max(1e-3, -b.v.y);
@@ -1418,7 +1701,9 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
         const floor = Math.max(world.ground(b.p.x, b.p.z), world.water);
         const inTree = world.trees.some((t, k) => k && t.burnt < 0.9 && t.clumps.some(([x, y, z, r]) => Math.hypot(x - b.p.x, y - b.p.y, z - b.p.z) < r * 0.75));
         const orbHit = strikeOrb(b.p, 0.35 + 0.3 * b.big, 0.8 + 0.85 * b.big, tmp.copy(b.v).normalize(), b.meteor ? 'meteor' : 'fire');
-        if (orbHit || b.p.y <= floor + 0.1 || inTree || b.life > 4 || contact || (b.meteor && ruin?.touches(b.p, radius))) {
+        const altarHit = !b.meteor && Boolean(altar?.hitBall?.(b.p, radius));
+        if (beastHit && !orbHit && !inTree && b.p.y>floor+.1) hunt.hit(b.big);
+        if (beastHit || orbHit || altarHit || b.p.y <= floor + 0.1 || inTree || b.life > 4 || contact || (b.meteor && ruin?.touches(b.p, radius))) {
           const wallHit = !orbHit && !inTree && b.p.y > floor + 0.1 ? contact : null;
           if (b.p.y < floor) b.p.y = floor;
           // 陨石是砸下来的：地上要留一个真坑（落在水里就是水柱，不放坑）
@@ -1463,11 +1748,13 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
       for (let i = gusts.length - 1; i >= 0; i--) {
         const g = gusts[i];
         g.t += dt; g.x += g.dx * g.speed * dt; g.z += g.dz * g.speed * dt;
+        if (g.aerial) g.y = Math.max(world.ground(g.x, g.z) + 0.3, g.y + (g.dy ?? 0) * g.speed * dt);
         const u = Math.min(1, g.t / g.life), fade = Math.min(1, g.t / 0.12) * (1 - Math.max(0, (u - 0.55) / 0.45) ** 2);
         const span = elements.gust(g, fade);
-        // Keep spray and leaves on the surface actually crossed by each wing.
+        const gustY = g.aerial ? g.y : Math.max(world.water, world.ground(g.x, g.z));
+        // Keep spray and leaves on the surface actually crossed by each wing (or mid-air when cast while flying!).
         const n = 38 * dt * fade * (g.wide / 4.5);
-        for (let q = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); q > 0; q--) { const s = rnd(span), back = Math.min(g.t*g.speed*.75,7) * Math.random(), up = Math.random(); fx.spawn({ kind: 5, x: g.x - g.dz * s - g.dx * back, y: Math.max(world.water,world.ground(g.x,g.z)) + 0.25 + 3.2 * up * up, z: g.z + g.dx * s - g.dz * back, vx: g.dx * g.speed * 1.15, vy: rnd(1.2), vz: g.dz * g.speed * 1.15, life: 0.35 + 0.3 * Math.random(), size: [0.016, 0.016], colour: [0.94, 1, 0.97], alpha: 0.5, rot: 55 + 70 * Math.random() }); }
+        for (let q = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); q > 0; q--) { const s = rnd(span), back = Math.min(g.t*g.speed*.75,7) * Math.random(), up = Math.random(); fx.spawn({ kind: 5, x: g.x - g.dz * s - g.dx * back, y: gustY + (g.aerial ? (up - 0.5) * 3.4 : 0.25 + 3.2 * up * up), z: g.z + g.dx * s - g.dz * back, vx: g.dx * g.speed * 1.15, vy: g.aerial ? (g.dy ?? 0) * g.speed + rnd(1.4) : rnd(1.2), vz: g.dz * g.speed * 1.15, life: 0.35 + 0.3 * Math.random(), size: [0.016, 0.016], colour: [0.94, 1, 0.97], alpha: 0.5, rot: 55 + 70 * Math.random() }); }
         const lifted = dt * fade * (48 + 38 * span / 9);
         for (let q = Math.floor(lifted + Math.random()); q > 0; q--) {
           const s = rnd(span), x = g.x - g.dz*s, z = g.z + g.dx*s;
@@ -1497,6 +1784,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
           for (let q = 0; q < 130; q++) { const [x, cy, z, r] = tree.clumps[Math.floor(Math.random() * tree.clumps.length)]; fx.spawn({ kind: 4, x: x + rnd(r), y: cy + rnd(r * 0.6), z: z + rnd(r), vx: g.dx * (8 + 10 * Math.random()) + rnd(3), vy: 1 + 3 * Math.random(), vz: g.dz * (8 + 10 * Math.random()) + rnd(3), life: 1.6 + 1.4 * Math.random(), size: [0.13, 0.13], colour: tree.frost > 0.5 ? [0.85, 0.94, 1] : [0.3 + 0.3 * Math.random(), 0.62, 0.12], grav: -3.5, drag: 0.7, rot: Math.random() * 6.283, spin: rnd(9) }); }
         }
         fire.fan(g.x, g.z, g.dx, g.dz, g.wide);
+        if (!g.hit.has('altar') && altar?.hitArea?.(V(g.x, world.ground(g.x, g.z) + 2, g.z), g.wide, 1.0, V(g.dx, 0, g.dz), 'wind')) g.hit.add('altar');
         const strength = (g.wide - 4.5) / 4.5;
         ruin?.push(g.x, g.z, g.dx, g.dz, span, 20 * fade, dt, strength, g.t * g.speed);
         ruin?.gust(g.x, g.z, g.dx, g.dz, span, strength);
@@ -1510,7 +1798,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
       // --- light, the seal, the shock in the grass, and the staff ---
       lit = false;
       {
-        const wish = Math.max(solar.dark, bloom.dark, chibaku.dark, atomic.active ? atomic.dark : 0, skySigil.dark, kirin.dark, shinra.dark, babylon.dark, jce.dark, susanoo.dark, domainM?.dark ?? 0);
+        const wish = Math.max(solar.dark, bloom.dark, chibaku.dark, haki.dark, gravity.dark, railgun.dark, atomic.active ? atomic.dark : 0, skySigil.dark, kirin.dark, shinra.dark, babylon.dark, jce.dark, susanoo.dark, domainM?.dark ?? 0);
         atomicDim += (wish - atomicDim) * Math.min(1, dt * 2.6);
         // 用原版自己的黄昏机制：天压暗，地平线留一圈火光和金色的芒
         world.eclipse?.(0, Math.min(0.94, atomicDim * 1.18), Math.min(0.22, atomicDim * 0.32));
@@ -1534,9 +1822,50 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
       giant?.update(realDt);
       standWorld.update(realDt, walker.feet, dir, standWorldOn && spell.key === 'theworld', rmb, false);
       hole.update(dt, realDt, camera.position);
+      if (hole.phase === 'open' || hole.phase === 'shut') {
+        holeTickAcc += realDt;
+        if (holeTickAcc >= 0.42) {
+          holeTickAcc = 0;
+          areaHit(hole.ground, 38, 2.2, null, 'singularity');
+        }
+      } else {
+        holeTickAcc = 0;
+      }
+      if (hole.phase === 'burst' && holeWasPhase !== 'burst') {
+        areaHit(hole.ground, 54, 9.5, null, 'singularity');
+      }
+      holeWasPhase = hole.phase;
+
       gather?.update(dt, realDt, camera);
+      if (gather) {
+        if (gather.phase === 'after' && gatherWasPhase !== 'after') {
+          areaHit(gather.ground, Math.max(48, gather.radius * 5.0), 11.5, null, 'gather');
+        }
+        gatherWasPhase = gather.phase;
+      }
+
       zenith?.update(dt, realDt, camera);
+      if (zenith) {
+        if (zenith.phase === 'after' && zenithWasPhase !== 'after') {
+          areaHit(zenith.ground, Math.max(26, zenith.reach * 1.8), 10.5, null, 'zenith');
+        }
+        zenithWasPhase = zenith.phase;
+      }
+
       twister.update(dt, realDt, camera.position);
+      if (twister.phase === 'slam' && twisterWasPhase !== 'slam') {
+        areaHit(twister.base, 18, 4.8, null, 'tornado');
+      }
+      if (twister.phase === 'live') {
+        twisterTickAcc += realDt;
+        if (twisterTickAcc >= 0.36) {
+          twisterTickAcc = 0;
+          areaHit(twister.base, 16, 1.9, null, 'tornado');
+        }
+      } else {
+        twisterTickAcc = 0;
+      }
+      twisterWasPhase = twister.phase;
       const hl = hole.light.power >= twister.light.power ? hole.light : twister.light, bl0 = blast.light.power >= hl.power ? blast.light : hl, bl1 = gather && gather.light.power > bl0.power ? gather.light : bl0, bl = zenith && zenith.light.power > bl1.power ? zenith.light : bl1;
       if (bl.power > flash.power * flash.power) lamp(1, bl.x, bl.y, bl.z, bl.r, bl.c, bl.power); else lamp(1, flash.x, flash.y, flash.z, flash.r, flash.c, flash.power * flash.power);
       const [ground, tree] = fire.lamps();

@@ -262,6 +262,7 @@ export function createBlue({ scene, world, fx, ruin, camera, handAt, isThird, sa
   let releasedTotal = 0;
   let struckFlash = 0;
   let lastHit = null;
+  let impactDmgTick = 0;
 
   function mark(what, data = {}) {
     eventSerial++;
@@ -524,6 +525,7 @@ export function createBlue({ scene, world, fx, ruin, camera, handAt, isThird, sa
     power = 1.35 + 0.35 * charge;
     impactSerial++;
     impactOrbiting = false;
+    impactDmgTick = 0;
     smallImpact = 0;
     impactRadius = BALL_BASE;
     stability = 105 + 120 * charge;
@@ -533,6 +535,7 @@ export function createBlue({ scene, world, fx, ruin, camera, handAt, isThird, sa
     lastHit = null;
     shakeNow = 0.65 + 0.4 * charge;
     spawnImpactDebris();
+    try { onAreaHit?.(impactAt, 12 + 8 * charge, 3.4 + 2.4 * charge, aimDir, 'blue'); } catch (e) {}
     cue('blueImpact', { point: impactAt, charge });
   }
 
@@ -855,6 +858,11 @@ export function createBlue({ scene, world, fx, ruin, camera, handAt, isThird, sa
       impactRadius = Math.max(impactRadius, radiusNow() * 0.88);
     }
     ownAttract(impactAt, 64 + 78 * arrive, 14 + 16 * arrive);
+    impactDmgTick += dt;
+    if (impactDmgTick >= 0.38) {
+      impactDmgTick = 0;
+      try { onAreaHit?.(impactAt, 13 + 8 * charge, 1.55 + 0.95 * charge, aimDir, 'blue'); } catch (e) {}
+    }
     setLens(impactAt, lensRadius(impactAt, 0.052 + 0.025 * arrive, 3.4) * (0.7 + 0.3 * hold), (0.62 + 0.45 * arrive) * hold, (0.022 + 0.034 * arrive) * hold, 18 + 13 * arrive);
     Object.assign(light, {
       x: centre.x, y: centre.y, z: centre.z,

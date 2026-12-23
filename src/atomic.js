@@ -262,7 +262,7 @@ function basicAdditive(colour, opacity = 1) {
   });
 }
 
-export function createAtomic({ scene, world, fx, ruin, isThird }) {
+export function createAtomic({ scene, world, fx, ruin, isThird, onAreaHit = null }) {
   const group = new THREE.Group();
   group.visible = false;
   scene?.add(group);
@@ -1064,11 +1064,15 @@ export function createAtomic({ scene, world, fx, ruin, isThird }) {
       if (struck && state.impactStage === 0) {
         try { world.dig?.(state.origin.x, state.origin.z, 24, 6.2, { plan:state.craterPlans[0] }); } catch {}
         try { ruin?.blast?.(V(state.origin.x, state.originGround + 1.5, state.origin.z), 36, 9.2); } catch {}
+        try { onAreaHit?.(V(state.origin.x, state.originGround + 1.5, state.origin.z), 46, 14.5, null, 'atomic'); } catch {}
         state.impactStage = 1;
       } else if (struck && state.impactStage <= 8 && burstAge >= 0.05 + (state.impactStage - 1) * 0.06) {
         const [hx, hz] = state.ringHoles[state.impactStage - 1];
         try { world.dig?.(hx, hz, 7.6, 5.2, { plan:state.craterPlans[state.impactStage] }); } catch {}
         try { ruin?.blast?.(V(hx, state.originGround + 1.2, hz), 14, 5.4); } catch {}
+        if (state.impactStage === 4) {
+          try { onAreaHit?.(V(state.origin.x, state.originGround + 1.5, state.origin.z), 54, 4.5, null, 'atomic'); } catch {}
+        }
         state.impactStage++;
       } else if (struck && state.impactStage === 9 && burstAge >= 0.55) {
         try { ruin?.heave?.(state.origin.x, state.origin.z, 36, { sods: 140, clods: 340, power: 3.2, up: 3.0 }); } catch {}

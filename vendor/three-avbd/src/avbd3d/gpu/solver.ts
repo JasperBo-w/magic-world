@@ -463,6 +463,8 @@ export class GpuSolver3D {
   readonly params: GpuParams3D = gpuParams3D();
   private bodyStaging: { buf: GPUBuffer; size: number; busy: boolean } | null = null;
   private jointStaging: { buf: GPUBuffer; size: number; busy: boolean } | null = null;
+  private breakPipeline?: GPUComputePipeline;
+  private breakFlags?: { source: GPUBuffer; output: GPUBuffer; group: GPUBindGroup };
 
   bodyCount = 0;
   readonly bodyCapacity: number;
@@ -518,6 +520,8 @@ export class GpuSolver3D {
    * for clashing colours; see docs/FINDINGS.md for the earlier scheduling race and validation.
    */
   fuseSparseColors = false;
+  /** Upper bound for the fine level relative to the coarse cell size. */
+  fineCellRatio = 0.45;
   private useSparseColors = false;
   private tailBodies = Infinity;
   private shrinkVotes = 0;
@@ -1082,7 +1086,7 @@ export class GpuSolver3D {
       for (let i = 0; i < n; i++) if (this.bodies[i].dynamic) this.movingRadiiScratch[movingCount++] = radii[i];
       const moving = this.movingRadiiScratch.subarray(0, movingCount);
       const rawFine = moving.length ? largestSmall(moving) : maxSmall;
-      const target = moving.length ? Math.min(maxSmall * 0.45, rawFine) : maxSmall;
+      const target = moving.length ? Math.min(maxSmall * this.fineCellRatio, rawFine) : maxSmall;
       let fine = 0;
       for (let i = 0; i < n; i++) if (radii[i] <= target) fine = Math.max(fine, radii[i]);
       this.fineCellSize = this.cellSize;
@@ -1830,6 +1834,41 @@ export class GpuSolver3D {
     return this.readCached('joint', this.jointBuffer, this.jointCount * JOINT_FLOATS * 4);
   }
 
+  /** Same two stiffness fields as decodeJoint. Keep the slot order, including holes. */
+  async readJointBreaks(): Promise<Float32Array> {
+    if (!this.jointCount) return new Float32Array(0);
+    const d = this.device;
+    const pipeline = this.breakPipeline ??= d.createComputePipeline({
+      label: 'joint break flags', layout: 'auto',
+      compute: { entryPoint: 'breakFlags', module: d.createShaderModule({ code: `
+        @group(0) @binding(0) var<storage, read> joints: array<f32>;
+        @group(0) @binding(1) var<storage, read_write> flags: array<f32>;
+        @compute @workgroup_size(128)
+        fn breakFlags(@builtin(global_invocation_id) id: vec3<u32>) {
+          if (id.x >= arrayLength(&flags)) { return; }
+          let o = id.x * ${JOINT_FLOATS}u;
+          flags[id.x] = select(0.0, 1.0, joints[o + ${J_PEN_LIN + 3}u] == 0.0 &&
+                                          joints[o + ${J_PEN_ANG + 3}u] == 0.0);
+        }` }) },
+    });
+    if (this.breakFlags?.source !== this.jointBuffer) {
+      this.breakFlags?.output.destroy();
+      const output = d.createBuffer({ size: this.jointCapacity * 4, usage: storageUsage() });
+      const group = d.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [
+        { binding: 0, resource: { buffer: this.jointBuffer } },
+        { binding: 1, resource: { buffer: output } },
+      ] });
+      this.breakFlags = { source: this.jointBuffer, output, group };
+    }
+    const encoder = d.createCommandEncoder();
+    const pass = encoder.beginComputePass();
+    pass.setPipeline(pipeline);
+    pass.setBindGroup(0, this.breakFlags.group);
+    pass.dispatchWorkgroups(Math.ceil(this.jointCount / 128));
+    pass.end();
+    return this.readCached('joint', this.breakFlags.output, this.jointCount * 4, undefined, encoder);
+  }
+
   async readCounters(): Promise<GpuCounters3D> {
     const c = new Uint32Array(await this.read(this.counterBuffer, COUNTER_WORDS * 4));
     return { tailBodies: c[C_TAIL_BODIES], pairs: c[C_PAIRS], contacts: c[C_CONTACTS], manifolds: c[C_MANIFOLDS], overflow: c[C_OVERFLOW], clashes: c[C_CLASHES], colors: c[C_NUM_COLORS] };
@@ -1941,7 +1980,7 @@ export class GpuSolver3D {
     );
   }
 
-  private async readCached(slot: 'body' | 'joint', buffer: GPUBuffer, size: number, into?: Float32Array): Promise<Float32Array> {
+  private async readCached(slot: 'body' | 'joint', buffer: GPUBuffer, size: number, into?: Float32Array, commands?: GPUCommandEncoder): Promise<Float32Array> {
     if (size === 0) return into ?? new Float32Array(0);
     let entry = slot === 'body' ? this.bodyStaging : this.jointStaging;
     const reuse = !entry || !entry.busy;
@@ -1962,14 +2001,14 @@ export class GpuSolver3D {
     } else {
       staging = this.device.createBuffer({ size, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
     }
-    const encoder = this.device.createCommandEncoder();
+    const encoder = commands ?? this.device.createCommandEncoder();
     encoder.copyBufferToBuffer(buffer, 0, staging, 0, size);
     this.device.queue.submit([encoder.finish()]);
     let mapped = false;
     try {
-      await staging.mapAsync(GPUMapMode.READ);
+      await staging.mapAsync(GPUMapMode.READ, 0, size);
       mapped = true;
-      const range = staging.getMappedRange();
+      const range = staging.getMappedRange(0, size);
       if (into) {
         into.set(new Float32Array(range, 0, size >> 2));
         return into;
@@ -2011,6 +2050,7 @@ export class GpuSolver3D {
   }
 
   destroy(): void {
+    this.breakFlags?.output.destroy();
     this.collisionBackend?.destroy();
     this.collisionBackend = null;
     if (this.ownsBodyBuffer) this.bodyBuffer.destroy();

@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星泉以外 · Small Magic 大陆构想图</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ivory:#f6edcd;--muted:#b5c5b8;--gold:#e3bd75;--line:#a88c585e;--serif:"Noto Serif SC","Songti SC","SimSun",serif}
+body{margin:0;background:radial-gradient(ellipse at 32% 18%,#203737 0,transparent 65%),#0d191e;color:var(--ivory);font:15px/1.7 "Microsoft YaHei",sans-serif}
+main{width:min(1590px,96vw);margin:0 auto;padding:clamp(12px,2.4vh,32px) 0}
+header,footer,.controls{display:flex;align-items:center;justify-content:space-between;gap:15px}
+header{padding:0 4px 15px}
+.brand,.kicker,.motto{font:600 12px/1.6 Georgia,var(--serif);letter-spacing:.24em;color:var(--gold)}
+.brand{display:flex;align-items:center;gap:12px;font-size:14px;white-space:nowrap}
+.brand svg{width:32px;height:38px}
+.motto{letter-spacing:.12em;font-weight:400;color:#c1c5b0}
+.atlas{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,24vw,368px);border:1px solid #967b48;box-shadow:0 22px 60px #0005;background:#112025}
+.map{position:relative;min-width:0;display:grid;align-items:center;background:#102b34;isolation:isolate}
+.map>svg{width:100%;display:block}
+.map:after{content:"";pointer-events:none;position:absolute;inset:6px;border:1px solid #ffe9a239;box-shadow:0 0 0 6px #0a171c4f}
+aside{position:relative;display:flex;flex-direction:column;padding:clamp(20px,2.2vw,40px);border-left:1px solid #a88c58a6;background:radial-gradient(ellipse at top right,#31444166,transparent 56%),linear-gradient(120deg,#192b2c,#111d23)}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:var(--serif);font-weight:600;letter-spacing:.09em;line-height:1.3}
+h1{font-size:clamp(31px,2.9vw,48px);margin:.18em 0 .26em;color:#ffedbd}
+.intro,.status,footer{color:var(--muted);font-size:13px;letter-spacing:.02em}
+.rule{display:flex;align-items:center;gap:10px;margin:clamp(15px,2.55vh,28px) 0;color:var(--gold);font-size:13px}
+.rule:before,.rule:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,#c4ac75a6)}
+.rule:after{transform:rotate(180deg)}
+h2{font-size:clamp(23px,2vw,34px);margin:6px 0 12px}
+.story{font:500 clamp(15px,1.15vw,18px)/1.95 var(--serif);color:#e4e4ce;text-align:justify}
+.story + .story{margin-top:10px}
+.status{margin:16px 0 18px;border-left:2px solid #8ebba0;padding-left:12px}
+.controls{margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+button{cursor:pointer;background:none;border:0;font:inherit;padding:0;color:var(--gold)}
+button:hover{color:#fff5ce}
+button:focus-visible{outline:1px solid #ffe19b;outline-offset:4px}
+.arrow{font:24px Georgia,serif;padding:4px 8px}
+#next{white-space:nowrap;font-size:14px}
+footer{padding:12px 3px;line-height:1.6;font-size:12px}
+footer .key{display:inline-flex;gap:16px;white-space:nowrap}
+.key i{display:inline-block;width:7px;height:7px;margin:0 6px 1px 0;background:#f4d58b;transform:rotate(45deg)}
+.key span+span i{background:#78ccc1}
+.landmark{cursor:pointer;outline:none}
+.landmark .plaque{stroke:#aa9d6d;stroke-width:1.25;fill:#122428;fill-opacity:.95}
+.landmark text,.minor,.seaText{font-family:var(--serif);text-anchor:middle;pointer-events:none}
+.landmark text{font-weight:bold;letter-spacing:2.5px;fill:#faf0c9;font-size:23px}
+.landmark .beacon{opacity:0}
+.landmark[aria-pressed="true"] .beacon,.landmark:hover .beacon,.landmark:focus-visible .beacon{opacity:1}
+.landmark[aria-pressed="true"] .plaque,.landmark:hover .plaque,.landmark:focus-visible .plaque{fill:#f3d495;stroke:#fff0c8;stroke-width:2}
+.landmark[aria-pressed="true"] text,.landmark:hover text,.landmark:focus-visible text{fill:#172a2c}
+.minor{font-size:16px;fill:#ffedbd;letter-spacing:2px;paint-order:stroke;stroke:#122929;stroke-width:4px;stroke-linejoin:round}
+.seaText{fill:#a2c7c2;font-size:20px;letter-spacing:10px;opacity:.8}
+.road{fill:none;stroke:#dfcda0;stroke-width:2.5;stroke-dasharray:3 6;stroke-linecap:round;opacity:.75}
+.road.active{opacity:1;stroke:#ffe298;stroke-width:4;stroke-dasharray:5 7}
+@media(max-width:1040px){.atlas{grid-template-columns:1fr}aside{border:0;border-top:1px solid var(--line);padding:24px;display:grid;grid-template-columns:31% 1fr;column-gap:30px;align-content:start}.rule{display:none}#detail{grid-column:2;grid-row:1/3}.controls{align-self:end;grid-row:2;grid-column:1}.status{margin-bottom:0}.story{font-size:16px}main{width:min(940px,96vw)}}
+@media(max-width:660px){main{width:100%;padding-top:8px}.atlas{border-left:0;border-right:0}header,footer{padding:6px 14px 12px}.brand{font-size:12px;gap:6px;letter-spacing:.13em}.brand svg{width:23px;height:28px}.motto{font-size:11px;letter-spacing:0}aside{display:flex;padding:20px}.intro{font-size:12px}h1{font-size:26px}h2{font-size:24px;margin-bottom:6px}.rule{display:flex;margin:9px 0}footer{flex-direction:column;align-items:start;gap:4px;padding-top:12px}.status{margin:12px 0 16px}.map:after{inset:3px}.landmark text{font-size:27px;letter-spacing:1px}.minor{font-size:19px}.story{font-size:15px;line-height:1.74}.story+.story{margin-top:6px}}
+</style>
+<main>
+<header>
+  <div class="brand"><svg viewBox="-22 -25 44 50" aria-hidden="true" fill="none" stroke="currentColor"><ellipse rx="15" ry="15"/><path d="M0-24 4-5 20 0 4 5 0 24-4 5-20 0-4-5Z" fill="#dfbf78"/><path d="M-12-12 12 12M12-12-12 12"/><circle r="3" fill="#173037"/></svg>SMALL MAGIC</div>
+  <div class="motto">高魔西幻　/　大陆构想图</div>
+</header>
+<div class="atlas">
+<div class="map">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 772" role="group" aria-label="从星泉城前往四方的概念地图，选择地标阅读设想">
+<defs>
+ <linearGradient id="sea" x2=".6" y2="1"><stop stop-color="#102732"/><stop offset=".54" stop-color="#214355"/><stop offset="1" stop-color="#0e2534"/></linearGradient>
+ <radialGradient id="ground"><stop stop-color="#859366"/><stop offset=".35" stop-color="#637955"/><stop offset=".75" stop-color="#405e4b"/><stop offset="1" stop-color="#374f45"/></radialGradient>
+ <radialGradient id="cold"><stop stop-color="#9cb4ae"/><stop offset="1" stop-color="#728f9300"/></radialGradient>
+ <radialGradient id="wood"><stop stop-color="#0d3932"/><stop offset=".7" stop-color="#205649"/><stop offset="1" stop-color="#1d544700"/></radialGradient>
+ <radialGradient id="glow"><stop stop-color="#fae59e" stop-opacity=".9"/><stop offset=".5" stop-color="#ffdc8570"/><stop offset="1" stop-color="#ffdc8500"/></radialGradient>
+ <radialGradient id="stream"><stop stop-color="#b8fff4"/><stop offset=".5" stop-color="#42dddc99"/><stop offset="1" stop-color="#42dddc00"/></radialGradient>
+ <linearGradient id="falls" x2="0" y2="1"><stop stop-color="#d3ffff"/><stop offset=".45" stop-color="#62f6e2"/><stop offset="1" stop-color="#6fd8e000"/></linearGradient>
+ <radialGradient id="rim"><stop offset=".63" stop-color="#071b2100"/><stop offset="1" stop-color="#07162083"/></radialGradient>
+ <pattern id="waves" width="54" height="34" patternUnits="userSpaceOnUse"><path d="M2 8q6-3 12 0t12 0m4 17q5-3 11 0t10 0" fill="none" stroke="#94c8ce" opacity=".14"/></pattern>
+ <filter id="paper" x="0" y="0" width="100%" height="100%"><feTurbulence baseFrequency=".62" numOctaves="3" seed="21" type="fractalNoise"/><feColorMatrix type="saturate" values="0"/></filter>
+ <filter id="shad" x="-35%" y="-45%" width="180%" height="210%"><feDropShadow dx="1" dy="5" stdDeviation="3" flood-color="#071a1e" flood-opacity=".7"/></filter>
+ <path id="land" d="M185-20L219 9 202 24 232 52 239 82 216 108 228 132 190 158 185 179 121 188 79 221 97 230 73 250 38 249 4 273-20 268V451L40 428 74 440 90 467 128 472 146 496 112 527 139 543 168 540 185 566 199 553 237 572 234 595 276 603 286 633 325 632 338 604 369 640 379 686 360 701 385 750 378 795H842L848 769 903 731 885 704 929 676 919 656 942 648 936 627 902 602 933 572 977 588 1011 571 1047 538 1040 513 1007 488 1012 471 982 478 943 453 973 437 971 406 1011 372 1041 376 1032 353 1100 319V149L1032 180 984 157 965 118 997 89 968 80 933 93 906 71 914 49 848 51 811 15 807-20ZM24 498l26-14 26 22-12 17-37-4ZM239 649l25-16 11 22-9 17-31 12ZM319 704l9-16 12 24-17 10ZM947 104l16-18 8 9-13 15ZM971 616l15-9 11 15-13 10Z"/>
+ <clipPath id="inside"><use href="#land"/></clipPath>
+ <path id="river" d="M478 78Q450 161 471 202T432 291Q384 307 402 347T369 413Q335 458 388 474Q445 491 423 534T457 589Q513 602 486 640T502 703Q548 733 498 788"/>
+ <path id="eastRiver" d="M904 292Q896 353 802 374T792 479Q801 516 728 518T643 568Q624 600 555 590L474 600"/>
+ <g id="pine"><path d="M0-20-6-9-3-10-9-2-5-3-11 4Q-3 8 11 4L5-3 9-2 3-10 6-9Z" fill="#153b36" stroke="#20382c" stroke-width=".9"/><path d="M0-19-5-10-2-11-7-3-3-5-9 3 0 0Z" fill="#6f966d"/><path d="M0-11V8" stroke="#223c32" stroke-width="1.5"/></g>
+ <g id="peak"><path d="M-49 5-29-13-21-29-16-28-3-58 6-44 10-45 23-24 29-23 45 1 10 6Z" fill="#354d49" stroke="#293f39" stroke-width="1.35"/><path d="M-49 5-29-13-21-29-16-28-3-58-2-36-9-24-7-21-16-7-10-9-16 1Z" fill="#a7a680"/><path d="M-3-58 6-44 10-45 23-24 12-29 17-16 2-37-3-28-4-38-16-28Z" fill="#d9d8b9"/><path d="M-3-58-4-38-16-28-9-43Z" fill="#fff3cd"/><path d="M-36 0-22-15M-30 1-19-13M-24 2-17-7M4-24 18-2M9-22 23-2M14-21 29-4M25-17 35-5" stroke="#1e3937" stroke-width="1.3" opacity=".7"/></g>
+ <g id="spire" stroke="#263337" stroke-linejoin="round" stroke-width="1.6"><path d="M-10 0V-46H10V0Z" fill="#ceb782"/><path d="M0-45H10V0H0Z" fill="#80604a"/><path d="M-13-45-3-68 0-83 4-66 13-45Z" fill="#2a5661"/><path d="M-13-45-3-68 0-83 0-47Z" fill="#659592"/><path d="M-13-45H13M-11-39H11" stroke="#f4d497" stroke-width="2.5"/><path d="M-6-23V-32Q-4-36-2-32V-23Z" fill="#fff4a3"/><path d="M5-22V-32" stroke="#ffda7f" stroke-width="2"/><circle cy="-83" r="2.5" fill="#ffe7a3" stroke-width=".8"/></g>
+ <g id="house" stroke="#293737" stroke-width="1.4"><path d="M-10 0V-12L-4-21 11-12V0Z" fill="#d0b887"/><path d="M-4-21 7-21 14-10H3Z" fill="#854533"/><path d="M-13-10-4-21 3-10" fill="none" stroke="#82412c" stroke-width="3"/><path d="M-4 0V-7M5-6H9" stroke="#3f4741" stroke-width="3"/></g>
+ <g id="spark"><path d="M0-12 2-2 10 0 2 2 0 12-2 2-10 0-2-2Z" fill="#fff1af"/></g>
+</defs>
+<rect width="1080" height="772" fill="url(#sea)"/><rect width="1080" height="772" fill="url(#waves)"/>
+<g stroke-linejoin="round" fill="none"><use href="#land" stroke="#597f83" stroke-width="34" opacity=".2"/><use href="#land" stroke="#7ab3ae" stroke-width="21" opacity=".18"/><use href="#land" stroke="#b2ceae" stroke-width="10" opacity=".25"/><use href="#land" stroke="#dfd29e" stroke-width="3.5" fill="url(#ground)"/></g>
+<g clip-path="url(#inside)">
+ <ellipse cx="561" cy="68" rx="434" ry="248" fill="url(#cold)"/>
+ <ellipse cx="186" cy="341" rx="228" ry="211" fill="url(#wood)"/>
+ <ellipse cx="901" cy="287" rx="227" ry="259" fill="url(#cold)"/>
+ <g id="fields"></g>
+ <g fill="none" stroke-linecap="round"><use href="#river" stroke="#c4c096" stroke-width="14"/><use href="#river" stroke="#235264" stroke-width="11"/><use href="#river" stroke="#62a3ab" stroke-width="5"/><use href="#eastRiver" stroke="#cabf8b" stroke-width="9"/><use href="#eastRiver" stroke="#245865" stroke-width="7"/><use href="#eastRiver" stroke="#75bcbb" stroke-width="3"/></g>
+ <g id="ranges"></g><g id="groves"></g>
+</g>
+<g id="roads">
+ <path id="road-north" class="road" d="M516 408C476 364 502 309 535 279S500 237 576 172"/>
+ <path id="road-west" class="road" d="M492 425C438 407 430 453 367 449S305 469 280 416S315 362 231 333"/>
+ <path id="road-east" class="road" d="M566 414C608 368 657 461 713 423S754 373 765 338S830 342 875 302"/>
+ <path id="road-south" class="road" d="M543 457C521 493 595 516 575 556S578 638 655 635"/>
+</g>
+<g id="details"></g>
+<g transform="translate(103 102)" stroke="#cebd88" stroke-width="1.25" fill="none">
+ <circle r="52"/><circle r="45" stroke-dasharray="1 5"/><circle r="37"/>
+ <path d="M-34-34 0-12 34-34 12 0 34 34 0 12-34 34-12 0Z" fill="#826f4d"/>
+ <path d="M0-63 10-10 64 0 10 10 0 63-10 10-64 0-10-10Z" fill="#1e3940"/>
+ <path d="M0-63V0L-10-10ZM64 0H0L10-10ZM0 63V0L10 10ZM-64 0H0L-10 10Z" fill="#eccd85"/>
+ <circle r="6" fill="#debe75"/><text y="-70" fill="#ecdaac" text-anchor="middle" stroke="none" font-family="Georgia" font-size="17">N</text>
+</g>
+<g class="seaText"><text transform="translate(140 658) rotate(23)">暮 潮 海</text><text transform="translate(997 702) rotate(-48)">蓝 湾</text></g>
+<rect width="1080" height="772" fill="url(#rim)" pointer-events="none"/>
+<rect width="1080" height="772" filter="url(#paper)" opacity=".12" style="mix-blend-mode:soft-light" pointer-events="none"/>
+<g id="landmarks"></g>
+<g stroke="#dfca93" stroke-width="1.4" fill="none" opacity=".85" pointer-events="none"><path id="corner" d="M14 88V14H88M14 50 50 14M14 34 34 14M22 22H49V49H22Z"/><use href="#corner" transform="translate(1080) scale(-1 1)"/><use href="#corner" transform="translate(0 772) scale(1 -1)"/><use href="#corner" transform="translate(1080 772) scale(-1)"/></g>
+</svg>
+</div>
+<aside>
+ <div><div class="kicker">THE FIRST JOURNEY</div><h1>星泉以外</h1><p class="intro">选一处地标，想象你的第一段远行。</p></div>
+ <div class="rule" aria-hidden="true">✦</div>
+ <div id="detail" aria-live="polite" aria-atomic="true">
+  <p class="kicker" id="region"></p><h2 id="title"></h2>
+  <p id="story" class="story"></p><p class="story" id="choice"></p><p id="status" class="status"></p>
+ </div>
+ <nav class="controls" aria-label="浏览地区"><button id="prev" class="arrow" aria-label="上一个地区">←</button><button id="next"></button></nav>
+</aside>
+</div>
+<footer><span>世界观讨论稿　·　地名、方位和旅程均为设想。图中距离不代表游戏比例。</span><span class="key"><span><i></i>可选旅途</span><span><i></i>水脉</span></span></footer>
+</main>
+<script>
+'use strict'
+const el=id=>document.getElementById(id)
+const use=(id,x,y,s=1)=>'<use href="#'+id+'" transform="translate('+x+' '+y+') scale('+s+')"/>'
+let seed=3471
+function rand(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+const n=(x)=>Math.round(x*10)/10
+function terrain(){
+  let fields='',ranges='',groves=''
+  for(let i=0;i<1450;i++){
+    const x=n(rand()*1080),y=n(rand()*772),w=n(7+rand()*20)
+    fields+='<path d="M'+x+' '+y+'q'+w+' -7 '+2*w+' -3" fill="none" stroke="'+(rand()>.5?'#e1cf8c':'#182f35')+'" opacity=".13" stroke-width="'+n(.6+rand()*1.4)+'"/>'
+  }
+  for(const [x,y,dx,dy,k,h] of [[242,106,46,-4,16,1.25],[321,157,49,-4,13,1.12],[470,192,53,-3,6,.82],[846,123,29,25,7,.85],[899,404,27,18,7,.82],[40,341,4,28,5,.85],[249,562,40,19,6,.63],[670,759,39,-13,7,.82],[304,246,24,-17,5,.55]]){
+    for(let i=0;i<k;i++)ranges+=use('peak',n(x+i*dx+rand()*18),n(y+i*dy+rand()*19),n(h*(.65+rand()*.9)))
+  }
+  const trees=[]
+  for(const [x,y,rx,ry,k] of [[193,322,166,135,290],[270,183,90,42,29],[702,264,102,62,68],[355,356,32,69,25],[907,505,103,67,52],[737,551,64,33,28],[376,525,89,40,38],[435,713,86,53,27],[574,721,70,43,25],[807,698,89,61,25],[442,208,37,35,19],[612,327,34,28,18],[987,240,63,41,32]]){
+    for(let i=0;i<k;i++){
+      const a=rand()*Math.PI*2,r=Math.sqrt(rand())
+      trees.push([n(x+Math.cos(a)*rx*r),n(y+Math.sin(a)*ry*r),n(.42+rand()*.8)])
+    }
+  }
+  for(const t of trees.sort((a,b)=>a[1]-b[1]))groves+=use('pine',...t)
+  el('fields').innerHTML=fields;el('ranges').innerHTML=ranges;el('groves').innerHTML=groves
+}
+function details(){
+  const label=(x,y,name)=>'<text class="minor" x="'+x+'" y="'+y+'">'+name+'</text>'
+  el('details').innerHTML=`
+    <g transform="translate(717 420)" stroke="#2d3e38" stroke-width="1.8" stroke-linejoin="round">
+      <path d="M-14 3-7-36H7L14 3Z" fill="#e3cc95"/><path d="M-11-32 0-50 11-32Z" fill="#983f2c"/>
+      <path d="M-4 3V-10H4V3" fill="#3c4236"/>
+      <g transform="translate(0 -27) rotate(28)" fill="#f1ddaa">
+        <path id="blade" d="M0 0V-35H-8V-10Z"/><use href="#blade" transform="rotate(90)"/><use href="#blade" transform="rotate(180)"/><use href="#blade" transform="rotate(270)"/>
+        <circle r="4" fill="#e7b558"/>
+      </g>
+    </g>
+    <g transform="translate(531 282)" stroke="#283b36" stroke-width="2">
+      <path d="M-22 0V-24H22V0H9V-8Q0-23-9-8V0Z" fill="#b99e72"/>
+      ${use('spire',-20,0,.56)}${use('spire',20,0,.56)}
+    </g>
+    <g transform="translate(368 448) rotate(-12)" stroke="#2f4236" stroke-width="1.8"><path d="M-26-3Q0-20 26-3V6H13Q0-9-13 6H-26Z" fill="#ddc58d"/><path d="M-22-2Q0-14 22-2" fill="none" stroke="#897854"/></g>
+    <g transform="translate(564 568)">${use('house',-12,0,.9)}${use('house',5,3,1.2)}${use('house',20,6,.8)}</g>
+    ${label(451,276,'北谷山门')}${label(721,449,'东岭风车坡')}${label(352,477,'西河石桥')}${label(557,591,'白帆渡口')}
+    <g transform="translate(173 559) rotate(11)" fill="#d6c08b" stroke="#403f34" stroke-width="1.7">
+      <path d="M-32 2Q0 8 30-3L18 11H-19Z" fill="#80553a"/><path d="M-2 3V-43M-7-38Q-27-19-22-4H-7ZM3-36Q25-20 22-7L3-4Z" fill="#f0deae"/>
+      <path d="M-2-43 14-39-2-34Z" fill="#ab593d"/><path d="M-40 13Q-19 10-9 15T30 12" stroke="#8ab5b2" fill="none"/>
+    </g>`
+}
+function city(royal){
+  const towers=royal?[[-67,-8,.86],[66,-7,.84],[-32,-21,1.3],[30,-16,1.16],[-5,-24,1.7],[47,-5,.98],[-49,-3,.9],[0,-15,.87]]:[[-48,-9,.82],[47,-7,.88],[-18,-18,1.35],[15,-19,1.08],[-36,-3,.68],[34,-4,.73]]
+  let art='<ellipse cy="1" rx="'+(royal?96:79)+'" ry="15" fill="#102824" opacity=".55"/>'
+  art+='<circle cy="-62" r="'+(royal?102:83)+'" fill="url(#glow)" opacity=".56"/>'
+  if(royal)art+='<g stroke="#ffe39a" fill="none" stroke-width="1.5"><circle cy="-76" r="61"/><circle cy="-76" r="55" stroke-dasharray="2 6"/><path d="M-74-76H74M0-152V-14M-47-118 47-31M48-118-47-31"/></g>'
+  art+='<path d="M-53-3V-47L-10-66 49-41V0Z" fill="#b69b6b" stroke="#273637" stroke-width="2"/>'
+  for(const tower of towers)art+=use('spire',...tower)
+  for(let i=-3;i<=3;i++)art+=use('house',i*(royal?24:20),n(2+rand()*4),n(.82+rand()*.5))
+  art+='<path d="M-57 4V-11L-48-9V-14L-40-13V-7L-12-4V-12H12V-4L41-7V-13L49-14V-9L57-11V4L10 9V1Q0-12-10 1V9Z" fill="#dbbf87" stroke="#2a3734" stroke-width="2"/>'
+  if(royal){
+    art+='<path d="M-5-162v-14l33 4-33 7" fill="#b94a2b" stroke="#f5d78a" stroke-width="1.5"/>'
+    art+=use('spark',-5,-165,1.2)+use('spark',57,-92,.72)
+  }else{
+    art+='<ellipse cy="-13" rx="39" ry="8" fill="#4aa59f" stroke="#e7d397" stroke-width="3"/><ellipse cy="-42" rx="44" ry="52" fill="url(#stream)"/><path d="M-21-14Q-4-29-3-54T-8-94Q9-81 5-48T21-14" fill="url(#falls)" opacity=".92"/><path d="M0-18Q-5-36 0-61T-7-101M-9-25Q20-54 4-82" fill="none" stroke="#dcffeb" stroke-width="2.7"/><g fill="none" stroke="#ffe89c" stroke-width="2"><ellipse cy="-57" rx="28" ry="7" transform="rotate(-14 0 -57)"/><ellipse cy="-76" rx="19" ry="5" transform="rotate(21 0 -76)"/></g>'
+    art+=use('spark',-7,-97,1.1)+use('spark',28,-62,.64)
+  }
+  return art
+}
+function forest(){
+  let art='<ellipse rx="93" ry="15" fill="#0b302b" opacity=".65"/><circle cy="-72" r="125" fill="url(#stream)" opacity=".56"/>'
+  art+='<path d="M-62 2Q-12-9-17-55T-65-89Q-24-95-8-70L-13-116 0-93 17-128 9-73Q37-107 65-97L28-77 11-53Q6-8 61 3L24 0 8-6 1 6-12-3-28 4Z" fill="#dec99a" stroke="#233f3b" stroke-width="2"/>'
+  art+='<path d="M-33-2Q13-22-6-75M7-10Q-3-50 29-83M-1-13Q-20-43-15-61" stroke="#76573e" stroke-width="3" fill="none"/>'
+  for(const [x,y,r] of [[-61,-88,36],[52,-101,40],[-28,-123,36],[18,-130,36],[-8,-153,24],[-75,-73,22],[74,-76,24],[-21,-96,41],[21,-90,28]]){
+    art+='<g transform="translate('+x+' '+y+')">'
+    for(let i=0;i<13;i++){
+      const a=rand()*6.28,d=rand()*r*.82
+      art+='<circle cx="'+n(Math.cos(a)*d)+'" cy="'+n(Math.sin(a)*d)+'" r="'+n(r*(.35+rand()*.37))+'" fill="'+['#15483c','#236c57','#378268','#5dab81','#a4c887'][Math.floor(i/3)]+'" stroke="#1c5546" stroke-width=".8"/>'
+    }
+    art+='</g>'
+  }
+  for(let i=0;i<21;i++){
+    const x=n((rand()>.5?1:-1)*(18+rand()*63)),y=n(-33-rand()*53)
+    art+='<path d="M'+x+' -91V'+y+'" stroke="#cffabb" opacity=".61"/><circle cx="'+x+'" cy="'+y+'" r="2.2" fill="#f9edb4"/>'
+  }
+  art+=use('spire',-45,-4,.5)+use('spire',47,-3,.56)+use('spark',-7,-154,1.45)+use('spark',-67,-102,.8)+use('spark',54,-117,.9)
+  return art
+}
+function shrine(){
+  return `<ellipse cy="-16" rx="90" ry="67" fill="url(#stream)" opacity=".39"/>
+   <g stroke="#1d3939" stroke-width="2.2" stroke-linejoin="round">
+    <path d="M-99-29-76-55-33-53-13-32-30-9-46 22-61-6-75-1Z" fill="#40534a"/>
+    <path d="M-94-30-67-31-47 19-61-6-75-1Z" fill="#80936e"/>
+    <path d="M9-49 28-68 77-65 99-47 74-15 65-20 44 14 38-13 25-10Z" fill="#48534a"/>
+    <path d="M11-49 32-48 44 12 38-13 25-10Z" fill="#8a966f"/>
+    <path d="M-96-34V-48H-81V-82H-69V-48H-58V-95H-45V-48H-21L-13-39H-47L-59-33Z" fill="#d5c395"/>
+    <path d="M17-58V-69H28V-125H67L81-111H66V-69H77V-56H49V-101Q46-114 38-101V-60Z" fill="#d7c794"/>
+    <path d="M26-124H65L47-141Z" fill="#99aa93"/><path d="M-62-95H-41V-100H-62ZM-85-82H-65V-87H-85Z" fill="#c9b989"/>
+    <path d="M-8-27-1-36 7-27 0-15ZM-102 0-90 2-96 13ZM74 1 88-2 80 13Z" fill="#92a081"/>
+   </g>
+   <path d="M-68-35H-50Q-54 3-40 31H-70Q-61 10-68-35M19-58H34Q27-26 44 22H20Q25-15 19-58" fill="url(#falls)"/>
+   <path d="M-58-21Q-46-64-16-71T8-144M26-54Q-4-47 7-78T-1-130" fill="none" stroke="#a8ffec" stroke-width="2.5"/>
+   <path d="M-21-43-9-48M-5-49 4-53M9-55 19-57" stroke="#fff1b4" stroke-width="3"/>
+   ${use('spark',8,-141,1.1)}${use('spark',-9,-75,.8)}${use('spark',-64,-67,.45)}`
+}
+function dragon(){
+  return `<circle cy="-74" r="67" fill="#e6bf77" opacity=".9"/><circle cy="-74" r="73" stroke="#ffe0a0" stroke-width="1.7" fill="none"/>
+    <g stroke-linejoin="round" stroke="#222d30" stroke-width="3">
+      <path d="M-13-54Q-27-89-80-115L-112-125Q-71-125-48-116L-54-133Q-29-120-16-101T12-69Z" fill="#5f342e"/>
+      <path d="M-3-65Q-2-103 51-131L99-145 72-127 122-122Q97-113 93-91 63-93 55-71 34-79 24-56L6-47Z" fill="#813d2c"/>
+      <path d="M0-54Q17-110 44-119L79-133M44-119Q51-107 55-71M44-119Q77-118 93-91M44-119 24-56" fill="none" stroke="#342927" stroke-width="4"/>
+      <path d="M-84-60-68-71-69-82-57-75-42-81-46-70Q-34-69-34-60L-50-60Q-40-49-16-56L-11-74-4-67 12-82 10-72 24-76 18-64Q42-57 45-37T81-15Q104-18 96-36L91-43 107-34Q111-2 80-2 51 1 29-27L14-35 16-24 31-14 17-13 1-24 0-35-18-34-34-20-24-14-41-14-43-26-32-41Q-57-40-59-60L-78-54Z" fill="#1b302f"/>
+      <path d="M-38-44Q-9-43 9-50T46-29" fill="none" stroke="#ba7342" stroke-width="3"/>
+      <path d="M-65-68-60-67" stroke="#fff2a0" stroke-width="2.3"/>
+    </g>
+    <path d="M-82-60Q-110-62-130-31L-107-42-120-31Q-103-31-82-60" fill="#e6a04c" stroke="#812e22" stroke-width="1.4"/>
+    ${use('peak',-54,6,.76)}${use('peak',-1,7,.54)}${use('peak',43,10,.8)}`
+}
+const places=[
+ {id:'home',name:'星泉城',region:'起点　·　魔法学院',title:'水往天上流',x:525,y:421,icon:()=>city(false),
+  story:'广场的泉水永远流向天空。今天，一滴水悬在你的掌心，映出的却是东岭上空一座断桥。',
+  choice:'可以走进学院，翻开那本会自己翻页的书。也可以直接出城，朝云里那段石桥走去。',
+  status:'游戏已有星泉广场和学院前庭。「星泉城」是暂名，掌心里的线索是开场设想。'},
+ {id:'east',name:'悬空遗迹',region:'东境　·　古代遗迹',title:'瀑布的另一头',x:871,y:299,icon:shrine,
+  story:'从风车坡往上看，整条瀑布都在往云里倒流。水雾散开时，断桥的石头会一块块回到原处。',
+  choice:'顺山路寻找桥墩的铭文，或从谷底借上升的水流登桥。让星泉重新接通古道，回城时就能从桥上走。',
+  status:'建议先试这一段。游戏已有东岭风车坡，悬空遗迹、水流托举和回城捷径待设计。'},
+ {id:'north',name:'龙脊雪山',region:'北境　·　巨龙栖息地',title:'雪地里的烫痕',x:588,y:164,icon:dragon,
+  story:'北谷上空掠过一头赤龙。几里外的雪坡上，一串融开的脚印通往山腹，洞口堆着被人锯断的锁链。',
+  choice:'跟着它进山，沿锁链寻找捕龙者的营地，或者绕开巢穴，趁积雪融化穿过山口。',
+  status:'游戏已有北谷山门和远村。雪山、巨龙和捕龙者是远行设想。'},
+ {id:'west',name:'银叶森林',region:'西境　·　精灵家园',title:'月光下的第二条路',x:203,y:344,icon:forest,
+  story:'从西河石桥望出去，最老的那棵树比云还高。白天你只能看见它的倒影，入夜后，倒影里却有人提灯经过。',
+  choice:'跟随提灯的精灵走上水面的林道。白天绕河上山，也可以从树冠之间进入他们的村落。',
+  status:'游戏已有西河石桥和昼夜切换。精灵、银叶巨树和月光林道是设想。'},
+ {id:'south',name:'白塔王都',region:'南境　·　王国都城',title:'停在半空的船',x:671,y:649,icon:()=>city(true),
+  story:'河流一路向南。越过最后一座山丘，白色高塔从雾里浮现，上百条船把锚垂进云层。',
+  choice:'随商队从地面进城，或在渡口登上浮空船。王家藏书库里藏着一幅星图，画着东岭断桥完整时的样子。',
+  status:'王都、渡口与浮空船是远方地区提案。它和出发的学院城是两座不同的城市。'}
+]
+let current=0
+function selectPlace(i){
+  current=(i+places.length)%places.length
+  const place=places[current]
+  for(const key of ['region','title','story','choice','status'])el(key).textContent=place[key]
+  el('next').textContent='看看'+places[(current+1)%places.length].name+'　→'
+  el('prev').setAttribute('aria-label','看看'+places[(current+places.length-1)%places.length].name)
+  for(const item of places){
+    el('pin-'+item.id).setAttribute('aria-pressed',String(place===item))
+    const road=el('road-'+item.id)
+    if(road)road.classList.toggle('active',place===item)
+  }
+}
+terrain();details()
+el('landmarks').innerHTML=places.map(p=>{
+  const w=p.name.length===3?71:85
+  return `<g id="pin-${p.id}" class="landmark" transform="translate(${p.x} ${p.y})" role="button" tabindex="0" aria-label="${p.name}" aria-pressed="false">
+    <rect x="-102" y="-148" width="204" height="204" fill="transparent"/>
+    <ellipse class="beacon" cy="-53" rx="143" ry="126" fill="url(#glow)" pointer-events="none"/>
+    <g filter="url(#shad)" pointer-events="none">${p.icon()}</g>
+    <g transform="translate(0 42)">
+      <path class="plaque" d="M-${w+9} 0 -${w-4} -20 H${w-4} L${w+9} 0 ${w-4} 20 H-${w-4}Z"/>
+      <text x="1" y="8">${p.name}</text>
+      <g class="beacon">${use('spark',-w-9,0,.9)}${use('spark',w+9,0,.9)}</g>
+    </g>
+  </g>`
+}).join('')
+places.forEach((p,i)=>{
+  const pin=el('pin-'+p.id)
+  pin.addEventListener('click',()=>selectPlace(i))
+  pin.addEventListener('keydown',event=>{
+    if(event.key==='Enter'||event.key===' '){event.preventDefault();selectPlace(i)}
+  })
+})
+el('prev').onclick=()=>selectPlace(current-1)
+el('next').onclick=()=>selectPlace(current+1)
+selectPlace(0)
+</script>
+</html>

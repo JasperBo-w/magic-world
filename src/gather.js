@@ -296,7 +296,7 @@ export function createGather({ air, world, fx, ruin, scene, fire = null, heard =
   function site(eye, reach, out) {
     for (let n = 0; n < 8; n++) {
       const a = Math.random() * 6.283, d = reach * Math.sqrt(0.04 + 0.96 * Math.random()), x = G.x + Math.cos(a) * d, z = G.z + Math.sin(a) * d;
-      if (Math.hypot(x - eye.x, z - eye.z) < 11 || Math.abs(x) > 184 || Math.abs(z) > 184) continue;
+      if (Math.hypot(x - eye.x, z - eye.z) < 11 || Math.abs(x) > 220 || z > 184 || z < -520) continue;
       if (world.ground(x, z) < world.water + 0.25) continue;
       return out.set(x, 0, z);
     }
@@ -408,7 +408,7 @@ export function createGather({ air, world, fx, ruin, scene, fire = null, heard =
     fissures.length = 0;
     for (let n = 0; n < Math.round(4 + 5 * q); n++) {
       let a = (n / 9) * 6.283 + rnd(0.3), r = R * 1.5; const end = 42 + 34 * Math.random(), pts = [];
-      while (r < end) { const x = G.x + Math.cos(a) * r, z = G.z + Math.sin(a) * r; if (Math.abs(x) > 176 || Math.abs(z) > 176) break; pts.push([x, z]); r += 4 + 1.5 * Math.random(); a += rnd(0.13); }
+      while (r < end) { const x = G.x + Math.cos(a) * r, z = G.z + Math.sin(a) * r; if (Math.abs(x) > 220 || z > 176 || z < -520) break; pts.push([x, z]); r += 4 + 1.5 * Math.random(); a += rnd(0.13); }
       if (pts.length > 2) fissures.push({ pts, w: 0.9 + 0.9 * Math.random(), depth: 1.3 + 1.5 * Math.random(), far: r });
     }
     fissures.sort((p, q) => q.far - p.far);
@@ -469,7 +469,7 @@ export function createGather({ air, world, fx, ruin, scene, fire = null, heard =
       const ni = 34 * dt * (0.5 + to / 50) * q;
       for (let q = Math.floor(ni) + (Math.random() < ni % 1 ? 1 : 0); q > 0; q--) {
         const a = Math.random() * 6.283, d = to + 1 + 3 * Math.random(), x = G.x + Math.cos(a) * d, z = G.z + Math.sin(a) * d;
-        if (Math.abs(x) > 180 || Math.abs(z) > 180 || world.ground(x, z) < world.water + 0.1) continue;
+        if (Math.abs(x) > 220 || z > 180 || z < -520 || world.ground(x, z) < world.water + 0.1) continue;
         fire?.ignite(x, z, 3 + 3.5 * Math.random(), 1); world.mark(x, z, 5 + 5 * Math.random(), 0, 0.75);
       }
     }
@@ -477,7 +477,7 @@ export function createGather({ air, world, fx, ruin, scene, fire = null, heard =
     const sp = (to - was) / Math.max(dt, 1e-3), n = 200 * dt * (0.4 + to / 60) * (1 - 0.5 * gone);
     for (let q = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); q > 0; q--) {
       const a = Math.random() * 6.283, x = G.x + Math.cos(a) * to, z = G.z + Math.sin(a) * to;
-      if (Math.abs(x) > 186 || Math.abs(z) > 186) continue;
+      if (Math.abs(x) > 220 || z > 186 || z < -520) continue;
       const y = Math.max(world.ground(x, z), world.water), p = Math.random();
       if (p < 0.45) spawn({ kind: 2, x, y: y + 1 + 3 * Math.random(), z, vx: Math.cos(a) * sp * 0.35, vy: 1 + 4 * Math.random(), vz: Math.sin(a) * sp * 0.35, life: 2.6 + 2.4 * Math.random(), size: [3, 10 + 8 * Math.random()], colour: [0.56, 0.47, 0.36], alpha: 0.42 * (1 - 0.6 * gone), drag: 1 });
       else if (p < 0.8) spawn({ kind: 4, x, y: y + 0.3, z, vx: Math.cos(a) * sp * (0.3 + 0.4 * Math.random()), vy: 3 + 10 * Math.random(), vz: Math.sin(a) * sp * (0.3 + 0.4 * Math.random()), life: 1.6 + 1.4 * Math.random(), size: [0.09, 0.09], colour: world.grassAt(x, z) > 0.3 ? [0.3 + 0.2 * Math.random(), 0.6, 0.14] : [0.3, 0.2, 0.11], grav: -6, drag: 0.8, rot: Math.random() * 6.283, spin: rnd(10) });

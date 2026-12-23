@@ -1,0 +1,24 @@
+{
+ "front": {
+  "ok": true,
+  "message": "",
+  "status": "ok",
+  "notes": [],
+  "n_cards": [
+   130,
+   148
+  ],
+  "n_chains": [
+   10,
+   11
+  ],
+  "timings": {
+   "prep": 12.874,
+   "dino+dit+decode": 2.26,
+   "colors": 1.399,
+   "chains": 1.456,
+   "glb": 0.262,
+   "total": 18.397
+  }
+ }
+}

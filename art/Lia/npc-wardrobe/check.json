@@ -1,0 +1,123 @@
+{
+  "channel": "msedge",
+  "version": "159.0.4402.55",
+  "errors": [],
+  "requests": [
+    "http://127.0.0.1:5568/npc-preview/shared.glb",
+    "http://127.0.0.1:5568/npc-preview/shared.glb"
+  ],
+  "preview": "http://127.0.0.1:5568/npc-wardrobe/",
+  "pausedSwaps": [
+    [
+      "hair",
+      "crop"
+    ],
+    [
+      "hair",
+      "chestnut"
+    ],
+    [
+      "hair",
+      "flax"
+    ],
+    [
+      "coat",
+      "amber"
+    ],
+    [
+      "coat",
+      "ink"
+    ],
+    [
+      "coat",
+      "linen"
+    ],
+    [
+      "coat",
+      "pine"
+    ],
+    [
+      "legs",
+      "slim"
+    ],
+    [
+      "legs",
+      "indigo"
+    ],
+    [
+      "legs",
+      "forest"
+    ],
+    [
+      "trim",
+      "bare"
+    ],
+    [
+      "trim",
+      "ribbon"
+    ],
+    [
+      "trim",
+      "hat"
+    ],
+    [
+      "glasses",
+      "round"
+    ],
+    [
+      "glasses",
+      "bare"
+    ],
+    [
+      "bag",
+      "pouch"
+    ],
+    [
+      "bag",
+      "bare"
+    ]
+  ],
+  "hairTrimViews": 9,
+  "render": {
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D59) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "pixels": [
+      2088,
+      917
+    ],
+    "frames": 40,
+    "medianMs": 6.099999999999909,
+    "p95Ms": 6.300000000000182,
+    "calls": 40,
+    "triangles": 319382,
+    "uniqueClips": 2,
+    "joints": 208,
+    "missing": 0
+  },
+  "mobile": {
+    "width": 320,
+    "height": 690,
+    "overflow": []
+  },
+  "http": {
+    "http://127.0.0.1:5568/npc-wardrobe/": {
+      "status": 200,
+      "sha256": "3afefedf1d72277f89952380af2c0c0759c9618e8a9977cf12e50dbbb9a72440"
+    },
+    "http://127.0.0.1:5568/npc-preview/": {
+      "status": 200,
+      "sha256": "b94e7b6af4bb6a8877a37aec93411e570b39db7e402f19660929076d70d3bf15"
+    },
+    "http://127.0.0.1:5568/npc-preview/shared.glb": {
+      "status": 200,
+      "sha256": "16471e324fa0a34fa34d766b43e9612f842559b478910cd37c7d2f76bef0f72b"
+    },
+    "http://127.0.0.1:5551/?sandbox": {
+      "status": 200,
+      "sha256": "41aedf6db0962cb375e28e061028557ff7dbd43977c25c1590132eba717dea50"
+    },
+    "http://127.0.0.1:5551/assets/index-C2x6aILb.js": {
+      "status": 200,
+      "sha256": "b921b05c2d32713f2bb0385bd40bf11671f756b23a29285d908a13892be4f04a"
+    }
+  }
+}

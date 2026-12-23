@@ -26,7 +26,7 @@ const pulse = (t, a, b) => {
   return Math.sin(((t - a) / (b - a)) * Math.PI);
 };
 
-export function createTheWorld({ scene, world, ruin, fx, camera, heard }) {
+export function createTheWorld({ scene, world, ruin, fx, camera, heard, onAreaHit = null, altar = null }) {
   const root = new THREE.Group();
   const body = new THREE.Group();
   const rig = new THREE.Group();
@@ -199,6 +199,7 @@ export function createTheWorld({ scene, world, ruin, fx, camera, heard }) {
 
   function impact(p, final, index) {
     crush(p, final, index);
+    try { onAreaHit?.(p, final ? 8.5 : 5.4, final ? 4.4 : 1.75, aimDir, 'theworld'); } catch (e) {}
     marks.hit(index, p, right);
     flash = final ? 1 : 0.55;
     shake = Math.max(shake, final ? 0.7 : 0.28);
@@ -216,9 +217,14 @@ export function createTheWorld({ scene, world, ruin, fx, camera, heard }) {
     flat.normalize();
     const hit = world.aim(camera.position, aimDir, 8.8);
     const wall = ruin ? ruin.ray(camera.position, aimDir, 8.8) : null;
+    const boss = altar?.ray ? altar.ray(camera.position, aimDir, 13.5) : null;
     targetKind = 'ground';
     canDamage = false;
-    if (wall !== null) {
+    if (boss !== null && (wall === null || boss < wall)) {
+      target.copy(camera.position).addScaledVector(aimDir, Math.max(1.8, boss));
+      targetKind = 'boss';
+      canDamage = true;
+    } else if (wall !== null) {
       target.copy(camera.position).addScaledVector(aimDir, Math.max(1.6, wall));
       targetKind = 'building';
       canDamage = true;
@@ -312,7 +318,7 @@ export function createTheWorld({ scene, world, ruin, fx, camera, heard }) {
       }
       root.position.y = Math.max(root.position.y, world.ground(root.position.x, root.position.z), world.water);
 
-      if (active && mode === 'idle' && !rewinding && rmb && !lastRmb && cooldown <= 0) startAttack();
+      if (active && (mode === 'idle' || (mode === 'emerge' && emerge >= 0.45)) && !rewinding && rmb && cooldown <= 0 && attackT < 0) startAttack();
       lastRmb = rmb;
 
       if (!active) {

@@ -1,0 +1,28 @@
+body.hunting :is(#spells,#shortcuts,#hint,#guide),body.menued #hunt,body.shot #hunt {display:none!important}
+#hunt {position:fixed;inset:0;z-index:2;pointer-events:none;text-align:center;color:#fff5dc;font:15px/1.45 var(--ui);
+  text-shadow:0 1px 4px #000,0 0 10px #160d08;box-shadow:inset 0 0 12vw rgb(206 36 10 / var(--pain))}
+.hunt-boss,.hunt-finish,.hunt-tip {position:absolute;left:50%;transform:translateX(-50%)}
+.hunt-boss {top:0;width:min(530px,92vw);padding:2.3vh 0 26px;background:radial-gradient(ellipse 50% 89% at 50% 18%,#111625e6,transparent)}
+.hunt-place,.hunt-finish small {font-size:11px;color:#ffd99a;letter-spacing:.13em}
+.hunt-boss strong,.hunt-finish strong {display:block;font:700 clamp(22px,3.4vh,36px)/1.45 var(--display);letter-spacing:.2em;text-indent:.2em}
+.hunt-bar {position:relative;box-sizing:border-box;background:#231a20;border:1px solid #e3bd7b;height:10px;padding:2px;box-shadow:0 2px 6px #0008}
+.hunt-bar i {display:block;height:100%;background:linear-gradient(90deg,#d33d1f,#ffaf52);transform-origin:left;transition:transform .16s}
+.hunt-bar:before,.hunt-bar:after {content:"";position:absolute;top:0;background:#ffdd98;width:8px;height:8px;transform:rotate(45deg)}
+.hunt-bar:before {left:-5px}.hunt-bar:after {right:-5px}
+.hunt-boss .hunt-bar {width:73%;margin:6px auto 1px}
+.hunt-hp {font-size:12px;font-variant-numeric:tabular-nums}
+.hunt-action {width:max-content;margin:5px auto 0;padding:4px 18px;background:linear-gradient(90deg,transparent,#141824c9 12% 88%,transparent);font-weight:600;letter-spacing:.07em}
+.hunt-action:empty,body.hunting:has(.hunt-finish:not([hidden])) #aim {display:none}
+#hunt[data-phase=wind] .hunt-action,#hunt[data-phase=pounce] .hunt-action {background:#7e2418ed;color:#fff1bc;border-block:1px solid #ffc385}
+.hunt-me {position:absolute;left:3.6vw;bottom:8vh;width:clamp(160px,18vw,290px);text-align:left;background:radial-gradient(ellipse at left,#0b1a29b8,transparent 80%);padding:10px}
+.hunt-me>div:first-child {display:flex;justify-content:space-between;font-size:14px}
+.hunt-me .hunt-bar {margin:6px 0}.hunt-me i {background:linear-gradient(90deg,#20aba3,#a2ffcd)}
+.hunt-ready {display:inline-block;width:52px;height:4px;margin:0 0 3px 10px;background:#ffbd65;box-shadow:0 0 5px #ff8026;transform:scaleX(var(--ready));transform-origin:left}
+.hunt-tip {bottom:2vh;font-size:13px;line-height:1.7;width:max-content;max-width:90vw;padding:5px 18px;background:#071321a8;border-block:1px solid #efd29670}
+.hunt-finish {top:38%;width:min(560px,98vw);padding:24px 0;background:linear-gradient(90deg,transparent,#0a1020ed 21% 79%,transparent)}
+.hunt-finish strong {font-size:clamp(26px,4.7vh,50px);margin:8px 0;color:#ffdfa4}
+.hunt-finish p {margin:12px 0 0;color:#f4c585;letter-spacing:.14em}
+.hunt-damage {position:absolute;left:56%;top:43%;font:bold 24px Georgia;color:#ffdf86}
+@media(max-height:540px),(max-width:600px){
+  .hunt-place,.hunt-hp {display:none}.hunt-boss {padding-top:5px}.hunt-tip {font-size:11px;padding:2px 6px}.hunt-me {bottom:13vh}.hunt-action {font-size:13px}
+}

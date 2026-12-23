@@ -127,7 +127,7 @@ function makeCrescentGeo() {
   return geo;
 }
 
-export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHit }) {
+export function createSusanoo({ scene, world, fx, fire, ruin, altar = null, onAreaHit, onOrbHit }) {
   const root = new THREE.Group();
   root.visible = false;
   scene?.add(root);
@@ -600,6 +600,10 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
         w.mat.uniforms.uTime.value = t;
         w.mat.uniforms.uAlpha.value = (1 - smooth5(clamp((u - 0.55) / 0.45, 0, 1))) * 0.96;
 
+        // Always check Boss / orb collision mid-air (Susanoo's 22m giant waves fly high above ground!)
+        if (!w.bossHit && onAreaHit) {
+          if (onAreaHit(w.pos, 11.5, 4.2, w.dir, 'susanooSlash')) w.bossHit = true;
+        }
         // Carve destruction continuously as the giant purple crescent wave sweeps forward!
         const floor = Math.max(world.ground(w.pos.x, w.pos.z), world.water);
         const nearGround = w.pos.y <= floor + 6.5;
@@ -616,7 +620,9 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
             try { fire?.scorch?.(w.pos.x, w.pos.z, 5.5); fire?.ignite?.(w.pos.x, w.pos.z, 4.2, 0.7); } catch (e) {}
           }
           onOrbHit?.(V(w.pos.x, py, w.pos.z), 9.5, 2.5);
-          onAreaHit?.(V(w.pos.x, py, w.pos.z), 11, 3.8, w.dir, 'susanooSlash');
+          if (!w.bossHit) {
+            if (onAreaHit?.(V(w.pos.x, py, w.pos.z), 11, 3.8, w.dir, 'susanooSlash')) w.bossHit = true;
+          }
           if (w.hitStep === 1) say('susanooWaveHit', { p: w.pos });
         }
         if (Math.random() < 0.85) {
@@ -640,7 +646,9 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
         initialReach = 0;
         const land = world.aim(indraPos, indraDir, distance);
         const hit = ruin?.ray?.(indraPos, indraDir, land.dist);
-        indraPos.addScaledVector(indraDir, hit ?? land.dist);
+        const bossHit = altar?.ray?.(indraPos, indraDir, hit ?? land.dist) ?? null;
+        const bestDist = bossHit ?? hit ?? land.dist;
+        indraPos.addScaledVector(indraDir, bestDist);
         indraProj.position.copy(indraPos).addScaledVector(indraDir, -12.7 * indraProj.scale.z);
         indraProj.rotateZ(dt * 8);
         for (let i = 0; i < 3; i++) {
@@ -651,7 +659,7 @@ export function createSusanoo({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
           });
         }
         const floor = Math.max(world.ground(indraPos.x, indraPos.z), world.water);
-        if (!land.none || indraPos.y <= floor + .08 || hit != null || indraLife >= 1.6) {
+        if (!land.none || indraPos.y <= floor + .08 || hit != null || bossHit != null || indraLife >= 1.6) {
           if (indraPos.y < floor) indraPos.y = floor;
           triggerIndraBoom(indraPos);
         }

@@ -13,6 +13,11 @@
 //
 // Inside `plan` the measures are the physics' own: x east, y north (the meadow's z, the other way about), z up.
 import { Builder, frame, len, lerp3, norm, sub } from './physics/builder.ts';
+import { buildCourt } from './court-plan.js';
+import { avenue, buildEntrance } from './entrance-plan.js';
+import { buildRamparts, stairXs } from './ramparts.js';
+import { academy, buildAcademy } from './academy-plan.js';
+import { EXPANSION_SITES, EXPANSION_PADS, EXPANSION_YARDS, buildArenaAndSpire } from './arena-plan.js';
 
 const S2 = Math.SQRT1_2;
 // Leave breaks in both frontages at the cross streets.
@@ -69,7 +74,7 @@ const southQuarter = [
 const northQuarter = [
   // x, z, street centre, half width, levels
   [14, 100, 106, 3.6, 1], [24, 99, 106, 2.4, 2], [45, 100, 106, 3.6, 2],
-  [65, 99, 106, 3.6, 1], [75, 100, 106, 2.4, 2],
+  [66, 99, 106, 2.4, 1], [75, 100, 106, 2.4, 2],
   [12, 139, 129, 2.4, 1], [33, 112, 106, 2.4, 1], [43, 111, 106, 3.6, 2],
   [69, 111, 106, 3.6, 2], [79, 113, 106, 2.4, 1],
   [30, 123, 129, 3.6, 1], [41, 122, 129, 2.4, 2], [71, 123, 129, 3.6, 1],
@@ -96,6 +101,12 @@ export const townRoofs = new Map(townHomes.map(({ name, x, z }) =>
   [name, roofTints[Math.abs(3 * x + Math.round(z) * 7) % roofTints.length]]));
 /** Where each stands (x, z). */
 export const SITES = {
+  academy: [academy.x,academy.z],
+  starWell: [60, 79.6],
+  courtSpire: [35, 86],
+  skyWalk: [53, 93.2],
+  stairEast: [66, 93.2],
+  stairWest: [46.4, 87.3],
   marketLane: [-23.5, 47.5],
   courtHouse: [-28, -68],
   clockTower: [51, 88],
@@ -117,15 +128,17 @@ export const SITES = {
   outpostW: [-120, -12],
   villageN: [10, 124],
   northGate: [56, 118],
+  ...Object.fromEntries(avenue.map(({name,x,z})=>[name,[x,z]])),
   ridgeMill: [118, 66],
   ...Object.fromEntries(townHomes.map(({ name, x, z }) => [name, [x, z]])),
+  ...EXPANSION_SITES,
 };
 /** Ground made level: about (x, z), so far each way, easing back into the meadow over `fall`. Those of one group lie at one height. */
 export const PADS = [
   { name:'marketLane', group:'marketStreet', x:-23.5, z:47.5, hx:3.05, hz:5, fall:1.3 },
   { name: 'courtHouse', x: -28, z: -68, hx: 9.9, hz: 9, fall: 3.5 },
-  { name: 'clockTower', x: 51, z: 88, hx: 3.3, hz: 3.5, fall: 3 },
-  { name: 'arcadeRow', x: 67, z: 87, hx: 9.5, hz: 4.4, fall: 2.5 },
+  { name: 'clockTower', group:'starCourt', x: 51, z: 88, hx: 3.3, hz: 3.5, fall: 3 },
+  { name: 'arcadeRow', group:'starCourt', x: 67, z: 87, hx: 9.5, hz: 4.4, fall: 2.5 },
   ...townHomes.map(({ name, x, z, hw }) => ({ name, x, z, hx: hw + 0.65, hz: 3, fall: 2.7 })),
   { name: 'keep', group: 'west', x: -22, z: 19.9, hx: 6.4, hz: 7.4, fall: 4.5 },
   { name: 'cottage', group: 'west', x: -10, z: 30.3, hx: 9.5, hz: 7.3, fall: 5 },
@@ -143,11 +156,21 @@ export const PADS = [
   { name: 'citadel', x: 118, z: 12, hx: 9.2, hz: 7.0, fall: 5.5 },
   { name: 'outpostW', x: -120, z: -12, hx: 7.5, hz: 5.8, fall: 5.2 },
   { name: 'villageN', x: 10, z: 124, hx: 8.8, hz: 6.4, fall: 5.5 },
-  { name: 'northGate', x: 56, z: 118, hx: 7.1, hz: 2.6, fall: 2.4 },
+  { name: 'northGate', x: 56, z: 118, hx: 8.15, hz: 2.6, fall: 1.45 },
+  ...avenue.map(({name,x,z,w})=>({name,x,z,hx:w+.24,hz:2.85,fall:1.08,front:56-x,group:'avenue'+z})),
   { name: 'ridgeMill', x: 118, z: 66, hx: 3.6, hz: 4.2, fall: 4 },
+  { name:'starWell', group:'starCourt', x:60, z:79.6, hx:3, hz:2.8, fall:1.5 },
+  { name:'courtSpire', x:35, z:86, hx:3.8, hz:3.8, fall:2.8 },
+  { name:'skyWalk', group:'starCourt', x:53, z:93.2, hx:8.5, hz:1.4, fall:1.35 },
+  { name:'stairEast', group:'starCourt', x:66, z:93.2, hx:4.5, hz:1.4, fall:1.3 },
+  { name:'stairWest', group:'starCourt', x:46.4, z:87.3, hx:1.7, hz:4.5, fall:2.4 },
+  { name:'courtLevel', group:'starCourt', x:60, z:84.4, hx:16.5, hz:7.4, fall:1.5 },
+  academy,
+  ...EXPANSION_PADS,
 ];
 /** Lanes, from the path to each door. */
 export const LANES = [
+  [[12,79.5],[12,82],[12,87]],
   [[-43,-38], [-42,-49], [-38,-56], [-29,-56], [-28,-60]],
   [[-18,-34], [-18,-47], [-21,-54], [-28,-56]],
   [[-34, 13], [-38, 19], [-54, 20], [-55, 30], [-61, 32], [-69, 32]],
@@ -198,6 +221,7 @@ export const LANES = [
   [[-75, -15], [-86, -18], [-120, -12]],
   // Northern valley road (curving east of the hill)
   [[46, 56], [44, 82], [32, 106], [10, 124]],
+  [[35,82.8],[38,81.2],[44,80]],
   // Two hillside streets, joined at both ends and by the gate passage.
   [[8, 129], [19, 129], [37, 129], [56, 129], [75, 129], [82, 125], [83, 106], [81, 93], [82, 78.5]],
   [[83, 106], [68, 106], [56, 106], [32, 106], [18, 106], [8, 106], [4, 112], [1, 124], [8, 129]],
@@ -213,16 +237,18 @@ export const LANES = [
 ];
 /** Ground trodden bare (x0, z0, x1, z1), and ground sown with flowers. */
 export const YARDS = [
+  [2.6,80.8,21.4,92.4], [10.36,66,13.64,81.5], [12,78,44.6,80.8],
+  [26,116.2,81.4,119], ...stairXs.map(x=>[x-1.25,106,x+1.25,116.5]),
   [102, 44.7, 133, 47.3], [94, 81.8, 131, 84.2], [114, 69, 122, 74],
   [116.8, 73, 119.2, 84], [143, 56, 150, 61],
   [8, 104.5, 83, 107.5], [6, 127.7, 76, 130.3],
-  [54.4, 92, 57.6, 130], [50, 103, 62, 109], [49, 126, 63, 132],
+  [52, 94, 60, 130], [50, 103, 62, 109], [49, 126, 63, 132],
   [81.6, 103, 84.4, 123], [6, 126, 16, 129], [47, 144, 53, 148],
   [-27, 42.8, -20, 52],
   [-30, -67, -26, -55], [-32.4, -67, -23.6, -65.7],
   [-37.6, -77, -32.4, -64.6], [-23.6, -77, -18.4, -64.6],
   [-32.4, -77, -23.6, -67],
-  [46, 79.5, 77, 85.6],
+  [44, 76, 77, 85.6], [44, 84, 58, 94.6], [57,91,71,94.6],
   [-75, -16.5, -18, -13.5], [-73, -39.4, -21, -36.6],
   [-44.3, -39, -41.7, -15], [-57, -44, -46, -35], [-43, -18, -36, -12],
   [-90, 64.5, -41, 67.5], [-85, 49, -41, 51], [-63, 40, -61, 66],
@@ -235,6 +261,7 @@ export const YARDS = [
   [-26.4, 20.5, -17.6, 25.4],
   [20.6, 22.6, 24.4, 24.4],
   [-20, 42.8, -4, 53.2],
+  ...EXPANSION_YARDS.map(({ x, z, r }) => [x - r, z - r, x + r, z + r]),
   [-39.5, 41.2, -28.5, 50.8],
   [-51.2, 21.8, -40.8, 30.2],
   [49, 32.5, 63, 43.5],
@@ -247,6 +274,9 @@ export const GARDENS = [[-7.5, 34.0, -2.6, 36.9], [-40.5, 49.0, -34.5, 52.5], [-
 
 export function plan(gnd, trees = [], parts = []) {
   const b = new Builder(11), R = b.random, floors = [], G = -0.19;
+  // Link small decorative details to the actual destructible pieces by builder id.
+  const marketDetails = new Map();
+  const courtDetails = new Map();
 
   /** A site: the means to build there, measured from its middle and from the level its walls start at. (G: where the bare ground is, a little lower.) */
   const site = (name) => {
@@ -529,11 +559,18 @@ export function plan(gnd, trees = [], parts = []) {
     const ny = Math.max(2, Math.round((hd * 2) / 1.2));
     const bx = (hw * 2) / nx;
     const by = (hd * 2) / ny;
+    const inn = b.group === 'tavern', doorIdx = Math.floor(nx / 2);
+    const threshold = .12;
     s.foot(-hw - 0.3, -hd - 0.3, hw + 0.3, hd + 0.3);
 
     // Bonded stone plinth
     for (const e of [-1, 1]) {
-      for (let k = 0; k < nx; k++) s.box('stone', -hw + k * bx, e * hd - 0.14, 0, -hw + (k + 1) * bx, e * hd + 0.14, 0.6, { role: 'base' });
+      // Keep both doorposts on full-height stone, lowering only the step in between.
+      const entrance = inn && e === -1;
+      const edge = k => -hw + k * bx + (entrance && k === doorIdx ? .09 : entrance && k === doorIdx+1 ? -.09 : 0);
+      for (let k = 0; k < nx; k++) {
+        s.box('stone', edge(k), e * hd - 0.14, 0, edge(k+1), e * hd + 0.14, entrance && k === doorIdx ? threshold : .6, { role: 'base' });
+      }
       for (let k = 0; k < ny; k++) s.box('stone', e * hw - 0.14, -hd + k * by, 0, e * hw + 0.14, -hd + (k + 1) * by, 0.6, { role: 'base' });
     }
 
@@ -567,11 +604,20 @@ export function plan(gnd, trees = [], parts = []) {
           }
           return;
         }
+        if (inn && kind === 'door') {
+          put('timber', 2.16, 2.30, .09, 'rail');
+          marketDetails.set(put('board', threshold, 2.16, .04, 'door'), 'oakDoor');
+          marketDetails.set(put(wallMat, 2.30, zTop, .07, 'panel'), 'porch');
+          return;
+        }
         put('timber', zMid, zMid + 0.14, 0.09, 'rail');
         if (kind === 'door') put('board', zA, zMid, 0.04, 'door');
         else put(wallMat, zA, zMid, 0.07, wallMat === 'plaster' ? 'panel' : 'cladding');
         if (kind === 'window') {
-          put(wallMat, zMid + 0.14, zMid + 0.4, 0.07, wallMat === 'plaster' ? 'panel' : 'cladding');
+          const sill = put(wallMat, zMid + 0.14, zMid + 0.4, 0.07, wallMat === 'plaster' ? 'panel' : 'cladding');
+          if (inn && long) marketDetails.set(sill, e < 0 ? 'frontFlowers' : 'laneFlowers');
+          if (b.group==='arcadeRow' && face==='y+') courtDetails.set(sill,'flowerWindow');
+          if (b.group==='arcadeRow' && !long && k===1) courtDetails.set(sill,e<0?'westWindow':'eastWindow');
           put(wallMat, zMid + 1.0, zTop, 0.07, wallMat === 'plaster' ? 'panel' : 'cladding');
           put('timber', zMid + 0.4, zMid + 1.0, 0.04, 'bar', (a0 + a1) / 2 - 0.04, (a0 + a1) / 2 + 0.04);
           put('board', zMid + 0.4, zMid + 1.0, 0.03, 'shutter', a0, a0 + 0.2);
@@ -581,7 +627,6 @@ export function plan(gnd, trees = [], parts = []) {
           put(wallMat, zMid + 0.14, zTop, 0.07, wallMat === 'plaster' ? 'panel' : 'cladding');
         }
       };
-      const doorIdx = Math.floor(nx / 2);
       for (let k = 0; k < nx; k++) {
         bay(reverse ? 'y+' : 'y-', k, bx, -hw, (hasDoor || balcony) && k === doorIdx ? 'door' : k === 0 || k === nx - 1 ? 'window' : 'wall');
         bay(reverse ? 'y-' : 'y+', k, bx, -hw, k === 1 || k === nx - 2 ? 'window' : 'wall');
@@ -594,11 +639,11 @@ export function plan(gnd, trees = [], parts = []) {
 
     buildFloor(0.6, true);
     let roofZ = 3.2;
-    if (storeys >= 2) {
-      for (let k = 0; k <= ny; k++) s.box('timber', -hw + 0.1, -hd + k * by - 0.08, 3.0, hw - 0.1, -hd + k * by + 0.08, 3.2, { role: 'joist' });
-      for (let k = 0; k < ny; k++) s.box('board', -hw + 0.1, -hd + k * by, 3.2, hw - 0.1, -hd + (k + 1) * by, 3.28, { role: 'floor' });
-      buildFloor(3.28, false);
-      roofZ = 5.88;
+    for (let level=1; level<storeys; level++) {
+      for (let k = 0; k <= ny; k++) s.box('timber', -hw + 0.1, -hd + k * by - 0.08, roofZ-.2, hw - 0.1, -hd + k * by + 0.08, roofZ, { role: 'joist' });
+      for (let k = 0; k < ny; k++) s.box('board', -hw + 0.1, -hd + k * by, roofZ, hw - 0.1, -hd + (k + 1) * by, roofZ+.08, { role: 'floor' });
+      buildFloor(roofZ+.08, false);
+      roofZ += 2.68;
     }
 
     // Local depth runs out from the street facade on both sides of the lane.
@@ -627,16 +672,18 @@ export function plan(gnd, trees = [], parts = []) {
           s.box('brick', hw + 0.1, ya, c * 0.5, hw + 0.8, yb, (c + 1) * 0.5, { role: 'chimney' });
         }
       }
-      s.box('stone', hw + 0.02, -0.48, topC * 0.5, hw + 0.88, 0.48, topC * 0.5 + 0.18, { role: 'cap' });
+      const lid = s.box('stone', hw + 0.02, -0.48, topC * 0.5, hw + 0.88, 0.48, topC * 0.5 + 0.18, { role: 'cap' });
+      if (b.group === 'tavern') marketDetails.set(lid, 'flue');
     }
   };
 
-  const stall = (s, cx, cy, shade = 0.2) => {
+  const stall = (s, cx, cy, shade, stock) => {
     const ss = subSite(s, cx, cy);
-    for (const ex of [-1, 1]) for (const ey of [-1, 1]) ss.box('timber', ex * 1.4 - 0.07, ey * 0.8 - 0.07, G, ex * 1.4 + 0.07, ey * 0.8 + 0.07, 2.2, { role: 'post' });
-    ss.box('board', -1.45, -0.82, 0.85, 1.45, -0.25, 0.94, { role: 'floor' });
-    ss.box('board', -1.5, -0.85, G, -0.75, -0.25, 0.85, { role: 'crate', manual: true });
-    ss.box('board', 0.65, -0.85, G, 1.35, -0.25, 0.85, { role: 'barrel', manual: true });
+    for (const ex of [-1, 1]) for (const ey of [-1, 1]) ss.box('timber', ex * 1.4 - 0.07, ey * 0.8 - 0.07, 0, ex * 1.4 + 0.07, ey * 0.8 + 0.07, 2.2, { role: 'post' });
+    const counter = ss.box('board', -1.33, -0.82, 0.85, 1.33, -0.25, 0.94, { role: 'floor' });
+    marketDetails.set(counter, stock);
+    ss.box('board', -1.30, -0.85, 0, -0.60, -0.25, 0.85, { role: 'crate', manual: true });
+    ss.box('board', 0.60, -0.85, 0, 1.30, -0.25, 0.85, { role: 'barrel', manual: true });
     ss.box('board', -1.6, -1.0, 2.2, 1.6, 1.0, 2.32, { role: shade > 0.5 ? 'banner' : 'sail', shade });
   };
 
@@ -660,11 +707,17 @@ export function plan(gnd, trees = [], parts = []) {
       for (const x of [-1.17,1.17]) for (const y of [-0.8,0.8])
         booth.box('timber',x-0.06,y-0.06,G,x+0.06,y+0.06,2.3,{role:'post'});
       booth.box('board',-1.4,-1.12,2.3,1.4,1.02,2.39,{role:cloth});
-      booth.box('board',-1.4,-1.12,2.03,1.4,-1.03,2.3,{role:cloth});
-      booth.box('board',-1.1,-0.9,G,1.1,-0.3,0.78,{role:'packing'});
+      const valance = booth.box('board',-1.4,-1.12,2.03,1.4,-1.03,2.3,{role:cloth});
+      marketDetails.set(valance, cloth);
+      const front = booth.box('board',-1.1,-0.9,G,1.1,-0.3,0.78,{role:'packing'});
+      marketDetails.set(front, e < 0 ? 'fruitFlag' : 'wheatFlag');
       booth.box('timber',-1.26,-1,0.78,1.26,-0.25,0.87,{role:'plate'});
-      for (const x of [-0.74,0,0.74])
-        booth.box('board',x-0.32,-0.86,0.87,x+0.32,-0.32,1.08,{role:'packing'});
+      const stock = e < 0 ? ['apples','pears','oranges'] : ['loaves','pretzels','rolls'];
+      stock.forEach((kind,i) => {
+        const x = (i-1)*0.74;
+        const tray = booth.box('board',x-0.32,-0.86,0.87,x+0.32,-0.32,1.08,{role:'packing'});
+        marketDetails.set(tray, kind);
+      });
     }
     // Parked freight wagon, with the shafts facing the inn and the lane left clear.
     const cart = subSite(s,0.45,-3.42);
@@ -681,8 +734,10 @@ export function plan(gnd, trees = [], parts = []) {
         cart.box('board',-1.46,e*0.74-0.05,G+0.78+j*0.17,1.46,e*0.74+0.05,G+0.95+j*0.17,{role:'board'});
       cart.box('board',e*1.4-0.05,-0.69,G+0.78,e*1.4+0.05,0.69,G+1.29,{role:'packing'});
     }
-    for (const [x,y,z] of [[-0.85,0,0.78],[0,0,0.78],[0.86,0,0.78],[0.35,0,1.54]])
-      cart.box('board',x-0.39,y-0.42,G+z,x+0.39,y+0.42,G+z+0.76,{role:'packing'});
+    for (const [x,y,z,kind] of [[-0.85,0,0.78,'orchardBox'],[0,0,0.78,'grainBox'],[0.86,0,0.78,'orchardBox'],[0.35,0,1.54,'grainBox']]) {
+      const cargo = cart.box('board',x-0.39,y-0.42,G+z,x+0.39,y+0.42,G+z+0.76,{role:'packing'});
+      marketDetails.set(cargo,kind);
+    }
   }
 
   // 5. Tavern (two-storey inn)
@@ -691,8 +746,20 @@ export function plan(gnd, trees = [], parts = []) {
     lantern(s, -4.8,-3.8);
     lantern(s, 5.4,-3.6);
     timberHouse(s, { hw: 3.6, hd: 2.4, storeys: 2, chimney: true });
-    for (const [x, y] of [[-2.8, -3.2], [-2.1, -3.3], [2.4, -3.2]]) s.box('board', x, y, G, x + 0.65, y + 0.65, G + 0.9, { role: 'barrel', manual: true });
-    for (const [x, y] of [[1.4, -3.4], [2.15, -3.4]]) s.box('board', x, y, G, x + 0.7, y + 0.7, G + 0.7, { role: 'crate', manual: true });
+    // East wall, facing the approach from the first town stop. Both parts can break away.
+    const bracket = s.box('timber',3.69,1.11,4.12,5.65,1.29,4.3,{role:'signArm'});
+    const sign = s.box('board',4.09,1.12,2.85,5.45,1.28,4.12,{role:'innSign'});
+    marketDetails.set(bracket, 'bracket');
+    marketDetails.set(sign, 'tankard');
+    // Keep the five loose bodies clear of each other and the 2.7 m footing.
+    for (const [x, y,kind] of [[-2.94,-3.48,'cask'],[-2.19,-3.63,'tapCask'],[3.04,-3.47,'cask']]) {
+      const barrel = s.box('board', x, y, G, x + 0.65, y + 0.65, G + 0.9, { role: 'barrel', manual: true });
+      marketDetails.set(barrel,kind);
+    }
+    for (const [x,y] of [[1.42,-3.52],[2.21,-3.65]]) {
+      const crate = s.box('board', x, y, G, x + 0.7, y + 0.7, G + 0.7, { role: 'crate', manual: true });
+      marketDetails.set(crate,'innBox');
+    }
   }
 
   // 6. Market Square (paved plaza + 3 stalls + central stone monument)
@@ -701,9 +768,9 @@ export function plan(gnd, trees = [], parts = []) {
     lantern(s,-6.9,3.85,0);
     lantern(s,6.9,-3.85,0);
     s.foot(-7.5, -4.5, 7.5, 4.5, 'paving');
-    stall(s, -4.4, 2.1, 0.7);
-    stall(s, 4.4, 2.1, 0.2);
-    stall(s, 4.4, -2.1, 0.8);
+    stall(s, -4.4, 2.1, 0.7, 'orchard');
+    stall(s, 4.4, 2.1, 0.2, 'bakery');
+    stall(s, 4.4, -2.1, 0.8, 'pottery');
     // Central stone obelisk monument
     ring(s, { n: 3, L: 0.9, courses: 3, H: 0.45, role: 'base' });
     for (let c = 0; c < 6; c++) s.box('stone', -0.45 + c * 0.03, -0.45 + c * 0.03, 1.35 + c * 0.55, 0.45 - c * 0.03, 0.45 - c * 0.03, 1.9 + c * 0.55, { role: c === 5 ? 'cap' : 'ashlar' });
@@ -971,8 +1038,10 @@ export function plan(gnd, trees = [], parts = []) {
     ] });
     for (const e of [-1,1]) {
       const d = e * 2.075;
-      s.box('board', -1.48,d-0.075,7.52, 1.48,d+0.075,10.48, { role:'dial' });
-      s.box('board', d-0.075,-1.48,7.52, d+0.075,1.48,10.48, { role:'dial' });
+      const dial = s.box('board', -1.48,d-0.075,7.52, 1.48,d+0.075,10.48, { role:'dial' });
+      if(e>0) courtDetails.set(dial,'clock');
+      const sideDial=s.box('board', d-0.075,-1.48,7.52, d+0.075,1.48,10.48, { role:'dial' });
+      courtDetails.set(sideDial,e<0?'clockWest':'clockEast');
     }
     for (const z of [11, 13.6]) {
       for (let j=-2;j<2;j++) s.box('stone', -2.3,j*1.15,z, 2.3,(j+1)*1.15,z+0.3, { role:'band' });
@@ -988,12 +1057,12 @@ export function plan(gnd, trees = [], parts = []) {
       const r=2.45-i*0.3, z=13.9+i*0.43;
       s.box('tile',-r,-r,z,r,r,z+0.43,{role:'spire'});
     }
-    s.box('timber',-0.09,-0.09,17.34,0.09,0.09,18.5,{role:'bronze'});
+    courtDetails.set(s.box('timber',-0.09,-0.09,17.34,0.09,0.09,18.5,{role:'bronze'}),'finial');
   }
   {
     const s = site('arcadeRow');
     for (const x of [-6,0,6]) {
-      timberHouse(subSite(s,x,0), { hw:2.4, chimney:false, storeys:x===0?1:2,
+      timberHouse(subSite(s,x,0), { hw:2.4, chimney:false, storeys:x===0?2:3,
         reverse:true, frontGable:x!==0, shop:true, wallMat:x===0?'board':'plaster' });
     }
     s.foot(-9.3,2.7,9.3,5);
@@ -1004,7 +1073,7 @@ export function plan(gnd, trees = [], parts = []) {
         s.box('stone',Math.max(-9.3,x-r),4.36,z,Math.min(9.3,x+r),4.84,z+h,{role:z===0?'base':'ashlar'});
       }
       if (i===6) continue;
-      s.box('stone',x,4.36,2.8,x+3,4.84,3.02,{role:'band'});
+      courtDetails.set(s.box('stone',x,4.36,2.8,x+3,4.84,3.02,{role:'band'}),i%2?'shopArch':'guildArch');
       s.box('timber',x,2.5,3.02,x+3,5,3.2,{role:'plate'});
       s.box('tile',x,2.55,3.2,x+3,5.12,3.32,{role:'ridge'});
     }
@@ -1017,50 +1086,12 @@ export function plan(gnd, trees = [], parts = []) {
     });
   }
 
-  // A covered passage spans two independent masonry towers. Only the towers
-  // have stone floors, leaving the road underneath open to digging.
-  {
-    const s = site('northGate');
-    for (const side of [-1, 1]) {
-      const t = subSite(s, side * 4.6);
-      t.foot(-2.2, -2.2, 2.2, 2.2);
-      ring(t, { n: 4, courses: 19, bands: [1, 9, 16, 18], openings: [
-        { wall: side < 0 ? 'x+' : 'x-', c0: 0, c1: 5, w: 1.4 },
-        ...['y+', 'y-', side < 0 ? 'x-' : 'x+'].flatMap(wall =>
-          [5, 12].map(c => ({ wall, c0: c, c1: c + 3, w: 0.56 }))),
-      ] });
-      // Overhanging timber lookout, then a slate roof and brass finial.
-      for (const z of [9.5, 11.6]) for (let j = -2; j < 2; j++) {
-        t.box('timber', -2.35, j * 1.175, z, 2.35, (j + 1) * 1.175, z + 0.24, { role: 'plate' });
-      }
-      for (const e of [-1, 1]) {
-        for (const x of [-2, 0, 2]) t.box('timber', x - 0.13, e * 2 - 0.13, 9.74, x + 0.13, e * 2 + 0.13, 11.6, { role: 'post' });
-        t.box('board', -2.13, e * 2.2 - 0.07, 9.74, 2.13, e * 2.2 + 0.07, 10.46, { role: 'cladding' });
-        t.box('board', e * 2.2 - 0.07, -2.13, 9.74, e * 2.2 + 0.07, 2.13, 10.46, { role: 'cladding' });
-        t.box('board', -0.5, e * 2.04 - 0.04, 7.5, 0.5, e * 2.04 + 0.04, 9.5, { role: 'banner' });
-      }
-      for (let i = 0; i < 9; i++) {
-        const r = 2.6 - i * 0.29, z = 11.84 + i * 0.45;
-        t.box('tile', -r, -r, z, r, r, z + 0.45, { role: 'spire' });
-      }
-      t.box('timber', -0.1, -0.1, 15.89, 0.1, 0.1, 16.9, { role: 'bronze' });
-    }
-    for (const e of [-1, 1]) {
-      const y = e * 1.5;
-      for (const side of [-1, 1]) for (let j = 0; j < 4; j++) {
-        const x = side * (2.45 - j * 0.15), z = 3.3 + j * 0.32;
-        s.box('stone', x - (j + 1) * 0.15, y - 0.31, z, x + (j + 1) * 0.15, y + 0.31, z + 0.32, { role: 'quoin' });
-      }
-      s.box('stone', -2.6, y - 0.31, 4.58, 2.6, y + 0.31, 5, { role: 'band' });
-      for (const x of [-2.4, -0.8, 0.8, 2.4]) s.box('timber', x - 0.1, y - 0.1, 5.2, x + 0.1, y + 0.1, 7.2, { role: 'post' });
-      s.box('timber', -2.6, y - 0.1, 7.2, 2.6, y + 0.1, 7.4, { role: 'plate' });
-      for (const x of [-1.6, 0, 1.6]) s.box('timber', x - 0.7, y - 0.08, 6, x + 0.7, y + 0.08, 6.14, { role: 'rail' });
-    }
-    for (let i = 0; i < 4; i++) s.box('board', -2.6 + i * 1.3, -1.82, 5, -1.3 + i * 1.3, 1.82, 5.2, { role: 'floor' });
-    gable(s, { h: 1.5, a0: -2.5, a1: 2.5, z0: 7.4, over: 0.1 });
-  }
-
+  buildEntrance(site, subSite, ring, gable, courtDetails);
+  buildCourt(site, courtDetails, G);
   windmill('ridgeMill');
+  const groundOutsideWall=buildRamparts(b,gnd,courtDetails);
+  buildAcademy(site,courtDetails,b);
+  buildArenaAndSpire(site, b);
 
   // ============================================================================================================ the trees
   // Of each tree only its trunk is here, a piece for every stretch of it along its own line, and each is held fast where it stands: a thing to be struck, to stop what is
@@ -1085,10 +1116,11 @@ export function plan(gnd, trees = [], parts = []) {
     if (seen.has(i + ',' + j)) continue;
     seen.add(i + ',' + j);
     const top = gnd((i + 0.5) * T, (j + 0.5) * T) - 0.08;
-    b.span('ground', [i * T, -(j + 1) * T, top - 6], [(i + 1) * T, -j * T, top], { fixed: true, manual: true, role: 'ground' });
+    for(const [x0,z0,x1,z1] of groundOutsideWall(i*T,j*T,T))
+      b.span('ground', [x0,-z1,top-6], [x1,-z0,top], { fixed: true, manual: true, role: 'ground' });
   }
   // (and further off, wherever anything may be thrown or a tree may fall, in broader squares)
-  const T2 = 10, GROUND_EDGE = 178;
+  const T2 = 10, GROUND_EDGE = 188;
   for (let i = Math.floor(-GROUND_EDGE / T2); i <= Math.floor(GROUND_EDGE / T2); i++) for (let j = Math.floor(-GROUND_EDGE / T2); j <= Math.floor(GROUND_EDGE / T2); j++) {
     const cx = (i + 0.5) * T2, cz = (j + 0.5) * T2;
     if (Math.hypot(cx, cz + 4) > GROUND_EDGE || Object.values(SITES).some(([wx, wz]) => Math.abs(cx - wx) < 14 && Math.abs(cz - wz) < 14)) continue;
@@ -1100,6 +1132,8 @@ export function plan(gnd, trees = [], parts = []) {
   b.group = 'ground';
   const BEDROCK_EDGE = GROUND_EDGE + T2 / 2;
   b.span('ground', [-BEDROCK_EDGE, -BEDROCK_EDGE, -16], [BEDROCK_EDGE, BEDROCK_EDGE, -14], { fixed: true, manual: true, role: 'bedrock' });
+  // Bedrock safety floor beneath the Roman Colosseum Region (physics y = +220..+460 -> world z = -220..-460)
+  b.span('ground', [-120, 220, -16], [120, 460, -14], { fixed: true, manual: true, role: 'bedrock' });
   // ============================================================================================================ earth
   // What the ground is broken into, when it is broken: sods (a slab of earth with its turf on it) and clods. They are
   // pieces like the rest, so every spell does to them what it does to a stone. Until the ground is broken somewhere
@@ -1115,5 +1149,5 @@ export function plan(gnd, trees = [], parts = []) {
     }
   }
   b.autoWeld();
-  return { builder: b, floors };
+  return { builder: b, floors, marketDetails, courtDetails };
 }

@@ -42,7 +42,10 @@ export function createDomain({
   cleave,
   heard,
   strikes = true,
+  onAreaHit = null,
 }) {
+  let areaHitCb = onAreaHit;
+  let dmgTickAcc = 0;
   let radius = DEFAULT_RADIUS;
   const U = air.uniforms;
   const rnd = fx.rnd;
@@ -989,10 +992,14 @@ export function createDomain({
             phase = 'live';
             phaseT = 0;
             liveT = 0;
+            dmgTickAcc = 0;
             flashVal = 0.85;
             shake = Math.max(shake, isVoid ? 0.65 : 1.1);
             if (!isVoid) {
               try { ruin?.blast?.(V(centre.x, centre.y + 1.5, centre.z), 12, 2.2); } catch (e) {}
+              try { areaHitCb?.(V(centre.x, centre.y + 2, centre.z), radius * 0.95, 2.8, null, 'domainShrine'); } catch (e) {}
+            } else {
+              try { areaHitCb?.(V(centre.x, centre.y + 2, centre.z), radius * 1.05, 1.8, null, 'domainVoid'); } catch (e) {}
             }
           }
         } else if (phase === 'live') {
@@ -1001,6 +1008,11 @@ export function createDomain({
             // UNLIMITED VOID: absolute time/world freeze + surreal floating sensory overload!
             targetPace = 0.025;
             const dur = VOID_LIVE_DUR;
+            dmgTickAcc += realDt;
+            if (dmgTickAcc >= 0.42) {
+              dmgTickAcc = 0;
+              try { areaHitCb?.(V(centre.x, centre.y + 2, centre.z), radius * 1.05, 1.55, null, 'domainVoid'); } catch (e) {}
+            }
             // Gentle luminous floating info motes
             if (Math.random() < 0.9) {
               const a = Math.random() * TAU;
@@ -1033,12 +1045,18 @@ export function createDomain({
                   try { world.dig(centre.x, centre.z, 13, 1.85); } catch (e) {}
                 }
                 try { ruin?.blast?.(V(centre.x, centre.y + 2.5, centre.z), radius * 0.95, 5.4); } catch (e) {}
+                try { areaHitCb?.(V(centre.x, centre.y + 2.5, centre.z), radius * 1.15, 8.8, null, 'domainVoid'); } catch (e) {}
                 try { ruin?.heave?.(centre.x, centre.z, 14, { sods: 28, clods: 64, power: 1.8, up: 1.5 }); } catch (e) {}
               }
               heard?.('domain', { what: 'end', kind: 'void', p: centre.clone() });
             }
           } else {
             // MALEVOLENT SHRINE: relentless Dismantle & Cleave slash storm + Fuga climax!
+            dmgTickAcc += rDt;
+            if (dmgTickAcc >= 0.30) {
+              dmgTickAcc = 0;
+              try { areaHitCb?.(V(centre.x, centre.y + 2, centre.z), radius * 1.05, 1.85, null, 'domainShrine'); } catch (e) {}
+            }
             slashAccum -= rDt;
             gashBudget = Math.min(34, gashBudget + rDt * 88);
             cachedVictims = victimsRef.victims?.() ?? [];
@@ -1085,6 +1103,7 @@ export function createDomain({
                 shockPost.r = radius * 1.3;
                 shockPost.p = 0.95;
                 try { ruin?.blast?.(V(centre.x, centre.y + 2, centre.z), radius * 0.85, 5.2); } catch (e) {}
+                try { areaHitCb?.(V(centre.x, centre.y + 2.5, centre.z), radius * 1.15, 9.5, null, 'domainFuga'); } catch (e) {}
                 try { fire?.scorch?.(centre.x, centre.z, 18); fire?.ignite?.(centre.x, centre.z, 14, 0.85); } catch (e) {}
                 heard?.('domain', { what: 'fuga', kind: 'shrine', p: centre.clone() });
               }
@@ -1195,6 +1214,9 @@ export function createDomain({
 
       dark += (targetDark - dark) * Math.min(1, realDt * (targetDark > dark ? 4.5 : 2.6));
       pace += (targetPace - pace) * Math.min(1, realDt * 8.5);
+    },
+    setHandlers({ onAreaHit: cb } = {}) {
+      if (cb) areaHitCb = cb;
     },
   };
 

@@ -1,0 +1,42 @@
+{
+  "hashes": {
+    "rig": "5f27a4b681d6ce3798ac94a434d12692460d2fed014d6557b3b9752ac426e9a4",
+    "idle": "8414be4f993fd4a273dac35c4e24326c96484c742d0bb219a586bcd30b9b77cb",
+    "walk": "5afed58525fe7c84e25fad4f04dcdf4a84a5ea22d35bbb108f71c8770bd0a750"
+  },
+  "bones": 52,
+  "comparison": {
+    "Lia_Idle": {
+      "maxLocalMatrixDelta": 0,
+      "maxInverseBindDelta": 0
+    },
+    "Lia_Walk": {
+      "maxLocalMatrixDelta": 0,
+      "maxInverseBindDelta": 0
+    }
+  },
+  "clips": [
+    {
+      "name": "Lia_Idle",
+      "tracks": 157,
+      "morphs": {
+        "Expression": [
+          "Blink"
+        ]
+      }
+    },
+    {
+      "name": "Lia_Walk",
+      "tracks": 157,
+      "morphs": {
+        "Twill": [
+          "StrideEase"
+        ]
+      }
+    }
+  ],
+  "samplesPerClip": 81,
+  "jointError": 0,
+  "morphError": 0,
+  "packedBytes": 3291432
+}

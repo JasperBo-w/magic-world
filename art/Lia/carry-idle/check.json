@@ -1,0 +1,14 @@
+{
+  "hash": "c203a61ca52693aaf92252d64e1cf1b9485f3d863b83014f0b5aae7dee66bc2c",
+  "duration": 12,
+  "samples": 721,
+  "soleVertices": 39,
+  "gripDrift": 0.0000013746713796162918,
+  "maxDrift": 8.0453497956514e-7,
+  "loopGap": 1.9901799348333285e-7,
+  "seamDelta": 0.0000066350943010292385,
+  "jointError": 6.063020498670831e-7,
+  "blinkCount": 4,
+  "final": true,
+  "errors": []
+}

@@ -1,3 +1,4 @@
+import { createEaBlade } from './ea-blade.js';
 import { createSolarBlade } from './solar-blade.js';
 import * as THREE from 'three';
 import { createHandRig, HAND_FINGER_NAMES, HAND_POSES } from './hand-rig.js';
@@ -64,6 +65,7 @@ export function createHands() {
   const left = makeHand(-1), right = makeHand(1);
   group.add(left.root, right.root);
   const blade=createSolarBlade(group,true);
+  const eaBlade=createEaBlade(group,true);
 
   const POSES = {
     idle: {
@@ -234,6 +236,58 @@ export function createHands() {
       left: { pos: [-0.18, -0.24, -0.48], rot: [0.64, -2.86, 0.14] },
       right: { pos: [0.18, -0.24, -0.48], rot: [0.64, 2.86, -0.14] },
     },
+    hakiIdle: {
+      left: { pos: [-0.21, -0.27, -0.64], rot: [0.18, -2.56, 0.08] },
+      right: { pos: [0.21, -0.27, -0.64], rot: [0.18, 2.56, -0.08] },
+    },
+    hakiWalk: {
+      left: { pos: [-0.25, -0.30, -0.60], rot: [0.22, -2.62, 0.14] },
+      right: { pos: [0.25, -0.30, -0.60], rot: [0.22, 2.62, -0.14] },
+    },
+    hakiGather: {
+      left: { pos: [-0.16, -0.22, -0.54], rot: [0.32, -2.30, 0.24] },
+      right: { pos: [0.16, -0.22, -0.54], rot: [0.32, 2.30, -0.24] },
+    },
+    hakiBurst: {
+      left: { pos: [-0.27, -0.25, -0.52], rot: [0.34, -2.74, 0.26] },
+      right: { pos: [0.27, -0.25, -0.52], rot: [0.34, 2.74, -0.26] },
+    },
+    hakiStrike: {
+      left: { pos: [-0.24, -0.28, -0.66], rot: [0.16, -2.45, 0.10] },
+      right: { pos: [0.10, -0.15, -0.44], rot: [0.62, 2.74, -0.12] },
+    },
+    gravityIdle: {
+      left: { pos: [-0.22, -0.28, -0.66], rot: [0.18, -2.56, 0.08] },
+      right: { pos: [0.20, -0.26, -0.64], rot: [0.20, 2.58, -0.08] },
+    },
+    gravityPress: {
+      left: { pos: [-0.25, -0.32, -0.68], rot: [0.14, -2.48, 0.10] },
+      right: { pos: [0.14, -0.10, -0.46], rot: [-1.15, -0.15, 0.14] },
+    },
+    gravitySlam: {
+      left: { pos: [-0.26, -0.34, -0.68], rot: [0.14, -2.48, 0.10] },
+      right: { pos: [0.14, -0.24, -0.48], rot: [-1.42, -0.12, 0.10] },
+    },
+    gravityOrb: {
+      left: { pos: [-0.24, -0.30, -0.66], rot: [0.18, -2.52, 0.08] },
+      right: { pos: [0.13, -0.15, -0.48], rot: [-0.25, -0.22, 0.14] },
+    },
+    gravityThrow: {
+      left: { pos: [-0.25, -0.30, -0.66], rot: [0.18, -2.50, 0.10] },
+      right: { pos: [0.11, -0.16, -0.40], rot: [-0.45, -0.12, 0.08] },
+    },
+    railgunIdle: {
+      left: { pos: [-0.22, -0.28, -0.66], rot: [0.18, -2.56, 0.08] },
+      right: { pos: [0.18, -0.22, -0.60], rot: [-0.08, 0.12, 0.04] },
+    },
+    railgunCharge: {
+      left: { pos: [-0.24, -0.30, -0.68], rot: [0.16, -2.50, 0.08] },
+      right: { pos: [0.11, -0.11, -0.46], rot: [0.02, 0.06, -0.02] },
+    },
+    railgunFire: {
+      left: { pos: [-0.25, -0.30, -0.68], rot: [0.16, -2.50, 0.08] },
+      right: { pos: [0.11, -0.08, -0.54], rot: [0.22, 0.06, -0.02] },
+    },
   };
 
   let active = false, clock = 0, poseName = 'idle';
@@ -258,7 +312,7 @@ export function createHands() {
     hand.root.position.lerp(V(pose.pos[0], pose.pos[1], pose.pos[2]), k);
     hand.target.setFromEuler(hand.angles.set(...pose.rot));
     hand.root.quaternion.slerp(hand.target,k);
-    const grip = hand.side<0 && (key==='quakeRaise'||key==='quakeSmash')?'open':key==='quakeReach'?'open':key==='quakeIdle'?'idle':key.startsWith('quake')?'fist':key==='chibakuClap'?'domainShrineCharge':key==='chibakuHold'?'open':key==='chibakuDrop'?'fist':key==='chibakuIdle'?'idle':poseKey;
+    const grip = hand.side<0 && (key==='quakeRaise'||key==='quakeSmash')?'open':key==='quakeReach'?'open':key==='quakeIdle'?'idle':key.startsWith('quake')?'fist':key==='chibakuClap'?'domainShrineCharge':key==='chibakuHold'?'open':key==='chibakuDrop'?'fist':key==='chibakuIdle'?'idle':key==='hakiWalk'?'fist':key==='hakiGather'?'fist':key==='hakiBurst'?'fist':key==='hakiStrike'?(hand.side>0?'fist':'open'):key==='hakiIdle'?'idle':key==='gravityPress'||key==='gravitySlam'||key==='gravityOrb'||key==='gravityThrow'?(hand.side>0?'open':'idle'):key==='gravityIdle'?'idle':key==='railgunCharge'||key==='railgunFire'?(hand.side>0?'point':'idle'):key==='railgunIdle'?'idle':poseKey;
     hand.rig.setPose(grip);
     if(grip!=='solarGrip') shapeFingers(hand, grip, charge, 1);
     hand.rig.update(dt);
@@ -274,7 +328,8 @@ export function createHands() {
       group.visible = on;
     },
     pose(key, charge = 0, kick = 0, dt = 1 / 60, motion) {
-      if(poseName==='solar'){
+      eaBlade(null);
+      if(poseName==='solar' || poseName==='babylonEa'){
         left.rig.root.quaternion.identity();
         right.rig.root.quaternion.identity();
         for(const hand of [left,right]){
@@ -283,6 +338,24 @@ export function createHands() {
           hand.sleeve.position.y=-.23;
         }
         for(const hand of [left,right])hand.rig.wristSkin.quaternion.identity();
+      }
+      if(motion?.kind==='ea' && key==='babylonEa'){
+        blade(null);
+        group.visible=active=true;
+        poseName=key;
+        left.root.visible=false;
+        right.root.quaternion.identity();
+        right.rig.setPose('solarGrip');
+        right.rig.update(dt);
+        eaBlade(motion,right.rig,right.rig.root);
+        const elbow=group.localToWorld(V(.46,-.43,-.14));
+        const local=right.rig.root.worldToLocal(elbow);
+        const length=local.length()-.065;
+        right.rig.forearm.quaternion.setFromUnitVectors(V(0,-1,0),local.normalize());
+        right.rig.wristSkin.quaternion.copy(right.rig.forearm.quaternion);
+        right.sleeve.scale.y=length/.33;
+        right.sleeve.position.y=-.065-length/2;
+        return;
       }
       if(motion && (key==='solar'||String(key).startsWith('jce'))){
         group.visible=active=true;poseName='solar';left.root.visible=true;
@@ -313,7 +386,7 @@ export function createHands() {
       }
       group.visible = active = true;
       poseName = key;
-      left.root.visible = !(key === 'red' || key === 'redReturn' || key === 'redIdle' || key === 'kirinCharge' || key === 'kirinDrop' || key === 'kirinIdle' || key === 'domainVoidCharge' || key === 'domainVoidLive');
+      left.root.visible = !(key === 'red' || key === 'redReturn' || key === 'redIdle' || key === 'kirinCharge' || key === 'kirinDrop' || key === 'kirinIdle' || key === 'domainVoidCharge' || key === 'domainVoidLive' || key === 'gravityPress' || key === 'gravitySlam' || key === 'gravityOrb' || key === 'gravityThrow' || key === 'gravityIdle');
       clock += dt;
       const draw = Math.min(1, Math.max(0, charge));
       const push = Math.min(1, Math.max(0, kick));
@@ -381,6 +454,43 @@ export function createHands() {
       } else if (key === 'chibakuDrop') {
         leftTarget.pos[1] -= 0.04;
         rightTarget.pos[1] -= 0.04;
+      } else if (key === 'hakiWalk') {
+        const sway = Math.sin(clock * 3.2) * 0.008;
+        const pulse = Math.pow(draw, 3.0) * 0.012;
+        leftTarget.pos[1] += sway - pulse;
+        rightTarget.pos[1] -= sway + pulse;
+        leftTarget.pos[0] -= pulse * 1.4;
+        rightTarget.pos[0] += pulse * 1.4;
+      } else if (key === 'hakiGather') {
+        const tremble = Math.sin(clock * 34) * 0.004 * (0.35 + draw);
+        leftTarget.pos[0] += tremble;
+        rightTarget.pos[0] -= tremble;
+        leftTarget.pos[1] -= draw * 0.015;
+        rightTarget.pos[1] -= draw * 0.015;
+      } else if (key === 'hakiBurst') {
+        leftTarget.pos[0] -= 0.045;
+        rightTarget.pos[0] += 0.045;
+        leftTarget.pos[2] -= 0.03;
+        rightTarget.pos[2] -= 0.03;
+      } else if (key === 'hakiStrike') {
+        rightTarget.pos[2] -= 0.055;
+      } else if (key === 'gravityPress') {
+        rightTarget.pos[1] -= draw * 0.065;
+        rightTarget.rot[0] += draw * 0.26;
+      } else if (key === 'gravitySlam') {
+        rightTarget.pos[1] -= 0.075;
+        rightTarget.pos[2] -= 0.035;
+      } else if (key === 'gravityOrb') {
+        rightTarget.pos[0] += Math.sin(clock * 26) * 0.003 * (0.3 + draw);
+        rightTarget.pos[1] += Math.cos(clock * 22) * 0.003 * (0.3 + draw);
+      } else if (key === 'gravityThrow') {
+        rightTarget.pos[2] -= 0.055;
+      } else if (key === 'railgunCharge') {
+        rightTarget.pos[0] += Math.sin(clock * 42) * 0.002 * (0.3 + draw);
+        rightTarget.pos[1] += Math.cos(clock * 38) * 0.002 * (0.3 + draw);
+      } else if (key === 'railgunFire') {
+        rightTarget.pos[2] += 0.055;
+        rightTarget.pos[1] += 0.025;
       }
       blendHand(left, leftTarget, key, draw, push, dt);
       blendHand(right, rightTarget, key, draw, push, dt);

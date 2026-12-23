@@ -1,6 +1,10 @@
 import { solarAudio } from './solar-audio.js';
 import { crystalAudio } from './bloom-audio.js';
 import { chibakuAudio } from './chibaku-audio.js';
+import { hakiAudio } from './haki-audio.js';
+import { gravityAudio } from './gravity-audio.js';
+import { altarAudio } from './altar-audio.js';
+import { railgunAudio } from './railgun-audio.js';
 // Sound. Every sound here is built from layers at the moment it is wanted. The first spells, footsteps and the place
 // have a part made in code: tones, noise shaped by filters, and the room they are heard in. Over those, where the
 // files are there, go recordings (public/audio, cut by tools/sounds.mjs; a game without them still sounds, thinner).
@@ -3370,8 +3374,26 @@ export function createSound({ offline = 0 } = {}) {
     pressure(.287,138,35,1.19,.98);
   }
 
-  let solarCue, crystalCue, chibakuCue;
+  let solarCue, crystalCue, chibakuCue, hakiCue, gravityCue, altarCue, railgunCue;
   function cue(what, o) {
+    if (what.startsWith('beast')) {
+      // A rising growl warns of the leap. The short crack and low fall use
+      // the same mix as the player's other cues, without optional samples.
+      const at=t(), wind=what==='beastWind', down=what==='beastDown';
+      const hit=what==='beastHit', end=wind ? o.duration : down ? .8 : hit ? .16 : .29;
+      const gain=G(0), band=F('bandpass',wind?310:hit?1480:230,1.25);
+      env(band.frequency,at,[[0,band.frequency.value],[end,wind?920:88]],true);
+      env(gain.gain,at,[[0,0],[wind?.14:.009,.19],[end*.72,.09],[end,0]]);
+      chain(noise('pink',at,at+end),band,gain,head);
+      if(!wind)thud(at,hit?.19:.32,end,head);
+      if(wind||down||hit){
+        const note=O(wind?'sawtooth':'triangle',90), amp=G(0);
+        env(note.frequency,at,[[0,wind?57:hit?580:143],[end,wind?126:hit?117:36]],true);
+        env(amp.gain,at,[[0,0],[wind?.11:.006,wind?.039:.097],[end,0]]);
+        chain(note,F('lowpass',540),amp,head);note.start(at);note.stop(at+end+.01);
+      }
+      return;
+    }
     if (what.startsWith('solar')) {
       solarCue ??= solarAudio(ctx,head);
       solarCue(what,t());
@@ -3385,6 +3407,26 @@ export function createSound({ offline = 0 } = {}) {
     if (what.startsWith('chibaku')) {
       chibakuCue ??= chibakuAudio(ctx, head, { send, duck, thud, shaper, noise, hear, mix, play });
       chibakuCue(what, o, t());
+      return;
+    }
+    if (what.startsWith('haki')) {
+      hakiCue ??= hakiAudio(ctx, head, { send, duck, thud, shaper, noise, hear, mix, play });
+      hakiCue(what, o, t());
+      return;
+    }
+    if (what.startsWith('gravity')) {
+      gravityCue ??= gravityAudio(ctx, head, { send, duck, thud, shaper, noise, hear, mix, play });
+      gravityCue(what, o, t());
+      return;
+    }
+    if (what.startsWith('altar')) {
+      altarCue ??= altarAudio(ctx, head, { send, duck, thud, shaper, noise, hear, mix, play });
+      altarCue(what, o, t());
+      return;
+    }
+    if (what.startsWith('railgun')) {
+      railgunCue ??= railgunAudio(ctx, head, { send, duck, thud, shaper, noise, hear, mix, play });
+      railgunCue(what, o, t());
       return;
     }
     if (what === 'quakeCancel') { fadeQuake(t()); return; }
@@ -4066,7 +4108,7 @@ export function createSound({ offline = 0 } = {}) {
       if (cast?.pour === 'frost') hushed(3, 5);
       if (cast) {
         // a different spell taken up: a small swish, and no more
-        if (keyWas && cast.key !== keyWas && cast.key !== 'bloom' && cast.key !== 'singularity' && cast.key !== 'chibaku') seal(['fire', 'frost', 'wind', 'growth', 'explosion', 'singularity', 'tornado', 'time'].indexOf(cast.key) % 6, t(), 0.3, true);
+        if (keyWas && cast.key !== keyWas && cast.key !== 'bloom' && cast.key !== 'singularity' && cast.key !== 'chibaku' && cast.key !== 'haki' && cast.key !== 'gravity' && cast.key !== 'railgun') seal(['fire', 'frost', 'wind', 'growth', 'explosion', 'singularity', 'tornado', 'time'].indexOf(cast.key) % 6, t(), 0.3, true);
         keyWas = cast.key;
         if (cast.key === 'fire' && cast.holding) flameFeed(cast.charge); else if (flame) { flame.end(0.12); flame = null; }
         if (cast.key === 'wind' && cast.holding) drawnFeed(cast.charge); else if (drawn) { drawn.end(0.12); drawn = null; }

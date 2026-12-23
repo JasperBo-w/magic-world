@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>人物与披风 · 同机位动作对照</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f1e4ca;background:#10171f;font:15px/1.6 "Microsoft YaHei",sans-serif}
+main{width:min(94vw,1320px);margin:4vh auto}
+header,nav{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
+h1{font:600 clamp(20px,2vw,28px) "SimSun",serif;letter-spacing:.08em;margin:0 auto 0 0}
+a{color:#eed29a;text-decoration:none;border-bottom:1px solid #977d4e}
+video{display:block;aspect-ratio:1320/592;width:100%;margin:20px 0;background:#111b25}
+button{background:none;border:1px solid #435364;color:#dce5ec;padding:6px 13px;cursor:pointer;border-radius:4px;font:inherit}
+button:hover,button[aria-pressed=true]{color:#f3d39b;border-color:#b59763}
+#slow{margin-left:auto}p{color:#a7b6c5}
+</style>
+<main>
+<header><h1>山口行旅 · 人物与披风</h1><a href="./#traveller">静帧对照</a><a href="../">进入样景 ↗</a></header>
+<video controls muted loop playsinline aria-label="第六版与第七版同步动作回放"></video>
+<nav aria-label="跳到动作">
+<button data-t="0">站立</button><button data-t="1.1">步行</button><button data-t="2.7">快跑</button>
+<button data-t="4.25">急停</button><button data-t="5.6">转身</button><button data-t="6.48">横移</button>
+<button id="slow" aria-pressed="false">半速回放</button>
+</nav>
+<p id="note">正在读取本地实机录像…</p>
+</main>
+<script type="module">
+const video=document.querySelector('video'),note=document.querySelector('#note');
+try{
+  // The existing static preview has no byte ranges. A local blob allows
+  // frame seeking without changing the server shared by the original game.
+  const result=await fetch('./motion.mp4');
+  if(!result.ok)throw Error(result.status);
+  video.src=URL.createObjectURL(await result.blob());
+  for(const button of document.querySelectorAll('[data-t]'))button.onclick=()=>{
+    video.currentTime=Number(button.dataset.t);video.play();
+  };
+  const slow=document.querySelector('#slow');
+  slow.onclick=()=>{
+    video.playbackRate=video.playbackRate===1?.5:1;
+    slow.setAttribute('aria-pressed',String(video.playbackRate===.5));
+  };
+  note.textContent='两版使用相同的操作、机位和裁切范围。急停时留意下摆何时落回腿后。';
+  video.play().catch(()=>{});
+}catch{note.textContent='载入失败，请从样景的对照页重新打开。'}
+</script>
+</html>

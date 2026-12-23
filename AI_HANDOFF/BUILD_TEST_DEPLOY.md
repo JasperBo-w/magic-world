@@ -33,6 +33,10 @@ Invoke-WebRequest -UseBasicParsing http://127.0.0.1:5551/ | Select-Object Status
 
 把新构建号写进 `CURRENT_TASK.md`。不要只根据终端里的“构建成功”判断页面是否可运行。
 
+## 构建后同步 Git 仓库
+
+每次完成构建并通过验证后，及时将本轮源码、必要资产和交接文档提交并推送到 `origin/main`（构建产物目录 `dist/`、`dist-pass/`、`dist-plains/` 与大体积临时媒体由 `.gitignore` 忽略，避免污染仓库）。线上 `jasperbo.top` 发布仍需用户明确要求。
+
 ## 常用探针
 
 在项目根目录运行，确保 `CHROME` 指向 Edge：

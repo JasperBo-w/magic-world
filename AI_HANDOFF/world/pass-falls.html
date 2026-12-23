@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>右崖瀑布与水雾 · 样景实机对照</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10171f;color:#f4ead7;font:14px/1.6 "Microsoft YaHei",sans-serif}
+main{width:min(96vw,1440px,max(700px,calc((100svh - 204px) * 16 / 9)));margin:16px auto}
+header,nav,footer{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+header{border-bottom:1px solid #364755;padding-bottom:10px}
+h1{margin:0 auto 0 0;font:600 clamp(19px,2vw,26px) "SimSun",serif;letter-spacing:.08em}
+a{color:#eed29a;text-decoration:none;border-bottom:1px solid #977d4e}
+button{cursor:pointer;color:#dce5ec;font:inherit;border:1px solid #485867;background:transparent;padding:4px 12px;border-radius:4px}
+button:hover,button[aria-pressed=true]{color:#ffdfa5;border-color:#cfa973;background:#2b2a26}
+nav{margin:12px 0} nav div{display:flex;gap:5px;flex-wrap:wrap}nav div+div{margin-left:auto}
+section{display:flex;gap:2px;background:#a09177;aspect-ratio:16/9;overflow:hidden}
+figure{position:relative;margin:0;flex:1;min-width:0;background:#182531}
+video,img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+figcaption{position:absolute;left:14px;top:14px;padding:4px 12px;color:#fff8e6;background:#10171fdb;border-left:2px solid #c9a86a}
+footer{margin:12px 0}input{flex:1;min-width:64px;accent-color:#e2c589}
+p{color:#bac8d4;margin:10px 0}output{font-variant-numeric:tabular-nums}
+[hidden]{display:none}
+@media(max-width:760px){nav div+div{margin:0}button{padding:4px 8px}figcaption{top:5px;left:5px;font-size:12px}}
+</style>
+<main>
+<header><h1>右崖瀑布与水雾</h1><a href="./">样景历次对照</a><a href="../">进入样景 ↗</a></header>
+<nav>
+<div><button data-shot="movie" aria-pressed="true">移动录像</button><button data-shot="lip">崖口分流</button><button data-shot="falls">两级瀑布</button><button data-shot="wide">步道原视野</button></div>
+<div><button data-mode="both" aria-pressed="true">并排</button><button data-mode="before">调整前</button><button data-mode="after">调整后</button></div>
+</nav>
+<section>
+<figure id="before"><video muted playsinline loop></video><img hidden alt="调整前实机截图"><figcaption>调整前</figcaption></figure>
+<figure id="after"><video muted playsinline loop></video><img hidden alt="调整后实机截图"><figcaption>调整后</figcaption></figure>
+</section>
+<footer><button id="play">暂停</button><button id="slow" aria-pressed="false">半速</button><input type="range" min="0" max="6.9667" step="0.0333333" value="0" aria-label="录像进度"><output>0.0 / 7 秒</output></footer>
+<p>正在载入实机录像…</p>
+</main>
+<script type="module">
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+const videos=all('video'),[old,now]=videos,figures=all('figure'),bar=$('input');
+let shot='movie',playing=true,ready=false;
+const notes={movie:'前 3 秒固定观察水流，随后沿步道行走并拉回原视野。两版录自同一路线，每秒 30 帧。',lip:'步道机位放大 5.5 倍，观察水流从崖口分股、落到下层岩台的过程。',falls:'步道机位放大 2.73 倍，观察两级水流的衔接和谷底雾气。',wide:'第一人称原视野，可切到单幅查看桥拱和学院城全貌。'};
+function select(group,button){
+  all('[data-'+group+']').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+}
+function playback(){
+  $('#play').textContent=playing?'暂停':'播放';
+  for(const v of videos){
+    if(ready&&playing&&shot==='movie')v.play().catch(()=>{});
+    else v.pause();
+  }
+}
+for(const b of all('[data-mode]'))b.onclick=()=>{
+  select('mode',b);
+  for(const f of figures)f.hidden=b.dataset.mode!=='both'&&f.id!==b.dataset.mode;
+};
+for(const b of all('[data-shot]'))b.onclick=()=>{
+  shot=b.dataset.shot;select('shot',b);
+  const movie=shot==='movie';
+  for(const f of figures){
+    const img=f.querySelector('img');
+    if(!movie)img.src=f.id+'-'+shot+'.png';
+    img.hidden=movie;f.querySelector('video').hidden=!movie;
+  }
+  $('footer').hidden=!movie;$('p').textContent=notes[shot];playback();
+};
+$('#play').onclick=()=>{playing=!playing;playback()};
+$('#slow').onclick=()=>{
+  const slow=now.playbackRate===1;
+  videos.forEach(v=>v.playbackRate=slow?.5:1);
+  $('#slow').setAttribute('aria-pressed',String(slow));
+};
+bar.oninput=()=>{
+  playing=false;playback();
+  for(const v of videos)v.currentTime=+bar.value;
+};
+now.ontimeupdate=()=>{
+  if(!old.seeking&&Math.abs(now.currentTime-old.currentTime)>.045)old.currentTime=now.currentTime;
+  bar.value=now.currentTime;$('output').textContent=now.currentTime.toFixed(1)+' / 7 秒';
+};
+try{
+  await Promise.all(videos.map(async(v,i)=>{
+    const r=await fetch(figures[i].id+'-falls.mp4');
+    if(!r.ok)throw Error(r.status);
+    const blob=await r.blob();
+    await new Promise((resolve,reject)=>{v.oncanplay=resolve;v.onerror=reject;v.src=URL.createObjectURL(blob)});
+  }));
+  ready=true;$('p').textContent=notes[shot];playback();
+}catch{$('p').textContent='录像载入失败，仍可切换查看实机静帧。'}
+</script>
+</html>

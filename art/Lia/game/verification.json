@@ -1,0 +1,191 @@
+{
+  "hash": "f1035932da4ab356ce429e75c96ff662083dbdb7c34d4d4da38bb2a9fcb89d24",
+  "height": 1.7153171598911285,
+  "sole": 0.0,
+  "triangles": 79945,
+  "parts": {
+    "Antique gold | library keys": {
+      "triangles": 484,
+      "sourceComponents": 11,
+      "components": 11,
+      "p99mm": 1.2076,
+      "maxmm": 1.8908
+    },
+    "Antique gold | shooting star and open book": {
+      "triangles": 1036,
+      "sourceComponents": 85,
+      "components": 85,
+      "p99mm": 0.743,
+      "maxmm": 1.0866
+    },
+    "Sun gold": {
+      "triangles": 512,
+      "sourceComponents": 30,
+      "components": 30,
+      "p99mm": 0.5724,
+      "maxmm": 1.0244
+    },
+    "Sun gold | buckle": {
+      "triangles": 178,
+      "sourceComponents": 2,
+      "components": 2,
+      "p99mm": 1.5527,
+      "maxmm": 1.9655
+    },
+    "Sun gold | winged setting": {
+      "triangles": 804,
+      "sourceComponents": 9,
+      "components": 9,
+      "p99mm": 1.45,
+      "maxmm": 1.9966
+    },
+    "Chestnut": {
+      "triangles": 8382,
+      "sourceComponents": 71,
+      "components": 71,
+      "p99mm": 2.6532,
+      "maxmm": 6.9905
+    },
+    "Chignon": {
+      "triangles": 3022,
+      "sourceComponents": 37,
+      "components": 37,
+      "p99mm": 2.2087,
+      "maxmm": 3.3068
+    },
+    "Fringe": {
+      "triangles": 7308,
+      "sourceComponents": 60,
+      "components": 60,
+      "p99mm": 1.755,
+      "maxmm": 3.0
+    },
+    "Sea silk": {
+      "triangles": 1896,
+      "sourceComponents": 7,
+      "components": 7,
+      "p99mm": 1.1362,
+      "maxmm": 1.6082
+    },
+    "Expression": {
+      "triangles": 2840,
+      "sourceComponents": 68,
+      "components": 68,
+      "p99mm": 0.1935,
+      "maxmm": 0.4877
+    },
+    "Glimmer": {
+      "triangles": 252,
+      "sourceComponents": 6,
+      "components": 6,
+      "p99mm": 0.0864,
+      "maxmm": 0.0865
+    },
+    "Lagoon": {
+      "triangles": 950,
+      "sourceComponents": 2,
+      "components": 2,
+      "p99mm": 0.0192,
+      "maxmm": 0.7755
+    },
+    "Porcelain": {
+      "triangles": 719,
+      "sourceComponents": 2,
+      "components": 2,
+      "p99mm": 0.0253,
+      "maxmm": 0.2204
+    },
+    "Jade cabochon": {
+      "triangles": 360,
+      "sourceComponents": 3,
+      "components": 3,
+      "p99mm": 0.548,
+      "maxmm": 0.661
+    },
+    "Linen | gathered bishop sleeves and button cuffs": {
+      "triangles": 3904,
+      "sourceComponents": 20,
+      "components": 20,
+      "p99mm": 1.1778,
+      "maxmm": 1.7791
+    },
+    "Linen | ruffled collar and placket": {
+      "triangles": 1844,
+      "sourceComponents": 15,
+      "components": 15,
+      "p99mm": 1.589,
+      "maxmm": 3.1245
+    },
+    "Twill | midnight cape with bound hem": {
+      "triangles": 6732,
+      "sourceComponents": 16,
+      "components": 16,
+      "p99mm": 0.87,
+      "maxmm": 1.6192
+    },
+    "Wool | divided culottes, godets and stockings": {
+      "triangles": 5432,
+      "sourceComponents": 19,
+      "components": 19,
+      "p99mm": 1.3311,
+      "maxmm": 2.8869
+    },
+    "Neck and ears": {
+      "triangles": 992,
+      "sourceComponents": 9,
+      "components": 9,
+      "p99mm": 0.8988,
+      "maxmm": 1.1959
+    },
+    "Skin": {
+      "triangles": 6650,
+      "sourceComponents": 1,
+      "components": 1,
+      "p99mm": 0.1723,
+      "maxmm": 0.2386
+    },
+    "Saddle leather | courier pouch": {
+      "triangles": 896,
+      "sourceComponents": 10,
+      "components": 10,
+      "p99mm": 1.7454,
+      "maxmm": 3.6373
+    },
+    "Saddle leather | crossed belts": {
+      "triangles": 2688,
+      "sourceComponents": 16,
+      "components": 16,
+      "p99mm": 0.9544,
+      "maxmm": 2.8742
+    },
+    "Saddle leather | lace-up walking boots": {
+      "triangles": 8472,
+      "sourceComponents": 104,
+      "components": 104,
+      "p99mm": 2.1571,
+      "maxmm": 5.9777
+    },
+    "Skin | hands": {
+      "triangles": 13592,
+      "sourceComponents": 12,
+      "components": 12,
+      "p99mm": 0.1792,
+      "maxmm": 0.3109,
+      "intersections": 0,
+      "pieces": [
+        144,
+        144,
+        145,
+        145,
+        145,
+        145,
+        145,
+        145,
+        146,
+        146,
+        2802,
+        2802
+      ]
+    }
+  }
+}

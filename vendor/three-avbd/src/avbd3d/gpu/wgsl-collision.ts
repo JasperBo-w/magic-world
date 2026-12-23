@@ -139,7 +139,13 @@ fn gridScatter(@builtin(global_invocation_id) gid: vec3u) {
   let i = gid.x;
   if (i >= params.bodyCount || isLarge(i)) { return; }
   let h = cellHash(cellAt(i, levelOf(i)), levelOf(i));
-  let slot = atomicLoad(&grid[h]) + atomicAdd(&grid[params.gridCursorOffset + h], 1u);
+  // The cursor is cleared each step. Its high bit marks buckets containing a
+  // coarse mover, so fixed fine bodies can skip buckets of static terrain.
+  let cursor = params.gridCursorOffset + h;
+  let slot = atomicLoad(&grid[h]) + (atomicAdd(&grid[cursor], 1u) & 0x7fffffffu);
+  if (levelOf(i) == 1u && bodies[i].size.w > 0.0) {
+    atomicOr(&grid[cursor], 0x80000000u);
+  }
   atomicStore(&grid[params.gridSortedOffset + slot], i);
 }
 
@@ -249,11 +255,17 @@ fn findPairs(@builtin(global_invocation_id) gid: vec3u) {
     // cross-level pairs belong to the finer body (fixed ones use findFixedLarge). Each queried cell is at least twice the
     // largest radius in that level, so 27 cells conservatively cover every overlap.
     for (var level = ownLevel; level <= lastLevel; level++) {
+      // A neighbour's radius is at most half its cell width. Skip cells
+      // outside the summed radii, with a small allowance for f32 rounding.
+      let width = select(params.fineGrid.x, params.cellSize, level == 1u);
+      let reach = vec3f(P.radius + width * 0.5001);
       let c = cellAt(i, level);
-      for (var oz = -1; oz <= 1; oz++) {
-        for (var oy = -1; oy <= 1; oy++) {
-          for (var ox = -1; ox <= 1; ox++) {
-            let cell = c + vec3i(ox, oy, oz);
+      let lo = max(vec3i(-1), vec3i(floor((P.pos - reach) / width)) - c);
+      let hi = min(vec3i(1), vec3i(floor((P.pos + reach) / width)) - c);
+      for (var z = lo.z; z <= hi.z; z++) {
+        for (var y = lo.y; y <= hi.y; y++) {
+          for (var x = lo.x; x <= hi.x; x++) {
+            let cell = c + vec3i(x, y, z);
             let h = cellHash(cell, level);
             let end = atomicLoad(&grid[h + 1u]);
             for (var k = atomicLoad(&grid[h]); k < end; k++) {
@@ -294,6 +306,7 @@ fn findFixedLarge(@builtin(global_invocation_id) gid: vec3u) {
         for (var ox = -1; ox <= 1; ox++) {
           let cell = c + vec3i(ox, oy, oz);
           let h = cellHash(cell, 1u);
+          if ((atomicLoad(&grid[params.gridCursorOffset + h]) & 0x80000000u) == 0u) { continue; }
           let end = atomicLoad(&grid[h + 1u]);
           for (var k = atomicLoad(&grid[h]); k < end; k++) {
             let j = atomicLoad(&grid[params.gridSortedOffset + k]);

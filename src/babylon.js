@@ -188,13 +188,12 @@ function makeWeaponMaterial(accentHex = '#ffd45e') {
   });
 }
 
-// Ea crimson spatial rupture vortex beam shader
+// Dark fissures give the rotating shell contrast against debris and fire.
 function makeEaBeamMaterial() {
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
     uniforms: {
       uTime: { value: 0 },
       uPower: { value: 0 },
@@ -213,16 +212,14 @@ function makeEaBeamMaterial() {
         if (uPower <= 0.001) discard;
         float z = vUv.y;
         float a = vUv.x * 6.283185;
-        float helix = sin(a * 4.0 - z * 22.0 + uTime * 18.0) * 0.5 + 0.5;
-        float shear = sin(a * 9.0 + z * 34.0 - uTime * 28.0) * 0.5 + 0.5;
-        float fade = smoothstep(0.0, 0.08, z) * (1.0 - smoothstep(0.82, 1.0, z));
-        vec3 darkRed = vec3(0.75, 0.04, 0.06);
-        vec3 brightRed = vec3(1.6, 0.18, 0.12);
-        vec3 goldEdge = vec3(1.8, 0.82, 0.25);
-        vec3 col = mix(darkRed, brightRed, helix);
-        col = mix(col, goldEdge, pow(shear, 4.0) * 0.65);
-        float alpha = (0.35 + 0.65 * helix) * fade * uPower;
-        gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
+        float phase = a * 3.0 - z * 42.0 + uTime * 14.0;
+        float helix = .5 + .5 * sin(phase + .56 * sin(a * 5.0 + z * 32.0 - uTime * 9.0));
+        float seam = .5 + .5 * sin(a * 7.0 + z * 88.0 - uTime * 21.0);
+        float fade = 1.0 - smoothstep(.82, 1., z);
+        vec3 col = mix(vec3(.036,.001,.018),vec3(1.08,.006,.023),smoothstep(.35,.91,helix));
+        col += vec3(4.,.38,.12) * (pow(helix,16.) + .46 * pow(seam,24.));
+        float alpha = (.85 - .58 * smoothstep(.25,.65,helix) + .63 * smoothstep(.8,1.,helix));
+        gl_FragColor = vec4(col, alpha * fade * uPower);
       }`,
   });
 }
@@ -321,40 +318,21 @@ export function createBabylon({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
     freePool.push({ group: g, body, trail, kind });
   }
 
-  // Ea (Sword of Rupture) visual assembly for right-click Enuma Elish
-  const eaGroup = new THREE.Group();
-  eaGroup.visible = false;
-  root.add(eaGroup);
-  const eaCoreMat = new THREE.MeshBasicMaterial({ color: 0xff2818 });
-  const eaGoldMat = new THREE.MeshBasicMaterial({ color: 0xffc84a });
-  const eaDarkMat = new THREE.MeshBasicMaterial({ color: 0x1a0810 });
-  const eaSegs = [];
-  for (let i = 0; i < 3; i++) {
-    const seg = new THREE.Group();
-    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.14 - i * 0.02, 0.16 - i * 0.02, 0.56, 8), eaDarkMat);
-    const band = new THREE.Mesh(new THREE.TorusGeometry(0.165 - i * 0.02, 0.028, 6, 16), eaCoreMat);
-    band.rotation.x = Math.PI / 2;
-    seg.add(cyl, band);
-    seg.position.y = 0.55 + i * 0.6;
-    eaGroup.add(seg);
-    eaSegs.push(seg);
-  }
-  const eaGuard = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.055, 8, 18), eaGoldMat);
-  eaGuard.rotation.x = Math.PI / 2;
-  eaGuard.position.y = 0.18;
-  eaGroup.add(eaGuard);
-
+  // One clock drives both hand rigs across the cinematic camera transition.
+  const ea = { kind: 'ea', draw: 0, charge: 0, spin: 0, time: 0, pitch: 0, thrust: 0, fade: 1, tip: V() };
+  const eaFocus = V();
   const eaBeamMat = makeEaBeamMaterial();
-  const eaBeamGeo = new THREE.CylinderGeometry(3.8, 0.75, 68, 22, 1, true);
+  const eaBeamGeo = new THREE.CylinderGeometry(3.8, 0.11, 68, 48, 1, true);
   eaBeamGeo.rotateX(Math.PI / 2);
   eaBeamGeo.translate(0, 0, 34);
   const eaBeam = new THREE.Mesh(eaBeamGeo, eaBeamMat);
+  eaBeam.name = 'EaBeam';
   eaBeam.visible = false;
   eaBeam.frustumCulled = false;
   eaBeam.renderOrder = 11;
   root.add(eaBeam);
 
-  const eaInnerGeo = new THREE.CylinderGeometry(1.4, 0.35, 68, 16, 1, true);
+  const eaInnerGeo = new THREE.CylinderGeometry(1.28, 0.057, 68, 24, 1, true);
   eaInnerGeo.rotateX(Math.PI / 2);
   eaInnerGeo.translate(0, 0, 34);
   const eaInnerMat = new THREE.MeshBasicMaterial({
@@ -389,8 +367,6 @@ export function createBabylon({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
   let white = 0;
   let heat = 0;
   let fov = 0;
-  let camStartEye = V();
-  let camStartTarget = V();
   let camCurEye = V();
   let camCurTarget = V();
   let camActive = false;
@@ -646,7 +622,7 @@ export function createBabylon({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
     dark = 0; shake = 0; white = 0; heat = 0; fov = 0;
     view.k = 0; camActive = false; post.on = false; shockPost.p = 0; light.power = 0;
     root.visible = false;
-    eaGroup.visible = false; eaBeam.visible = false; eaInner.visible = false;
+    eaBeam.visible = false; eaInner.visible = false;
     for (const p of portals) { p.open = 0; p.reload = 0; p.emerge = 0; p.mesh.visible = false; p.poised.visible = false; }
     while (flying.length) {
       const f = flying.pop();
@@ -659,6 +635,7 @@ export function createBabylon({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
     say: null,
     get active() { return phase !== 'idle' || flying.length > 0; },
     get phase() { return phase; },
+    get weapon() { return phase === 'eaCharge' || (phase === 'eaFire' && ea.fade > 0) ? ea : null; },
     get blocking() { return phase === 'eaFire'; },
     get locked() { return phase === 'eaFire' && phaseT < 1.0; },
     get charge() { return phase === 'eaCharge' ? eaCharge : phase === 'barrage' ? openAmt : 0; },
@@ -672,7 +649,7 @@ export function createBabylon({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
     get light() { return light; },
     get shockPost() { return shockPost; },
     get gesture() {
-      if (phase === 'eaCharge' || phase === 'eaFire') return 'babylonEa';
+      if (api.weapon) return 'babylonEa';
       if (phase === 'barrage') return 'babylonOpen';
       return 'babylonIdle';
     },
@@ -714,20 +691,17 @@ export function createBabylon({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
       phaseT = 0;
       say('babylonClose');
     },
-    beginEa(walkerFeet, camera) {
+    beginEa(walkerFeet) {
       root.visible = true;
       phase = 'eaCharge';
       phaseT = 0;
       eaCharge = 0;
       eaBurstsDone = 0;
-      eaGroup.visible = true;
+      ea.draw = ea.charge = ea.thrust = ea.spin = ea.time = 0;
+      ea.fade = 1;
+      ea.tip.copy(walkerFeet).setY(walkerFeet.y + 1.8);
       eaBeam.visible = false;
       eaInner.visible = false;
-      camStartEye.copy(camera.position);
-      camera.getWorldDirection(fwd);
-      camStartTarget.copy(camera.position).addScaledVector(fwd, 20);
-      camCurEye.copy(camStartEye);
-      camCurTarget.copy(camStartTarget);
       camActive = true;
       say('babylonEaCharge', { p: walkerFeet });
     },
@@ -736,7 +710,7 @@ export function createBabylon({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
       if (eaCharge < 0.35) {
         phase = 'closing';
         phaseT = 0;
-        eaGroup.visible = false;
+        camActive = false;
         say('babylonClose');
         return false;
       }
@@ -744,6 +718,9 @@ export function createBabylon({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
       phaseT = 0;
       eaBurstsDone = 0;
       camera.getWorldDirection(eaDir).normalize();
+      ea.pitch = -Math.asin(clamp(eaDir.y, -1, 1));
+      camCurEye.copy(camera.position);
+      camCurTarget.copy(camera.position).addScaledVector(eaDir, 20);
       eaOrigin.copy(walkerFeet).setY(walkerFeet.y + 1.8);
       eaBeam.position.copy(eaOrigin);
       mLook.lookAt(eaOrigin.clone().add(eaDir), eaOrigin, up);
@@ -799,13 +776,12 @@ export function createBabylon({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
         eaCharge = clamp(phaseT / 1.15, 0, 1);
         camera.getWorldDirection(fwd);
         right.crossVectors(fwd, up).normalize();
-        eaGroup.visible = true;
-        eaGroup.position.copy(walkerFeet).addScaledVector(fwd, 1.9).addScaledVector(right, 0.45);
-        eaGroup.position.y += 1.75 + Math.sin(t * 4) * 0.08;
-        eaGroup.rotation.set(0.32, Math.atan2(fwd.x, fwd.z), -0.18);
-        for (let i = 0; i < eaSegs.length; i++) {
-          eaSegs[i].rotation.y += dt * (4 + 14 * eaCharge) * (i % 2 === 0 ? 1 : -1);
-        }
+        ea.draw = smooth5(phaseT / .38);
+        ea.charge = eaCharge;
+        ea.time = phaseT;
+        ea.spin += dt * (1.8 + 7.6 * eaCharge * eaCharge);
+        eaFocus.copy(walkerFeet).addScaledVector(fwd, .62).addScaledVector(right, .65);
+        eaFocus.y += 1.95;
         dark += (0.68 * eaCharge - dark) * Math.min(1, dt * 4);
         heat += (0.45 * eaCharge - heat) * Math.min(1, dt * 4);
         fov += (8 * eaCharge - fov) * Math.min(1, dt * 4);
@@ -814,26 +790,38 @@ export function createBabylon({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
           const a = Math.random() * TAU, rr = 1.6 + 2.5 * (1 - eaCharge);
           fx?.spawn?.({
             kind: 1,
-            x: eaGroup.position.x + Math.cos(a) * rr,
-            y: eaGroup.position.y + (Math.random() - 0.5) * 1.4,
-            z: eaGroup.position.z + Math.sin(a) * rr,
+            x: eaFocus.x + Math.cos(a) * rr,
+            y: eaFocus.y + (Math.random() - 0.5) * 1.4,
+            z: eaFocus.z + Math.sin(a) * rr,
             vx: -Math.cos(a) * 5, vy: (Math.random() - 0.5) * 2, vz: -Math.sin(a) * 5,
             life: 0.25, size: [0.06, 0.015], colour: [1, 0.15, 0.12], alpha: 0.9,
           });
         }
-        Object.assign(light, { x: eaGroup.position.x, y: eaGroup.position.y, z: eaGroup.position.z, power: 1.5 + 1.5 * eaCharge, radius: 22, colour: [2.8, 0.35, 0.2] });
+        Object.assign(light, { x: eaFocus.x, y: eaFocus.y, z: eaFocus.z, power: .22 + .42 * eaCharge, radius: 4.2, colour: [1.65, .085, .045] });
       } else if (phase === 'eaFire') {
         const dur = 1.65;
         const u = clamp(phaseT / dur, 0, 1);
         const beamPow = smooth5(Math.min(1, phaseT / 0.12)) * (1 - smooth5((u - 0.58) / 0.42));
         eaBeamMat.uniforms.uTime.value = t;
         eaBeamMat.uniforms.uPower.value = beamPow;
-        const scl = 0.75 + 0.7 * smooth5(Math.min(1, phaseT / 0.25));
+        const scl = 0.75 + 0.7 * smooth5(phaseT / 0.25);
         eaBeam.scale.set(scl, scl, 1);
         eaInner.scale.set(scl * 0.85, scl * 0.85, 1);
-        eaInnerMat.opacity = beamPow * 0.88;
-        eaGroup.visible = u < 0.75;
-        for (let i = 0; i < eaSegs.length; i++) eaSegs[i].rotation.y += dt * 24 * (i % 2 === 0 ? 1 : -1);
+        eaInnerMat.opacity = beamPow * 0.74;
+        ea.time += dt;
+        ea.thrust = smooth5(phaseT / .18);
+        ea.fade = 1 - smooth5((phaseT - 1.04) / .24);
+        ea.spin += dt * 15 * ea.fade;
+        ea.charge = Math.min(1, eaCharge + phaseT * 4) * (1 - smooth5((phaseT - .76) / .42));
+        // The visual muzzle follows the wrist. The damage ray stays locked.
+        if (phaseT < 1.04) {
+          eaBeam.position.copy(ea.tip);
+          tmp.copy(eaOrigin).addScaledVector(eaDir, 68);
+          mLook.lookAt(tmp, ea.tip, up);
+          eaBeam.quaternion.setFromRotationMatrix(mLook);
+          eaInner.position.copy(ea.tip);
+          eaInner.quaternion.copy(eaBeam.quaternion);
+        }
 
         const wantBursts = Math.min(8, Math.floor(phaseT / 0.11) + 1);
         while (eaBurstsDone < wantBursts) {
@@ -860,11 +848,10 @@ export function createBabylon({ scene, world, fx, fire, ruin, onAreaHit, onOrbHi
         dark = 0.72 * (1 - smooth5((u - 0.65) / 0.35));
         heat = 0.65 * beamPow;
         fov = 11 * beamPow;
-        Object.assign(light, { x: eaOrigin.x + eaDir.x * 16, y: eaOrigin.y + 2, z: eaOrigin.z + eaDir.z * 16, power: 2.8 * beamPow, radius: 42, colour: [3.2, 0.32, 0.22] });
+        Object.assign(light, { x: eaOrigin.x + eaDir.x * 16, y: eaOrigin.y + 2, z: eaOrigin.z + eaDir.z * 16, power: 1.05 * beamPow, radius: 23, colour: [1.65, .16, .08] });
         if (phaseT >= dur) {
           eaBeam.visible = false;
           eaInner.visible = false;
-          eaGroup.visible = false;
           view.k = 0;
           camActive = false;
           phase = 'closing';

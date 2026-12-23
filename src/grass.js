@@ -26,6 +26,10 @@ const PLACE = /* glsl */ `
   // (it thins out toward the edge of its tile, each blade at its own distance, so there is no line where grass stops)
   float gKeep = 1.0 - smoothstep(uFade.x, uFade.y, gDist + (seed.z - 0.5) * uFade.z);
   gKeep *= smoothstep(uFade.w - 2.0, uFade.w + 2.0, gDist + (seed.w - 0.5) * 3.0);
+  // Keep the Grand Roman Colosseum sand arena, stone apron, and Imperial Stone Avenue free of meadow grass & flowers
+  float gColEll = length((gW - vec2(0.0, -340.0)) / vec2(132.0, 116.0));
+  float gInAve = (1.0 - smoothstep(11.5, 17.5, abs(gW.x))) * (1.0 - smoothstep(-172.0, -156.0, gW.y)) * smoothstep(-272.0, -245.0, gW.y);
+  gKeep *= smoothstep(0.96, 1.14, gColEll) * (1.0 - gInAve) * smoothstep(-212.0, -186.0, gW.y);
 `;
 const LEAN = /* glsl */ `
   float gAng = seed.z * 18.85;

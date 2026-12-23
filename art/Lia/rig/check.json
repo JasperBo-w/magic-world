@@ -1,0 +1,12 @@
+{
+  "sha256": "5f27a4b681d6ce3798ac94a434d12692460d2fed014d6557b3b9752ac426e9a4",
+  "bones": 52,
+  "meshes": 9,
+  "vertices": 42634,
+  "triangles": 79945,
+  "maxWeights": 4,
+  "maxError": 1.2153759598731995e-7,
+  "jointError": 4.3782746529781897e-7,
+  "samples": 101,
+  "errors": []
+}

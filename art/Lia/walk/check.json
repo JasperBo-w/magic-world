@@ -1,0 +1,16 @@
+{
+  "hash": "5afed58525fe7c84e25fad4f04dcdf4a84a5ea22d35bbb108f71c8770bd0a750",
+  "duration": 1.100000023841858,
+  "samples": 265,
+  "stride": 1.23,
+  "flatDrift": 0.00013000695980357652,
+  "contactSlip": 0.00003315730088482294,
+  "loopGap": 2.1931319513321292e-7,
+  "seamDelta": 0.0009530694392948601,
+  "maxFloorError": 0.00014454450198546007,
+  "clearance": 0.05488619585960883,
+  "minAnkleGap": 0.17999896825535383,
+  "jointError": 0.0000017983484976668441,
+  "final": true,
+  "errors": []
+}

@@ -22,6 +22,7 @@ const lin = (hex, k = 1) => new THREE.Color(hex).multiplyScalar(k);
 export function createAir() {
   const uniforms = {
     uStreetLights: { value: Array.from({length:6}, () => new THREE.Vector4(0,-999,0,0)) },
+    uStarWell: { value: new THREE.Vector4(60,0,79.6,0) },
     uNow: { value: 0 },
     uTiltBasis: { value:new THREE.Vector4() },
     uTiltMotion: { value:new THREE.Vector4() },

@@ -7,11 +7,11 @@ const v = () => new THREE.Vector3();
 
 // Wide visual roll and permanent, walkable plates share the same epicentre.
 // The shock sweeps every bearing. Broken structures remain when the land settles.
-export function createQuake({world, ruin, fx, air, say, scene, staff, handAt, isThird}) {
+export function createQuake({world, ruin, fx, air, say, scene, staff, handAt, isThird, onAreaHit = null}) {
   const start=v(), axis=v(), side=v(), lens=new THREE.Vector4();
   const basis=air.uniforms.uTiltBasis.value, motion=air.uniforms.uTiltMotion.value;
   let phase='idle', age=0, charge=0, held=false, released=false;
-  let segments=0, next=0, radius=0, struck=0, fired=0, startBroken=0;
+  let segments=0, next=0, radius=0, struck=0, fired=0, startBroken=0, bossHitFired=-1;
   let cells=0,terrainRadius=0,dirty=0;
   const slam=createSlam(scene,world,staff,handAt,isThird);
   let ground=false, pendingRight=false;
@@ -56,12 +56,17 @@ export function createQuake({world, ruin, fx, air, say, scene, staff, handAt, is
       if(i===segments-1) finishGround();
     }
     struck+=ruin?.wave(start,from,to,radius,14+charge*12,.26)??0;
+    if (bossHitFired !== fired && onAreaHit) {
+      const hitRes = onAreaHit(start, to + 5.5, ground ? (6.2 + charge * 4.8) : (5.0 + charge * 4.4), axis, ground ? 'quakeSlam' : 'quakeBreak');
+      if (hitRes) bossHitFired = fired;
+    }
     // Air and dust break free all the way around the moving perimeter.
     for(let j=0;j<68;j++){
       const angle=(j+Math.random())*Math.PI*2/68, dx=Math.cos(angle), dz=Math.sin(angle);
       const d=Math.max(ground?1:6,from+(to-from)*Math.random());
       const x=start.x+dx*d, z=start.z+dz*d;
-      const y=Math.max(world.water,world.ground(x,z));
+      const gy=Math.max(world.water,world.ground(x,z));
+      const y=!ground && start.y>gy+2 ? start.y+(Math.random()-.5)*3.6 : gy;
       const dust=j%3===0, speed=4+Math.random()*9;
       fx.spawn({kind:dust?2:1,x,y:y+.2,z,vx:dx*speed,vy:2+Math.random()*10,vz:dz*speed,
         size:dust?[.47,4.5]:[.054,.009],colour:dust?[.6,.54,.46]:[.65,1.46,2.3],

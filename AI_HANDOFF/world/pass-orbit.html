@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>天球仪与清晰度 · 山口实机对照</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10171f;color:#f4ead7;font:14px/1.55 "Microsoft YaHei",sans-serif}
+main{width:min(95vw,1440px,max(780px,calc((100svh - 185px) * 16 / 9)));margin:16px auto}
+header,nav{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+h1{margin:0 auto 0 0;font:600 clamp(19px,2vw,26px) "SimSun",serif;letter-spacing:.08em}
+a{color:#eed29a;text-decoration:none;border-bottom:1px solid #977d4e}
+button{cursor:pointer;color:#dce5ec;font:inherit;border:1px solid #485867;background:transparent;padding:5px 13px;border-radius:4px}
+button:hover,button[aria-pressed=true]{color:#ffdfa5;border-color:#cfa973;background:#2b2a26}
+nav{margin:13px 0}#still{margin-left:auto}
+figure{position:relative;margin:0 auto;overflow:hidden;background:#182531}
+#movie{aspect-ratio:16/9}#photo{width:min(800px,100%);aspect-ratio:800/710}
+video,img{display:block;position:absolute;width:100%;height:100%;inset:0}
+.old{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+figure:after{content:'';position:absolute;top:0;bottom:0;width:2px;left:var(--cut);background:#fff9df;pointer-events:none}
+figure span{position:absolute;top:10px;padding:5px 11px;color:white;background:#10171fd9;pointer-events:none}
+.left{left:12px}.right{right:12px}
+input{cursor:ew-resize;position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0}
+figure:focus-within{outline:1px solid #eac88f}
+p{color:#bac8d4;margin:10px 0}small{color:#bcb8aa}
+[hidden]{display:none}
+</style>
+<main style="--cut: 0%">
+<header><h1>天球仪与清晰度</h1><a href="./">学院城对照</a><a href="../">进入样景 ↗</a></header>
+<nav>
+<button data-cut="100">调整前</button><button data-cut="50">左右对照</button><button data-cut="0" aria-pressed="true">调整后</button>
+<button id="still" aria-pressed="false">静帧原图</button><button id="pause">暂停</button><button id="slow" aria-pressed="false">半速</button>
+</nav>
+<figure id="movie">
+<video muted playsinline loop aria-label="调整后"></video><video muted playsinline loop class="old" aria-label="调整前"></video>
+</figure>
+<figure id="photo" hidden>
+<img src="tower.png" alt="调整后主塔"><img class="old" src="before.png" alt="调整前主塔">
+</figure>
+<p id="note">正在读取本地录像…</p>
+<small>拖动画面或按左右方向键调整分界线。静帧取自 2029 × 1341 的无损截图，录像为 1440 × 810。</small>
+</main>
+<script type="module">
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+const videos=all('video'),[current,old]=videos,still=$('#still'),pause=$('#pause'),slow=$('#slow');
+const cut=value=>{
+  $('main').style.setProperty('--cut',value+'%');
+  all('input').forEach(x=>x.value=value);
+  all('[data-cut]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.cut===+value)));
+  all('.left').forEach(s=>s.hidden=value<15);
+  all('.right').forEach(s=>s.hidden=value>85);
+};
+for(const figure of all('figure')){
+  figure.insertAdjacentHTML('beforeend','<span class="left">调整前</span><span class="right">调整后</span><input type="range" min="0" max="100" aria-label="前后画面分界">');
+  figure.querySelector('input').oninput=e=>cut(e.target.value);
+}
+all('[data-cut]').forEach(b=>b.onclick=()=>cut(b.dataset.cut));
+cut(0);
+let playing=true;
+function playback(){
+  pause.textContent=playing?'暂停':'播放';
+  for(const video of videos){
+    if(playing&&$('#photo').hidden)video.play().catch(()=>{});
+    else video.pause();
+  }
+}
+pause.onclick=()=>{playing=!playing;playback()};
+slow.onclick=()=>{
+  const rate=current.playbackRate===1?.5:1;
+  videos.forEach(v=>v.playbackRate=rate);
+  slow.setAttribute('aria-pressed',String(rate===.5));
+};
+const hint='前 3 秒观察三道环的转动，后 4 秒对照行走和转向时的窗棂、拱廊与桥栏。';
+still.onclick=()=>{
+  const on=$('#photo').hidden;
+  $('#photo').hidden=!on;$('#movie').hidden=on;
+  still.textContent=on?'返回录像':'静帧原图';still.setAttribute('aria-pressed',String(on));
+  pause.hidden=slow.hidden=on;
+  $('#note').textContent=on?'同机位局部原图。对照塔尖和斜向金边，环带因起转而略有错位。':hint;
+  playback();
+};
+try{
+  await Promise.all(videos.map(async(v,i)=>{
+    const r=await fetch(i?'before.mp4':'orbit.mp4');
+    if(!r.ok)throw Error(r.status);
+    v.src=URL.createObjectURL(await r.blob());
+    await new Promise((resolve,reject)=>{v.oncanplay=resolve;v.onerror=reject});
+  }));
+  current.ontimeupdate=()=>{
+    if(!old.seeking&&Math.abs(current.currentTime-old.currentTime)>.048)old.currentTime=current.currentTime;
+  };
+  $('#note').textContent=hint;
+  playback();
+}catch{$('#note').textContent='录像载入失败，仍可查看静帧原图。'}
+</script>
+</html>

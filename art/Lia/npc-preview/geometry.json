@@ -1,0 +1,80 @@
+[
+  {
+    "id": "lia",
+    "mode": "idle",
+    "samples": 361,
+    "intersectionSamples": 61,
+    "legCross": 0,
+    "bootCross": 0,
+    "handCloth": 0,
+    "maxFloorError": 2.0520950460103202e-7,
+    "flatDrift": 4.1931350644964815e-7,
+    "loopGap": 1.9361416921844708e-7,
+    "morphGap": 0
+  },
+  {
+    "id": "lia",
+    "mode": "walk",
+    "samples": 265,
+    "intersectionSamples": 67,
+    "legCross": 0,
+    "bootCross": 0,
+    "handCloth": 0,
+    "maxFloorError": 0.00014454450198546007,
+    "flatDrift": 0.00013000695980357652,
+    "loopGap": 2.1931319513321292e-7,
+    "morphGap": 0
+  },
+  {
+    "id": "pupil",
+    "mode": "idle",
+    "samples": 361,
+    "intersectionSamples": 61,
+    "legCross": 0,
+    "bootCross": 0,
+    "handCloth": 0,
+    "maxFloorError": 2.0520950460103202e-7,
+    "flatDrift": 4.1931350644964815e-7,
+    "loopGap": 1.9361416921844708e-7,
+    "morphGap": 0
+  },
+  {
+    "id": "pupil",
+    "mode": "walk",
+    "samples": 265,
+    "intersectionSamples": 67,
+    "legCross": 0,
+    "bootCross": 0,
+    "handCloth": 0,
+    "maxFloorError": 0.00014454450198546007,
+    "flatDrift": 0.00013000695980357652,
+    "loopGap": 2.1931319513321292e-7,
+    "morphGap": 0
+  },
+  {
+    "id": "mentor",
+    "mode": "idle",
+    "samples": 361,
+    "intersectionSamples": 61,
+    "legCross": 0,
+    "bootCross": 0,
+    "handCloth": 0,
+    "maxFloorError": 2.0520950460103202e-7,
+    "flatDrift": 4.1931350644964815e-7,
+    "loopGap": 1.9361416921844708e-7,
+    "morphGap": 0
+  },
+  {
+    "id": "mentor",
+    "mode": "walk",
+    "samples": 265,
+    "intersectionSamples": 67,
+    "legCross": 0,
+    "bootCross": 0,
+    "handCloth": 0,
+    "maxFloorError": 0.00014454450198546007,
+    "flatDrift": 0.00013000695980357652,
+    "loopGap": 2.1931319513321292e-7,
+    "morphGap": 0
+  }
+]

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>莉娅 · 游戏模型对比</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;color:#422e22;background:#fbf1e1;font:14px "Microsoft YaHei",sans-serif}
+canvas{touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header,nav,section,aside{position:fixed}
+header{top:5%;left:4%;pointer-events:none}
+small{font:12px Georgia;letter-spacing:.18em;color:#895c30}
+h1{font:normal 38px Georgia,"STSong",serif;margin:10px 0}
+aside{top:5%;right:4%;text-align:right}
+output{display:block;font-size:13px;font-variant-numeric:tabular-nums;margin:12px 4px;color:#77583f}
+nav,section,aside div{display:flex;background:#fffaf2ed;padding:5px;border-radius:32px;box-shadow:0 3px 20px #653d2621;white-space:nowrap}
+nav{bottom:2%;left:50%;transform:translateX(-50%)}
+section{left:4%;top:50%;transform:translateY(-50%);flex-direction:column}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit;border-radius:26px;padding:9px 14px}
+button:hover{background:#e8dbc6}
+button[aria-pressed=true]{background:#215553;color:#fff}
+aside button{min-width:100px}
+@media(max-width:800px),(max-height:550px){
+ header{display:none}
+ aside,section,nav{left:50%;right:auto;transform:translateX(-50%);text-align:center}
+ aside{top:7px;display:flex;align-items:center;gap:5px}
+ aside button{min-width:56px}output{font-size:10px;white-space:nowrap;margin:0}
+ section{top:49px;flex-direction:row}
+ nav{bottom:7px}
+ button{font-size:12px;padding:7px clamp(3px,1.5vw,10px)}
+ section,aside div,nav{padding:3px}
+}
+@media(max-width:355px){button{font-size:11px;padding:7px 3px}}
+</style>
+<header><small>SMALL MAGIC　 /　 03</small><h1>莉娅 · Lia</h1>拖动旋转　·　滚轮缩放　·　Q 切换模型</header>
+<aside><div><button data-quality="light">游戏版</button><button data-quality="original">高精版</button></div><output></output></aside>
+<section><button data-focus=".86,1">全身</button><button data-focus="1.563,5.65">脸部</button><button data-focus="1.375,2.44">披肩</button><button data-focus="1.02,2.36">腰饰</button><button data-focus=".191,3.88">短靴</button><button data-hand="1">左手</button><button data-hand="-1">右手</button></section>
+<nav><button data-turn="0">正面</button><button data-turn="-45">斜侧</button><button data-turn="-90">朝左</button><button data-turn="90">朝右</button><button data-turn="180">背面</button><button id="spin">自动旋转</button><button id="wire">线框</button></nav>
+<script type="application/octet-stream" id="light">__LIGHT__</script>
+<script type="application/octet-stream" id="original">__ORIGINAL__</script>
+<script>__SCRIPT__</script></html>

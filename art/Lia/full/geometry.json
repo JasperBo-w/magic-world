@@ -1,0 +1,29 @@
+{
+  "unchangedFromV1": 23,
+  "handCheck": {
+    "closedCage": true,
+    "vertices": 18789,
+    "faces": 18784,
+    "selfIntersections": 0,
+    "examples": []
+  },
+  "originalHead": "c388b1e5d019f9f4a7c724262d65104389bf3267c3a56698adae69e2c5936f1d",
+  "unchangedMeshes": [
+    "Chestnut",
+    "Chignon",
+    "Expression",
+    "Fringe",
+    "Glimmer",
+    "Lagoon",
+    "Neck and ears",
+    "Porcelain",
+    "Sea silk",
+    "Skin",
+    "Sun gold"
+  ],
+  "height": 1.7153171598911285,
+  "sole": 0,
+  "hash": "cecac25c2766f72b46544c6a88790e595d5567ff82f40f2ad6aef066b8950b78",
+  "triangles": 455614,
+  "htmlMatches": true
+}

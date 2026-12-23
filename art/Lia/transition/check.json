@@ -1,0 +1,22 @@
+{
+  "hash": "d16661a2a00483911aa3d6cde7fa9776eb22688d4bc4e335b11d6fabacee6fb9",
+  "duration": 7.5,
+  "samples": 1801,
+  "stride": 1.23,
+  "supportError": 0.00014453803591304645,
+  "flatDrift": 0.00005338175783352288,
+  "contactSlip": 0.00003465598567714556,
+  "loopGap": 0.0000019766731477897805,
+  "seamDelta": 1.9184566987242456e-7,
+  "maxFloorError": 0.00014453803591304645,
+  "clearance": 0.054886347995664934,
+  "minAnkleGap": 0.17999898981376677,
+  "walkSamples": 133,
+  "maxWalkDelta": 6.308950811508498e-7,
+  "travel": 4.100000381469727,
+  "peak": 1.1182192721447848,
+  "blinkCount": 2,
+  "jointError": 0.0000018120451239238841,
+  "final": true,
+  "errors": []
+}

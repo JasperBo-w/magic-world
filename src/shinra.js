@@ -566,6 +566,7 @@ export function createShinra({ scene, world, fx, fire, ruin, walker, onAreaHit, 
     begin(feetPos, camera) {
       finish(true);
       const gy = Math.max(world.ground(feetPos.x, feetPos.z), world.water);
+      const startY = Math.max(feetPos.y, gy);
       state.active = true;
       state.mode = 'none';
       state.phase = 'gather';
@@ -580,10 +581,10 @@ export function createShinra({ scene, world, fx, fire, ruin, walker, onAreaHit, 
       state.blastCount = 0;
       state.waveStage = 0;
       state.audioTick = 0;
-      state.origin.set(feetPos.x, gy, feetPos.z);
-      state.baseGround = gy;
+      state.origin.set(feetPos.x, startY, feetPos.z);
+      state.baseGround = startY;
 
-      root.position.set(feetPos.x, gy, feetPos.z);
+      root.position.set(feetPos.x, startY, feetPos.z);
       root.visible = true;
       groundRipple.visible = true;
       casterHalo.visible = true;
@@ -671,10 +672,11 @@ export function createShinra({ scene, world, fx, fire, ruin, walker, onAreaHit, 
       const phase = state.phase;
 
       if (phase === 'gather') {
-        // Keep origin locked to player feet while grounded, then smoothly levitate straight upward!
+        // Keep origin locked to player feet (including aerial flight altitude!), then smoothly levitate upward!
         if (state.t < SHINRA_TIME.SUPER_HOLD) {
-          state.origin.set(walker.feet.x, Math.max(world.ground(walker.feet.x, walker.feet.z), world.water), walker.feet.z);
-          state.baseGround = state.origin.y;
+          const curY = Math.max(walker.feet.y, world.ground(walker.feet.x, walker.feet.z), world.water);
+          state.origin.set(walker.feet.x, curY, walker.feet.z);
+          state.baseGround = curY;
           root.position.set(state.origin.x, state.baseGround, state.origin.z);
           state.charge = (state.t / SHINRA_TIME.SUPER_HOLD) * 0.25;
           state.altitude = 0;

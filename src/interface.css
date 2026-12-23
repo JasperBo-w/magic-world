@@ -277,3 +277,30 @@ body[data-aim=ring] #aim:before { content:""; position:absolute; inset:-7px; bor
 
 body.atomic-cinema #atomic { top:81%; font-size:clamp(18px,3.2vw,52px); letter-spacing:.13em; }
 body.atomic-cinema #atomic .cn { font-size:.38em; }
+#altar-tip {
+  position:fixed; left:50%; bottom:11vh; transform:translateX(-50%); z-index:4;
+  padding:8px 18px; border-radius:6px; pointer-events:none;
+  background:rgba(12, 16, 34, 0.84); border:1px solid rgba(118, 224, 255, 0.55);
+  box-shadow:0 8px 28px rgba(4, 10, 26, 0.65), 0 0 18px rgba(86, 216, 255, 0.25);
+  color:#e8f6ff; font:500 14px/1.4 var(--ui); letter-spacing:.08em; white-space:nowrap;
+}
+#altar-tip kbd {
+  display:inline-block; padding:1px 7px; margin-right:6px; border-radius:4px;
+  background:rgba(118, 224, 255, 0.2); border:1px solid rgba(118, 224, 255, 0.65);
+  color:#9ef2ff; font:600 13px var(--ui);
+}
+#boss-hud {
+  position:fixed; left:50%; top:2.8vh; transform:translateX(-50%); z-index:4;
+  width:min(460px, 56vw); padding:10px 16px 12px; border-radius:6px; pointer-events:none;
+  background:rgba(10, 12, 26, 0.82); border:1px solid rgba(220, 188, 122, 0.45);
+  box-shadow:0 12px 36px rgba(2, 6, 18, 0.72);
+  color:#f5ebd4; font-family:var(--ui);
+}
+#boss-hud .top { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:7px; }
+#boss-hud .name { font:700 15px var(--display); letter-spacing:.12em; color:#fff2d4; }
+#boss-hud .tag { font:500 12px var(--ui); letter-spacing:.08em; color:#96e8ff; }
+#boss-hud .hp-num { font:600 12px var(--ui); color:#e2cba0; margin-left:auto; }
+#boss-hud .bar { position:relative; height:9px; border-radius:5px; background:rgba(255,255,255,0.12); overflow:hidden; }
+#boss-hud .fill { height:100%; width:100%; border-radius:5px; background:linear-gradient(90deg, #3ac4ff, #9d5bff); transition:width .14s ease-out; box-shadow:0 0 12px rgba(96, 200, 255, 0.65); }
+#boss-hud .fill.enraged { background:linear-gradient(90deg, #ff3848, #ff9933); box-shadow:0 0 14px rgba(255, 64, 72, 0.75); }
+body.titled #altar-tip, body.menued #altar-tip, body.titled #boss-hud, body.menued #boss-hud { display:none; }

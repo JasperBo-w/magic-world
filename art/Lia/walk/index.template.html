@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>莉娅 · 行走循环</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;color:#412b21;background:#faf1e1;font:14px "Microsoft YaHei",sans-serif}
+canvas{touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header,nav,section,aside{position:fixed}
+header{top:5%;left:4%;pointer-events:none}
+small{font:12px Georgia;letter-spacing:.17em;color:#895c30}
+h1{font:normal 38px Georgia,"STSong",serif;margin:9px 0}
+aside{top:5%;right:4%}
+nav,section,aside{display:flex;align-items:center;background:#fffaf2ef;padding:5px;border-radius:30px;box-shadow:0 3px 20px #653d2621;white-space:nowrap}
+nav{bottom:2%;left:50%;transform:translateX(-50%);gap:6px}
+section{left:4%;top:50%;transform:translateY(-50%);flex-direction:column}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit;border-radius:26px;padding:10px 15px}
+button:hover{background:#e8dbc6}
+button[aria-pressed=true],#play{background:#215553;color:#fff}
+input{accent-color:#215553;width:clamp(130px,21vw,340px);cursor:pointer}
+output{font:15px Georgia;font-variant-numeric:tabular-nums;min-width:96px;text-align:center}
+#rate{min-width:73px}
+@media(max-width:850px),(max-height:600px){
+ header{display:none}
+ aside,section,nav{left:50%;right:auto;transform:translateX(-50%);text-align:center;padding:3px}
+ aside{top:6px}
+ section{top:48px;flex-direction:row}
+ nav{bottom:8px;gap:2px}
+ button{font-size:12px;padding:8px 10px}
+ input{width:29vw}output{font-size:12px;min-width:76px}#rate{min-width:52px}
+}
+</style>
+<header><small>SMALL MAGIC　 /　 06</small><h1>莉娅 · Lia</h1>行走循环　·　每分钟 109 步<br><br>拖动旋转　·　滚轮缩放</header>
+<aside><button data-view="0">正面</button><button data-view="-.88">斜侧</button><button data-view="-1.570796">侧面</button><button data-view="3.14159">背面</button></aside>
+<section><button data-focus="full">全身</button><button data-focus="arms">摆臂</button><button data-focus="legs">步态</button><button data-focus="boots">脚步</button></section>
+<nav><button id="play">暂停</button><input aria-label="播放进度" type="range" min="0" max="1.1" step=".001" value="0"><output>0.00 / 1.10 s</output><button id="rate">1×</button></nav>
+<script type="application/octet-stream" id="asset">__ASSET__</script>
+<script>__SCRIPT__</script></html>
+

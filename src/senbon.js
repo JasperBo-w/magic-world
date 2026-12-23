@@ -179,10 +179,11 @@ export function createSenbon({ scene, world, fx, ruin, onAreaHit }) {
 
   function placeBlades() {
     const t = st.t - T.DROP;
+    const aerial = st.origin.y > ground(st.origin.x, st.origin.z) + 1.8;
     for (let i = 0; i < BLADES; i++) {
       const b = bladeInfo[i];
       const k = st.phase === 'rise' ? smooth(b.delay, b.delay + 0.55, t) : 1;
-      bladeBase(b, pos); pos.y = ground(pos.x, pos.z) - b.h * (1 - k) - 0.3;
+      bladeBase(b, pos); pos.y = (aerial ? st.origin.y : ground(pos.x, pos.z)) - b.h * (1 - k) - 0.3;
       q.setFromEuler(e.set(0, Math.atan2(st.fwd.x, st.fwd.z) + Math.PI / 2, b.tilt * b.side));
       m4.compose(pos, q, sc.set(b.w, b.h, 1)); blades.setMatrixAt(i, m4);
     }
@@ -204,7 +205,7 @@ export function createSenbon({ scene, world, fx, ruin, onAreaHit }) {
       if (st.phase !== 'idle') return false;
       camera.getWorldDirection(st.fwd); st.fwd.y = 0; if (st.fwd.lengthSq() < 1e-4) st.fwd.set(0, 0, -1); st.fwd.normalize();
       st.right.set(-st.fwd.z, 0, st.fwd.x);
-      st.origin.copy(feet); st.origin.y = ground(feet.x, feet.z);
+      st.origin.copy(feet); st.origin.y = Math.max(feet.y, ground(feet.x, feet.z));
       st.phase = 'rise'; st.t = 0; st.total = 0; st.wantFire = false; st.said = {};
       root.visible = true; sword.visible = true; blades.visible = true; bigMat.opacity = 1; petals.count = 0; ripple.visible = true;
       ripple.position.set(st.origin.x + st.fwd.x * 1.6, st.origin.y + 0.05, st.origin.z + st.fwd.z * 1.6);
@@ -216,7 +217,7 @@ export function createSenbon({ scene, world, fx, ruin, onAreaHit }) {
     release(target) {
       if (st.phase === 'rise') { st.wantFire = true; st.target.copy(target); return 'queued'; }
       if (st.phase !== 'storm') return null;
-      st.target.copy(target); st.target.y = ground(target.x, target.z);
+      st.target.copy(target); st.target.y = Math.max(target.y, ground(target.x, target.z));
       st.from.set(st.origin.x, st.origin.y + 4, st.origin.z);
       st.phase = 'flood'; st.t = 0; st.hitT = 0;
       say('senbonFlood', { x: st.origin.x, y: st.origin.y + 3, z: st.origin.z, tx: st.target.x, tz: st.target.z });

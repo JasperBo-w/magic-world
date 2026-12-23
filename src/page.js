@@ -16,11 +16,11 @@ export function createPage(renderer) {
   const skyRotation=new THREE.Matrix3();
   const print = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false,
-    uniforms: { uSkyBasis:{value:new THREE.Matrix3()}, uOrbit: {value:new THREE.Vector4()}, uAtomicNight:{value:new THREE.Vector2()}, uGrips:{value:new THREE.Vector4()}, tFracture:{value:null}, uQuake:{value:new THREE.Vector4()}, tDrawn: { value: scene.texture }, tDepth: { value: scene.depthTexture }, uSize: { value: size.clone() }, uSunUv: { value: new THREE.Vector3() }, uSunCol: { value: new THREE.Color('#fff0d2') }, uHeat: { value: 0 }, uNova: { value: new THREE.Vector4() }, uNovaAt: { value: new THREE.Vector3(0.5, 0.5, 0.1) }, uSear: { value: new THREE.Vector4() }, uSearB: { value: new THREE.Vector4() }, uCutLine: { value: new THREE.Vector4() }, uCutFx: { value: new THREE.Vector4() }, uCutRing: { value: new THREE.Vector2() }, uCutDraw: { value: new THREE.Vector4() }, uCutWorld: { value: new THREE.Vector4() }, uCutWorldN: { value: new THREE.Vector4(0, 1, 0, 0) }, uCutInvVP: { value: new THREE.Matrix4() }, uCutCam: { value: new THREE.Vector3() }, uCutMid: { value: new THREE.Vector3(0, 0, 1) }, uCutDome: { value: new THREE.Vector2(0.5, 0.5) }, uCutStep: { value: new THREE.Vector4() }, tRunes: { value: null }, uDoom: { value: 0 }, uDoomWarm: { value: 0 }, uRewind: { value: 0 }, uWave: { value: 9 }, uInk: { value: 0 }, uWhite: { value: 0 }, uBlaze: { value: 0 }, uShock: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uPressure: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uHole: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uHoleB: { value: new THREE.Vector4(0, 0, 0, 0) }, uHoleC: { value: new THREE.Vector4(0.1, 1000, 1, 1) }, uAtomic: { value: new THREE.Vector4(0.5, 0.5, 0.1, 0) }, uAtomicFx: { value: new THREE.Vector4(0, 0, 0, 0) }, uDoomCol: { value: new THREE.Vector3(0.5, 0.06, 0.05) }, uDoomKeep: { value: 0.05 }, uDust: { value: new THREE.Vector4() }, uDustB: { value: new THREE.Vector4(10, 0, 0, 8) }, uDustCam: { value: new THREE.Vector3() }, uDustInvVP: { value: new THREE.Matrix4() }, uDustNF: { value: new THREE.Vector2(0.12, 6000) } },
+    uniforms: { uHaki:{value:new THREE.Vector4()}, uHakiAt:{value:new THREE.Vector3(0.5,0.5,0.1)}, uSkyBasis:{value:new THREE.Matrix3()}, uOrbit: {value:new THREE.Vector4()}, uAtomicNight:{value:new THREE.Vector2()}, uGrips:{value:new THREE.Vector4()}, tFracture:{value:null}, uQuake:{value:new THREE.Vector4()}, tDrawn: { value: scene.texture }, tDepth: { value: scene.depthTexture }, uSize: { value: size.clone() }, uSunUv: { value: new THREE.Vector3() }, uSunCol: { value: new THREE.Color('#fff0d2') }, uHeat: { value: 0 }, uNova: { value: new THREE.Vector4() }, uNovaAt: { value: new THREE.Vector3(0.5, 0.5, 0.1) }, uSear: { value: new THREE.Vector4() }, uSearB: { value: new THREE.Vector4() }, uCutLine: { value: new THREE.Vector4() }, uCutFx: { value: new THREE.Vector4() }, uCutRing: { value: new THREE.Vector2() }, uCutDraw: { value: new THREE.Vector4() }, uCutWorld: { value: new THREE.Vector4() }, uCutWorldN: { value: new THREE.Vector4(0, 1, 0, 0) }, uCutInvVP: { value: new THREE.Matrix4() }, uCutCam: { value: new THREE.Vector3() }, uCutMid: { value: new THREE.Vector3(0, 0, 1) }, uCutDome: { value: new THREE.Vector2(0.5, 0.5) }, uCutStep: { value: new THREE.Vector4() }, tRunes: { value: null }, uDoom: { value: 0 }, uDoomWarm: { value: 0 }, uRewind: { value: 0 }, uWave: { value: 9 }, uInk: { value: 0 }, uWhite: { value: 0 }, uBlaze: { value: 0 }, uShock: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uPressure: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uHole: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uHoleB: { value: new THREE.Vector4(0, 0, 0, 0) }, uHoleC: { value: new THREE.Vector4(0.1, 1000, 1, 1) }, uAtomic: { value: new THREE.Vector4(0.5, 0.5, 0.1, 0) }, uAtomicFx: { value: new THREE.Vector4(0, 0, 0, 0) }, uDoomCol: { value: new THREE.Vector3(0.5, 0.06, 0.05) }, uDoomKeep: { value: 0.05 }, uDust: { value: new THREE.Vector4() }, uDustB: { value: new THREE.Vector4(10, 0, 0, 8) }, uDustCam: { value: new THREE.Vector3() }, uDustInvVP: { value: new THREE.Matrix4() }, uDustNF: { value: new THREE.Vector2(0.12, 6000) } },
     vertexShader: QUAD,
     fragmentShader: /* glsl */ `
       precision highp float;
-      uniform mat3 uSkyBasis; uniform vec4 uOrbit; uniform vec2 uAtomicNight; uniform vec4 uGrips; uniform sampler2D tFracture; uniform vec4 uQuake; uniform sampler2D tDrawn; uniform sampler2D tDepth; uniform vec2 uSize; uniform vec3 uSunUv; uniform vec3 uSunCol; uniform float uHeat; uniform vec4 uCutLine; uniform vec4 uCutFx; uniform vec2 uCutRing; uniform vec4 uCutDraw; uniform vec4 uCutWorld; uniform vec4 uCutWorldN; uniform mat4 uCutInvVP; uniform vec3 uCutCam; uniform vec3 uCutMid; uniform vec2 uCutDome; uniform vec4 uCutStep; uniform sampler2D tRunes; uniform float uDoom; uniform float uDoomWarm; uniform float uRewind; uniform float uWave; uniform float uInk; uniform float uWhite; uniform float uBlaze; uniform vec4 uShock; uniform vec4 uPressure; uniform vec4 uHole; uniform vec4 uHoleB; uniform vec4 uHoleC; uniform vec4 uAtomic; uniform vec4 uAtomicFx; uniform vec3 uDoomCol; uniform float uDoomKeep;
+      uniform vec4 uHaki; uniform vec3 uHakiAt; uniform mat3 uSkyBasis; uniform vec4 uOrbit; uniform vec2 uAtomicNight; uniform vec4 uGrips; uniform sampler2D tFracture; uniform vec4 uQuake; uniform sampler2D tDrawn; uniform sampler2D tDepth; uniform vec2 uSize; uniform vec3 uSunUv; uniform vec3 uSunCol; uniform float uHeat; uniform vec4 uCutLine; uniform vec4 uCutFx; uniform vec2 uCutRing; uniform vec4 uCutDraw; uniform vec4 uCutWorld; uniform vec4 uCutWorldN; uniform mat4 uCutInvVP; uniform vec3 uCutCam; uniform vec3 uCutMid; uniform vec2 uCutDome; uniform vec4 uCutStep; uniform sampler2D tRunes; uniform float uDoom; uniform float uDoomWarm; uniform float uRewind; uniform float uWave; uniform float uInk; uniform float uWhite; uniform float uBlaze; uniform vec4 uShock; uniform vec4 uPressure; uniform vec4 uHole; uniform vec4 uHoleB; uniform vec4 uHoleC; uniform vec4 uAtomic; uniform vec4 uAtomicFx; uniform vec3 uDoomCol; uniform float uDoomKeep;
       in vec2 vUv;
       layout(location = 0) out vec4 outC;
       uniform vec4 uSear; uniform vec4 uSearB; uniform vec4 uNova; uniform vec3 uNovaAt;
@@ -131,6 +131,18 @@ export function createPage(renderer) {
           float fall = 1.0 - smoothstep(uHole.z * 1.5, uHole.z * 6.0, hl);
           float hz = uHoleC.x * uHoleC.y / (uHoleC.y - hdep * (uHoleC.y - uHoleC.x)), hw = smoothstep(uHoleC.w - 2.4 * uHoleC.z, uHoleC.w + 0.3 * uHoleC.z, hz);
           at = clamp(uHole.xy + hd * (1.0 - (uHole.z * uHole.z) / (hl * hl) * fall * uHole.w * hw) / asp0, vec2(0.001), vec2(0.999));
+        }
+        // Conqueror's Haki: concentric anime air-pressure shock ripples + radial chromatic pull
+        vec2 hkQ = (vUv - uHakiAt.xy) * asp0;
+        float hkR = max(length(hkQ), 1e-4);
+        float hkWarp = 0.0;
+        if (uHaki.x > 0.002) {
+          float wavePos = uHaki.y * 1.35;
+          float ring1 = exp(-pow((hkR - wavePos) / 0.075, 2.0));
+          float ring2 = exp(-pow((hkR - max(0.0, wavePos - 0.24)) / 0.095, 2.0)) * 0.72;
+          float ripple = sin(hkR * 36.0 - uHaki.z * 26.0) * (ring1 + ring2 * 0.6) * uHaki.x * step(0.005, uHaki.y);
+          hkWarp = (ring1 * 0.024 + ring2 * 0.014 + ripple * 0.007) * uHaki.x;
+          at -= (hkQ / hkR) / asp0 * hkWarp;
         }
         // I AM ATOMIC: the air is bent toward a compressed centre, then torn outward by the release.
         vec2 aq = (vUv - uAtomic.xy) * asp0;
@@ -319,6 +331,11 @@ export function createPage(renderer) {
         // (and all that is seen is drawn out toward it)
         if (uHoleB.z > 0.0 && hworld > 0.5) { float localPull = uHoleB.w < 0.5 ? 1.0 : 1.0 - smoothstep(1.5, 5.0, hl / max(.001, uHole.z)); vec2 to = (uHole.xy - at) * uHoleB.z * localPull; vec3 acc = c; float got = 1.0, hj = hash(gl_FragCoord.xy + 3.0); for (int i = 0; i < 10; i++) { vec2 q = at + to * (float(i) + hj) * 0.1; float back = step(0.011, textureLod(tDepth, q, 0.0).r); acc += textureLod(tDrawn, q, 0.0).rgb * back; got += back; } c = acc / got; }
         if (bend > 0.01) c.r = textureLod(tDrawn, at - (sd / max(sl, 1e-4)) / asp0 * bend * 0.012, 0.0).r;
+        if (hkWarp > 0.001) {
+          vec2 hOff = (hkQ / hkR) / asp0 * hkWarp * 0.55;
+          c.r = textureLod(tDrawn, clamp(at - hOff, vec2(0.002), vec2(0.998)), 0.0).r;
+          c.b = textureLod(tDrawn, clamp(at + hOff, vec2(0.002), vec2(0.998)), 0.0).b;
+        }
         // --- shafts of sun ---
         if (uSunUv.z > 0.0) {
           vec2 asp = vec2(uSize.x / uSize.y, 1.0), to = uSunUv.xy - vUv;
@@ -597,6 +614,56 @@ export function createPage(renderer) {
             c = mix(c, uCutStep.y > 2.5 ? INDIGO : mix(GOLD, LIGHT, 0.4), min(I, 1.0));
           }
         }
+        // Conqueror's Haki post-grade: Wano red-black-white impact frames, radial anime speed-lines & crimson pressure aura
+        if (uHaki.x > 0.002) {
+          float hkP = uHaki.x, hkB = uHaki.y, hkT = uHaki.z, hkImp = uHaki.w;
+          float hkA = atan(hkQ.y, hkQ.x);
+          // Radial anime ink speed-lines near viewport edges (sleek & tapered, never cluttering center)
+          float sb = hkA / 6.2831853 * 180.0 + floor(hkT * 24.0) * 3.7;
+          float sid = floor(sb), sh = hash(vec2(sid, floor(hkT * 24.0)));
+          float sw = abs(fract(sb) - 0.5) * 2.0;
+          float edgeMask = smoothstep(0.46, 0.96, hkR);
+          float speedLine = step(0.68, sh) * (1.0 - smoothstep(0.0, 0.24, sw)) * edgeMask * hkP;
+          vec3 crimson = vec3(0.92, 0.05, 0.14), inkCol = vec3(0.02, 0.003, 0.01);
+          c = mix(c, mod(sid, 3.0) < 1.0 ? crimson : inkCol, speedLine * (0.22 + 0.28 * step(0.01, hkB)));
+          // Subtle crimson-dark pressure vignette around outer frame
+          float vig = smoothstep(0.42, 1.08, length((vUv - 0.5) * asp0));
+          c = mix(c, c * vec3(0.58, 0.20, 0.24) + vec3(0.14, 0.006, 0.018), vig * hkP * 0.36);
+          // Expanding crimson shock ring on screen
+          if (hkB > 0.005) {
+            float rimR = exp(-pow((hkR - hkB * 1.35) / 0.024, 2.0)) * (1.0 - hkB) * hkP;
+            c += vec3(1.25, 0.12, 0.20) * rimR * 0.52;
+          }
+          // 3-Frame Wano One Piece Black/White/Crimson Impact Frames!
+          if (hkImp > 0.5) {
+            float hLum = dot(c, vec3(0.299, 0.587, 0.114));
+            vec2 hpx = 1.6 / uSize;
+            float e1 = dot(textureLod(tDrawn, at + vec2(hpx.x, 0.0), 0.0).rgb, vec3(0.3, 0.59, 0.11));
+            float e2 = dot(textureLod(tDrawn, at - vec2(hpx.x, 0.0), 0.0).rgb, vec3(0.3, 0.59, 0.11));
+            float e3 = dot(textureLod(tDrawn, at + vec2(0.0, hpx.y), 0.0).rgb, vec3(0.3, 0.59, 0.11));
+            float e4 = dot(textureLod(tDrawn, at - vec2(0.0, hpx.y), 0.0).rgb, vec3(0.3, 0.59, 0.11));
+            float hEdge = smoothstep(0.14, 0.38, abs(e1 - e2) + abs(e3 - e4));
+            float ibt = hkA / 6.2831853 * 72.0 + hkImp * 9.0;
+            float iid = floor(ibt), ih = hash(vec2(iid, hkImp * 7.0));
+            float iRay = step(0.45, ih) * step(abs(fract(ibt) - 0.5) * 2.0, 0.48) * smoothstep(0.12, 0.48, hkR);
+            vec3 W = vec3(1.0, 0.96, 0.96), R = vec3(0.95, 0.04, 0.14), K = vec3(0.02, 0.003, 0.008);
+            if (hkImp < 1.5) {
+              // Frame 1: stark white flash, ink-black silhouettes, crimson rays & edges
+              c = mix(W, K, max(1.0 - smoothstep(0.28, 0.34, hLum), iRay * 0.85));
+              c = mix(c, R, max(hEdge * 0.9, iRay * step(0.76, ih)));
+            } else if (hkImp < 2.5) {
+              // Frame 2: iconic inverted pitch-black void with blazing crimson edges & white-red Conqueror rays!
+              c = mix(K, R * 0.65, smoothstep(0.38, 0.72, hLum) * 0.55);
+              c = mix(c, R * 1.25, max(hEdge * 0.95, iRay * 0.75));
+              c = mix(c, W, iRay * step(0.78, ih));
+            } else {
+              // Frame 3: blazing crimson-black anime contrast settling back to world
+              vec3 crTone = mix(K, R, smoothstep(0.18, 0.58, hLum));
+              c = mix(c, crTone, 0.62);
+              c = mix(c, W, hEdge * 0.45);
+            }
+          }
+        }
         outC = vec4(c, 1.0);
       }`,
   });
@@ -710,6 +777,19 @@ export function createPage(renderer) {
       v.copy(place).project(camera);
       if (v.z > 1 || v.z < -1) { u.w = 0; return; }
       u.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, radius / (2 * Math.tan((camera.fov * Math.PI) / 360) * Math.max(d, 1)), power);
+    },
+    /** Conqueror's Haki screen-space shock ripples, speed-lines & Wano red-black-white impact frames. */
+    haki(camera, o) {
+      const u = print.uniforms.uHaki.value, atU = print.uniforms.uHakiAt.value;
+      if (!o?.on || o.power <= 0.002 || !camera) {
+        u.set(0, 0, 0, 0);
+        return;
+      }
+      v.copy(o.centre).project(camera);
+      const sx = (v.z > -1 && v.z < 1) ? Math.max(0.1, Math.min(0.9, v.x * 0.5 + 0.5)) : 0.5;
+      const sy = (v.z > -1 && v.z < 1) ? Math.max(0.1, Math.min(0.9, v.y * 0.5 + 0.5)) : 0.48;
+      atU.set(sx, sy, Math.max(0.02, o.radius || 0.1));
+      u.set(o.power, o.burst || 0, o.time || 0, o.impact || 0);
     },
     /** I AM ATOMIC: where the compression sits on the screen, its apparent radius, and its warp/glow over the eye. */
     atomic(camera, o) {
