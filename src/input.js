@@ -97,6 +97,26 @@ export class Input {
     this.mouse.x = this.mouse.y = this.mouse.wheel = 0;
     this.pressed.clear();
 
+    // touch layer (src/touch.js): same channels as the gamepad.
+    // Only merges while a finger is/was used; desktop keys/mouse untouched.
+    const t = this.touch;
+    if (t && t.active) {
+      if (Math.hypot(t.move.x, t.move.y) > 0.01) {
+        s.move = { x: t.move.x, y: t.move.y };
+        s.walk = false;
+        s.device = 'touch';
+      }
+      s.look.x += Math.max(-.12, Math.min(.12, t.look.x));
+      s.look.y += Math.max(-.12, Math.min(.12, t.look.y));
+      t.look.x = t.look.y = 0;
+      if (t.sprint) s.sprint = true;
+      if (t.jumpPressed) { s.jump = true; t.jumpPressed = false; }
+      if (t.jumpHeld) s.jumpHeld = true;
+      s.cast = t.cast;
+      if (t.spellStep) { s.spell = Math.sign(t.spellStep); t.spellStep -= s.spell; }
+      s.any = true;
+    }
+
     // gamepad: left stick moves (its tilt sets the speed), right stick looks, pressing the left stick sprints, the
     // bottom button jumps, the right trigger casts, the shoulders change spell, Start pauses
     const pad = this.pads ? [...(navigator.getGamepads?.() ?? [])].find((p) => p && p.connected) : null;

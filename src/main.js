@@ -22,6 +22,7 @@ import { createPage } from './page.js';
 import { Walker } from './player.js';
 import { createAvatar } from './avatar.js';
 import { Input } from './input.js';
+import { createTouchControls } from './touch.js';
 import { createFx } from './fx.js';
 import { createFire } from './fire.js';
 import { createFlames } from './flames.js';
@@ -204,6 +205,8 @@ const handAt = (side, out, anchor = 'palm') => {
   return staff.hands.anchor(side, anchor, out).applyQuaternion(camera.quaternion).add(camera.position);
 };
 const input = new Input(renderer.domElement, { pads: !capture && !testing && !q.has('nopad') });
+const touch = createTouchControls({ onFirstTouch: () => { if (!begun) start(true); } });
+input.touch = touch.state;
 const post = createPage(renderer);
 // magic: what is seen of it in the air, the fire that spreads by itself, and the spells
 const fx = createFx(air);
