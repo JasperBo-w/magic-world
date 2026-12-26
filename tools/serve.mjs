@@ -32,9 +32,31 @@ const server = createServer((req, res) => {
     res.writeHead(404).end('not found');
     return;
   }
-  res.writeHead(200, { 'Content-Type': types[extname(file).toLowerCase()] ?? 'application/octet-stream', 'Cache-Control': 'no-store' });
+  const type = types[extname(file).toLowerCase()] ?? 'application/octet-stream';
+  const headers = { 'Content-Type': type, 'Cache-Control': 'no-store' };
+  let slice;
+  // A browser can request the end of a film while it is still buffering the
+  // beginning. Serve a single byte range and close the previous stream on seek.
+  if (type === 'video/mp4') {
+    const size = statSync(file, { throwIfNoEntry: false })?.size;
+    if (size == null) return res.writeHead(404).end();
+    headers['Accept-Ranges'] = 'bytes';
+    headers['Content-Length'] = size;
+    const range = req.method === 'GET' && /^bytes=(\d*)-(\d*)$/i.exec(req.headers.range ?? '');
+    if (range && (range[1] || range[2])) {
+      const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+      const end = range[1] && range[2] ? Math.min(size - 1, Number(range[2])) : size - 1;
+      if (start > end || start >= size) return res.writeHead(416, { 'Content-Range': 'bytes */' + size }).end();
+      headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
+      headers['Content-Length'] = end - start + 1;
+      slice = { start, end };
+    }
+  }
+  res.writeHead(slice ? 206 : 200, headers);
+  if (req.method === 'HEAD') return res.end();
   // (the folder may be rebuilt under our feet; a vanished file must not take the whole server down)
-  const stream = createReadStream(file);
+  const stream = createReadStream(file, slice);
+  res.once('close', () => stream.destroy());
   stream.on('error', () => res.end());
   stream.pipe(res);
 });

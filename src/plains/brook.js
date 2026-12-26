@@ -151,6 +151,7 @@ function bedMap(renderer,scene){
   return target;
 }
 
+const reflectionLimit=290;
 // Render above-water geometry from the mirrored eye. Using a world-space
 // clip plane keeps the projection valid with both depth buffer conventions.
 function reflections(renderer,scene,camera,time,uniforms,boxes,water,foam){
@@ -170,17 +171,22 @@ function reflections(renderer,scene,camera,time,uniforms,boxes,water,foam){
     frustum.setFromProjectionMatrix(vp,camera.coordinateSystem,camera.reversedDepth);
     // The full mesh spans 210 m. Restrict its indexed draw to the visible
     // river bends and skip the foam pass entirely beyond its fade distance.
-    let first=boxes.length,lastBlock=-1;
+    let first=boxes.length,lastBlock=-1,nearest=Infinity;
     foam.visible=false;
     for(let i=0;i<boxes.length;i++){
       if(!frustum.intersectsBox(boxes[i]))continue;
       first=Math.min(first,i);lastBlock=i;
-      if(boxes[i].distanceToPoint(camera.position)<33)foam.visible=true;
+      nearest=Math.min(nearest,boxes[i].distanceToPoint(camera.position));
+      if(nearest<33)foam.visible=true;
     }
     water.visible=lastBlock>=0;
     if(!water.visible)return;
     const stride=block*slices*6;
     water.geometry.setDrawRange(first*stride,Math.min((lastBlock+1)*stride,water.geometry.index.count)-first*stride);
+    // On the high bridge each bend is just a few pixels deep. All visible
+    // fragments then sample the cached sky, so a glimpse between balusters
+    // need not render the entire valley a second time with a clipping plane.
+    if(nearest>=reflectionLimit)return;
     const width=Math.min(1024,Math.ceil(renderer.domElement.width*.68)),height=Math.min(1024,Math.ceil(width/camera.aspect));
     if(target.width!==width||target.height!==height){target.setSize(width,height);updated=-1}
     if(updated>=0&&time.value>=updated&&time.value-updated<.067&&last.equals(vp))return;
@@ -224,7 +230,7 @@ const streamField=`
       return level+f.w+(.45+length(f.xy)*.5)*swell+f.z*(.011*broken+.009*sin(b));
     }`;
 const surface=pastureShader+streamField+`
-    uniform sampler2D mirrorMap,bed,gravel,waves,rockFace;
+    uniform sampler2D mirrorMap,bed,gravel,waves,rockFace,cloudSky;
     uniform mat4 mirrorVP;
     uniform vec3 sun;
     uniform vec4 crossing;
@@ -346,7 +352,15 @@ const surface=pastureShader+streamField+`
       vec4 uv=mirrorVP*vec4(p.x,level,p.y,1.);
       vec3 waveView=(viewMatrix*vec4(tilt.x,0.,tilt.y,0.)).xyz;
       vec2 distortion=vec2(-waveView.x*.22,waveView.z*.48)*smoothstep(.004,.125,depth);
-      vec3 reflected=texture2D(mirrorMap,clamp(.5+.5*uv.xy/uv.w+distortion,.002,.998)).rgb;
+      vec3 reflected=vec3(0.);
+      float distant=smoothstep(225.,${reflectionLimit}.,distanceToEye);
+      if(distant<1.)reflected=texture2D(mirrorMap,clamp(.5+.5*uv.xy/uv.w+distortion,.002,.998)).rgb;
+      if(distant>0.){
+        vec3 d=reflect(-eye,n);
+        vec2 st=vec2(.5+atan(d.x,-d.z)*.15915494,asin(clamp(d.y,0.,1.))*.63661977);
+        vec3 sky=texture2D(cloudSky,st).rgb;
+        reflected=mix(reflected,mix(vec3(.133,.194,.225),4.*sky*sky,.59),distant);
+      }
       // Keep the bank and arch legible, with a soft shoulder for bright
       // clouds. Reserve the sharp sun highlights for individual facets.
       float luminance=dot(reflected,vec3(.2126,.7152,.0722));
@@ -433,7 +447,7 @@ function foamRafts(scene,uniforms,paths,seeds){
   return mesh;
 }
 
-export function brook(renderer,scene,camera,time,pasture,stone,streamGravel){
+export function brook(renderer,scene,camera,time,pasture,stone,streamGravel,cloudSky){
   shoals(scene,stone);
   const bedObjects=new Set(['Plain','Bank stones','Mossy stones','Stream cobbles']);
   // Fine grass is represented by the grass banks in the reflection.
@@ -472,7 +486,7 @@ export function brook(renderer,scene,camera,time,pasture,stone,streamGravel){
   geo.setAttribute('bankProfile',new T.BufferAttribute(banks,3));
   const bed=bedMap(renderer,scene);
   const {current,paths,seeds}=solveCurrent(renderer,bed,level);
-  const uniforms={time,pasture,sun:{value:morningSun},crossing:{value:new T.Vector4(bridgeX,-bridgeD,c,s)},
+  const uniforms={time,pasture,cloudSky,sun:{value:morningSun},crossing:{value:new T.Vector4(bridgeX,-bridgeD,c,s)},
     mirrorMap:{value:null},mirrorVP:{value:new T.Matrix4()},bed:{value:bed.texture},
     current:{value:current},
     gravel:{value:streamGravel},waves:{value:ripples()},rockFace:{value:stone.map}};

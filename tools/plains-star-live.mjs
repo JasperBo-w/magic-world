@@ -2,10 +2,11 @@
 import {chromium} from 'playwright-core';
 import {guard} from './no-pointer-lock.mjs';
 import assert from 'node:assert/strict';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 guard(chromium);
 const hash=readFileSync('dist-plains/index.html','utf8').match(/index-([\w-]+)\.js/)[1];
 const site='http://127.0.0.1:5553/',dir='AI_HANDOFF/evidence/plains-01/'+hash+'/star/';
+mkdirSync(dir,{recursive:true});
 const result={hash,site,viewport:{width:1280,height:720},errors:[]};
 const browser=await chromium.launch({channel:'msedge',headless:true,args:['--mute-audio','--ignore-gpu-blocklist','--use-angle=d3d11']});
 try{

@@ -115,8 +115,9 @@ export function travellers(scene,marchers,material){
   });
   // Rounded turns in front of the doors and above the landing keep the
   // travellers in sight instead of recycling them through a solid wall.
-  return (time,feet)=>{
+  return (time,feet,pan,eye)=>{
     const playerT=along(feet.x,-feet.z),playerR=right(feet.x,-feet.z);
+    const boomT=pan?along(eye.x,-eye.z):0,boomR=pan?right(eye.x,-eye.z):0;
     for(const {actor,left,rightBoot,body,bag,trim,i,phase,lane} of people){
       const run=170,arc=PI*lane,half=run+arc;
       const clock=(phase+time*1.096)%(2*half),dir=clock<half?1:-1;
@@ -127,6 +128,12 @@ export function travellers(scene,marchers,material){
       if(near&&abs(r-playerR)<.84){
         const side=playerR*r>0&&abs(playerR)>.57?-Math.sign(playerR):dir;
         r=lerp(r,T.MathUtils.clamp(playerR+side*.87,-1.24,1.24),near*(1-step(abs(r-playerR),.58,.84)));
+      }
+      // Step inside the over-shoulder camera only while it swings out to
+      // watch the airship. Ease back into the lane before reaching the player.
+      if(pan&&r*boomR>0){
+        const avoid=pan*step(abs(boomR),.28,1.02)*(1-step(abs(t-boomT),.4,2.86))*step(gap,.79,1.69);
+        r=lerp(r,dir*.181,avoid);
       }
       const [x,y,d]=deck(t,r),size=actor.scale.x;
       const swing=left.rotation.z,tilt=Math.atan2(S,C)+(dir<0?PI:0)+angle;

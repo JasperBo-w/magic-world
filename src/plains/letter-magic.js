@@ -3,7 +3,7 @@ import {Batch,frame,shade,tau} from '../pass/masonry.js';
 import {section,walkLine,summit} from './climb-route.js';
 const {sin,cos,PI}=Math,{smoothstep:step,clamp}=T.MathUtils;
 
-function glintMap(){
+export function glintMap(){
   const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
   const g=canvas.getContext('2d'),pixels=g.createImageData(256,256);
   for(let j=0;j<256;j++)for(let i=0;i<256;i++){
@@ -13,7 +13,7 @@ function glintMap(){
   }
   g.putImageData(pixels,0,0);return new T.CanvasTexture(canvas);
 }
-function glint(group,map,color,size){
+export function glint(group,map,color,size){
   const m=new T.SpriteMaterial({map,color,transparent:true,blending:T.AdditiveBlending,depthWrite:false});
   const sprite=new T.Sprite(m);sprite.scale.setScalar(size);group.add(sprite);return sprite;
 }

@@ -23,6 +23,7 @@ import {pastureLight,localStone} from './daylight.js';
 import {fieldMap,harvest} from './pastures.js';
 import {morningSky} from './clouds.js';
 import {starWatch} from './star-watch.js';
+import {skyship} from './skyship.js';
 
 const loading=document.querySelector('#load'),keys=document.querySelector('#keys'),end=document.querySelector('#end');
 async function start(){
@@ -84,11 +85,12 @@ async function start(){
   const fields=grassland(scene,time,pasture),flowers=wildflowers(scene,time,pasture),banks=grassBanks(scene,time,pasture,parcels);
   const lightStone=oldRoad(scene,stone,light,time,assets);
   const courier=waypost(scene,mats,light,time);
+  const airMail=skyship(scene,courier);
   const watch=starWatch(scene,camera,canvas,night,{sun,bounce,ambient},courier);
   const pathDetails=mountainRoad(scene,mats,assets,time);
   const edges=borders(scene,assets,light,mats);
   harvest(scene,stone,light,pasture,time);
-  const reflectBrook=brook(renderer,scene,camera,time,pasture,stone.cliff,streamGravel);
+  const reflectBrook=brook(renderer,scene,camera,time,pasture,stone.cliff,streamGravel,dome.material.uniforms.cloudSky);
   const draw=valleyLight(renderer,scene,camera,{fineEdges:true});
   // Compile the unseen sky and lamps on the main camera's first daylight
   // pass, using its actual render target rather than the brook reflection.
@@ -99,9 +101,15 @@ async function start(){
     scene.onBeforeRender=beforeRender;
     r.compile(scene.getObjectByName('First light'),eye,scene);
     r.compile(scene.getObjectByName('Bridge night lamps'),eye,scene);
+    r.compile(airMail.group,eye,scene);
     // Direct arrivals skip the ascent that normally loads the roadside scans.
     if(climbing&&-walker.feet.z>350){
-      r.compile(scene.getObjectByName('Pilgrim road'),eye,scene);
+      // The ship's first starboard turn reveals the glider, woodland
+      // and river together, even from a cold midspan shortcut.
+      for(const name of ['Pilgrim road','Brook','Valley glider','Valley canopy','Valley woodlands','Grass banks','Field margins']){
+        const part=scene.getObjectByName(name);
+        r.compile(part,eye,scene);
+      }
       for(const {map,normalMap} of [assets.rock,assets.fern]){
         r.initTexture(map);r.initTexture(normalMap);
       }
@@ -114,16 +122,22 @@ async function start(){
   function sign(text){
     if(message===text)return;
     message=text;end.hidden=!text;end.innerHTML=text;
+    const star=end.querySelector('[data-star]');
+    if(star)star.textContent=courier.starName;
   }
   function reset(){
     held.clear();guided=true;west=false;climbing=crossing=false;drag=null;glance=0;motion.look.set(0,0);
-    watch.reset();courier.reset();
+    watch.reset();courier.reset();airMail.reset();
     walker.place(0,0,Math.PI);walker.pitch=.051;avatar.body.position.copy(walker.feet);
   }
   const showKeys=()=>{
     clearTimeout(timer);keys.hidden=false;keys.classList.remove('fade');
     timer=setTimeout(()=>keys.classList.add('fade'),5100);
   };
+  function freeLook(){
+    if(guided)airMail.release(camera,walker,third);
+    guided=false;
+  }
   addEventListener('keydown',e=>{
     // Native editing, including Chinese IME candidates and letter shortcuts,
     // belongs entirely to the star-name field while the chart is open.
@@ -152,7 +166,9 @@ async function start(){
       keys.classList.add('fade');sign('');return;
     }
     if(e.code==='KeyE'||e.code==='KeyI'){
-      if(e.code==='KeyE')courier.send(walker.feet);
+      if(e.code==='KeyE'){
+        if(!airMail.signal(walker.feet,guided))courier.send(walker.feet);
+      }
       else courier.reread();
       if(courier.locked){
         held.clear();drag=null;motion.look.set(0,0);walker.vel.set(0,0,0);
@@ -179,7 +195,7 @@ async function start(){
     }
     if(e.code==='KeyH')keys.classList.contains('fade')?showKeys():keys.classList.add('fade');
     if(e.code.startsWith('Arrow'))e.preventDefault();
-    if(['KeyA','KeyD','ArrowRight','ArrowLeft'].includes(e.code))guided=false;
+    if(['KeyA','KeyD','ArrowRight','ArrowLeft'].includes(e.code))freeLook();
   });
   addEventListener('keyup',e=>held.delete(e.code));
   addEventListener('blur',()=>{held.clear();drag=null;motion.look.set(0,0)});
@@ -191,7 +207,7 @@ async function start(){
   canvas.addEventListener('pointermove',e=>{
     if(!drag||e.pointerId!==drag.id)return;
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-    if(dx)guided=false;
+    if(dx||dy&&(airMail.pan||airMail.lift))freeLook();
     motion.look.x+=dx*.003;motion.look.y+=dy*.0026;
     drag.x=e.clientX;drag.y=e.clientY;
   });
@@ -222,18 +238,22 @@ async function start(){
       camera.rotation.y=T.MathUtils.lerp(camera.rotation.y,back,k);
       camera.rotation.x=T.MathUtils.lerp(camera.rotation.x,-.029+gate*.432,k);
     }
-    if(guided&&!west)courier.follow(camera,walker.feet);
+    if(guided&&!west){
+      courier.follow(camera,walker.feet);airMail.follow(camera,glance,third);
+    }
     if(!third)return;
     camera.getWorldDirection(direction);right.set(-direction.z,0,direction.x).normalize();
     from.copy(walker.feet);from.y+=1.57+(onDeck(walker.feet.x,-walker.feet.z)?k*.65:0);
     // Cross shoulders during the turn so the staff clears the traveller's face.
     const mountain=smooth(-walker.feet.z,304,314);
-    const shoulder=T.MathUtils.lerp(2.04,-2.35,k)*(1-.67*mountain);
+    const pan=guided?airMail.pan:0;
+    const shoulder=T.MathUtils.lerp(2.04,-2.35,k)*(1-.67*mountain)+pan*(.25+.48*smooth(camera.aspect,.53,1.18));
     to.copy(from).addScaledVector(direction,-5.95+2.37*mountain).addScaledVector(right,shoulder);to.y+=.85;
     if(guided&&onDeck(from.x,-from.z)){
+      to.y+=airMail.lift*(1-k)*Math.max(0,3.58*direction.y-.61)+pan*.46;
       // The camera looks slightly left towards the high observatory. Keep
       // its boom between the two pedestrian lanes even during that pan.
-      const w=smooth(from.x,-16,-8)*(1-k);
+      const w=smooth(from.x,-16,-8)*(1-k)*(1-pan);
       to.addScaledVector(right,w*(.29-deckR(to.x,-to.z)));
     }
     let fraction=1;
@@ -263,7 +283,7 @@ async function start(){
     time.value+=dt;
     const f=walker.feet,x=f.x,z=f.z;
     motion.move.set(down('KeyD')-down('KeyA'),down('KeyW')-down('KeyS')).normalize();
-    if(motion.move.x)guided=false;
+    if(motion.move.x)freeLook();
     motion.look.x+=dt*1.34*(down('ArrowRight')-down('ArrowLeft'));
     motion.look.y+=dt*.94*(down('ArrowDown')-down('ArrowUp'));
     motion.sprint=held.has('ShiftLeft')||held.has('ShiftRight');
@@ -325,22 +345,25 @@ async function start(){
     const looking=guided&&!west&&held.has('KeyQ')&&(track?track.s>summit+6||track.s<5||Math.abs(track.s-overlook)<14:
       -f.z>170&&(-f.z<223||-f.z>256));
     glance=T.MathUtils.clamp(glance+(looking?1:-1)*dt*1.55,0,1);
+    const manual=!guided||looking||!!drag||motion.move.lengthSq()>0||down('ArrowUp')||down('ArrowDown');
+    airMail.update(f,dt,manual,guided&&!looking&&down('KeyF'));
     walker.pitch=T.MathUtils.clamp(walker.pitch,-1.08,1.13);
     const vx=(f.x-x)/dt,vz=(f.z-z)/dt;
     const yaw=track&&track.s>summit?bridgeSight(track.s).yaw:track?Math.PI-section(track.s).angle:
       guided?Math.PI-Math.atan((route(-f.z+.12)-route(-f.z-.12))/.24):walker.yaw;
-    avatar.drive({x:f.x,y:f.y,z:f.z,yaw,grounded:true,vx,vz});
+    avatar.drive({x:f.x,y:f.y,z:f.z,yaw:guided?airMail.facing(yaw,f):yaw,grounded:true,vx,vz});
     avatar.update(dt,camera);setFootLine(avatar.body.position.x);view();cloak(time.value,dt,Math.hypot(vx,vz));
+    if(!watch.active)airMail.lens(camera,dt);
     watch.update(dt);
     courier.present(camera);
     pathDetails(camera);edges(camera);
-    distant(time.value,f);sails(time.value,camera);fields(camera);flowers(camera);banks(camera);lightStone(f,dt);
+    distant(time.value,f,third&&guided?airMail.pan:0,camera.position);sails(time.value,camera);fields(camera);flowers(camera);banks(camera);lightStone(f,dt);
     const atFork=guided&&-f.z<=52&&(-f.z>=33||west);
     const bridge=onDeck(f.x,-f.z)?deckT(f.x,-f.z):entry;
-    const spanHint=!guided?'星穹长桥　 <b>G</b> 恢复沿桥行走':
+    const spanHint=(looking?null:airMail.hint(bridge,guided))??(!guided?'星穹长桥　 <b>G</b> 恢复沿桥行走':
       looking?'松开 <b>Q</b> 望向学院':bridge>limit-3?'星穹学院正门　 <b>S</b> 沿桥返回':
       bridge>78&&bridge<120?'长桥中央　 按住 <b>Q</b> 俯瞰平原':
-      bridge<16?'星穹长桥　 <b>W</b> 走向学院　 <b>S</b> 返回　 <b>Q</b> 回望':'';
+      bridge<16?'星穹长桥　 <b>W</b> 走向学院　 <b>S</b> 返回　 <b>Q</b> 回望':'');
     sign(watch.active?'':courier.hint(f)??(!guided&&inCourt(f.x,-f.z)?'长桥门楼　 <b>G</b> 恢复沿路行走':
       bridge>entry+.7?spanHint:
       track&&track.s>summit-.8?'长桥门楼　 再按 <b>W</b> 过桥　 <b>S</b> 沿古道下山':
@@ -372,6 +395,7 @@ async function start(){
       walker.place(x,-d,Math.PI+Math.atan2(x-gate.x,gate.d-d));
       walker.pitch=-.206;guided=false;crossing=true;
     }
+    if(stop==='midspan')courier.prepareChime();
     if(stop==='bridge'&&url.searchParams.has('star'))courier.preview(true);
     else if(url.searchParams.has('letter'))courier.preview();
     if(back){walker.yaw=Math.PI*2+.006;walker.pitch=.39;guided=false}
@@ -432,7 +456,7 @@ async function start(){
   }
   update(1/60);
   loading.remove();showKeys();
-  window.plains={ready:true,walker,camera,renderer,scene,avatar,center,finish,postEnd,courier,watch,
+  window.plains={ready:true,walker,camera,renderer,scene,avatar,center,finish,postEnd,courier,watch,airMail,
     climb:{at,nearest,stops,summit,overlook,get active(){return climbing},get progress(){return routeNear(walker.feet.x,-walker.feet.z)?.s}},
     viaduct:{entry,limit,stops:crossingStops,get t(){return deckT(walker.feet.x,-walker.feet.z)},get side(){return deckR(walker.feet.x,-walker.feet.z)}},
     get third(){return third},get guided(){return guided},get west(){return west},millRoad,millEnd,sampling:draw.sampling};

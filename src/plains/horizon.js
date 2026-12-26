@@ -433,11 +433,12 @@ export function horizon(scene,mats,light,night){
   }
   pastureFirs.finish();
   const flight=new T.Group();scene.add(flight);flight.position.set(155,24,-220);
+  flight.name='Valley glider';
   const fly=ridgeGlider(flight);
-  return (t,feet)=>{
+  return (t,feet,pan,eye)=>{
     lamps(t);crossing(t);
     orbit(t);procession(t);water.update(t);fly(t);
-    traffic(t,feet);
+    traffic(t,feet,pan,eye);
     for(const [plume,x,a] of fog)plume.position.x=x+8*sin(.074*t+a);
   };
 }

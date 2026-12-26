@@ -53,7 +53,30 @@ export function letterSound(){
       n.buffer=noise;f.type='bandpass';f.frequency.value=hz;f.Q.value=.84;n.connect(f);
       pulse(n,t,duration,amp,duration*.19,f);
     }
-    if(cue==='send'||cue==='recall'||cue==='greet'){
+    if(cue.startsWith('sky-')){
+      // Inharmonic bronze partials, rope tension and wind in canvas. The
+      // invitation owns this bus so hiding the tab or R also stops the ship.
+      function bell(base,level,delay,tail){
+        for(const [ratio,gain,life] of [[.5,.32,.92],[1,1,1],[1.006,.41,.88],[2.053,.31,.69],
+          [2.736,.16,.62],[4.11,.114,.41],[5.48,.07,.26],[8.89,.03,.18]]){
+          tone(base*ratio,delay,tail*life,level*gain,base*ratio,.014);
+        }
+        rustle(delay,1840,.13,level*.56);
+      }
+      if(cue==='sky-call'){
+        rustle(0,1590,.31,.14);tone(431,.03,1.56,.14,1462,.19);
+        tone(861,.03,1.32,.048,2924,.22);rustle(.24,1110,1.7,.111);
+      }else if(cue==='sky-bell'){
+        bell(286,.22,0,4.1);bell(286,.136,.92,3.79);
+        rustle(.22,260,5.28,.33);rustle(2.31,535,2.49,.16);rustle(3.64,790,1.26,.139);
+      }else if(cue==='sky-release'){
+        rustle(0,483,2.65,.31);tone(636,.072,1.72,.109,318,.32);
+        rustle(1.57,1726,1.31,.203);tone(1467,1.74,1.08,.049,745,.41);
+      }else if(cue==='sky-gift')bell(854,.139,0,2.65);
+      else if(cue==='sky-arrival'){
+        rustle(.09,796,2.13,.173);bell(192,.188,2.19,5.01);bell(385,.078,2.23,3.79);
+      }
+    }else if(cue==='send'||cue==='recall'||cue==='greet'){
       for(const [delay,a,b] of [[0,1720,2630],[.115,2310,1580],[.255,1640,2160]]){
         tone(a,delay,.19,.083,b,.028);tone(a*2,delay,.12,.014,b*2);
       }

@@ -1492,3 +1492,21 @@ src/limitless.js 提供三个技能的动态着色与立体流线。main.js 和 
   - `node AI_HANDOFF\probes\_probe_spell_regression.mjs`：32/32 法术回归通过，`finalErrors: []`、`pageErrors: []`。
   - V1→V2→V3 三轮开阔草甸实拍逐张核验（存档于 `AI_HANDOFF/evidence/vfx-upgrade/`），确认零 NaN 伪影、零过曝糊屏、零报错。
   - 待用户实机验收；未触碰 `src/sound.js` 守门人防护，未部署线上，未启动 C3-D。
+
+<a id="stormwing-paused"></a>
+### 2026-12-26　沙盒「风暴化龙」本地预览暂停
+
+- 用户表示该效果可以用，随后澄清要继续西幻大世界。5551 沙盒的龙卷风飞龙改动及两个工具保留在本机，未纳入平原提交。体验用临时构建 `CvQbMjWa`，磁盘 `dist/index.html` 仍是 `Bn1URJ1o`。本次没有重建 5551 或 5552，没有将反馈记为其他阶段的验收。
+
+<a id="plains-skyship"></a>
+### 2026-12-26　平原-09 · 晨星号的回礼
+
+- 用户确认要继续西幻开放大世界。本次选择在既有 [星穹长桥](http://127.0.0.1:5553/?climb=midspan&third) 加一次可跳过的相遇，沿用原正门终点。未切旧分支。按 E 示意后，帆船降到桥边，船员举杖，船底放出一盏星灯。按 W 跟到门前，星灯点亮五处星纹。按住 F 查看星盘，松开复原。桥头观星后取的名字会出现在门上。无需送信或命名，每次旅程仅触发一次，回头保留进度，R 或刷新重置。
+- [飞行与镜头](./src/plains/skyship.js)使用长桥的米制局部坐标。跟随只在沿路停步时发生，自由拖动接续当前朝向。回信打开时暂停投送。旅人仍在桥面原有两条通道上，侧拍时绕开镜头。[船体和船员](./src/plains/skyship-model.js)、[帆布](./src/plains/skyship-sails.js)、[悬浮环与尾迹](./src/plains/skyship-wind.js)、[星灯](./src/plains/skyship-light.js)及[门印](./src/plains/skyship-seal.js)均在三维场景里生成。铜钟与帆声沿用独立的 [平原音频](./src/plains/letter-sound.js)，未改沙盒音频防护。
+- [同机位对照](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/skyship/midspan-pair.jpg)上方为 `B1TmcNBW`，下方为 `wIT00Ufh`。两次从桥头实走到约 91.07 米，视点相差不足 3 毫米。查看[飞帆靠近](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/skyship/live/named/ship.jpg)、[星盘铭文](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/skyship/live/named/inspect.jpg)、[游戏实拍](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/skyship/morning-star.mp4)。用 `node tools/plains-letter-clip.mjs --skyship` 可重新录制。实拍取自同一旅程，剪短了两段跑桥，1080p、30 帧、934 帧，48 kHz 游戏音效，FFmpeg 全片音视频解码通过。
+- 性能排查时，直接从桥中央呼船约 6.7 秒后首次望向溪流，[首轮记录](./AI_HANDOFF/evidence/plains-01/DHI8kKHS/skyship/stage/third/trace.json)和[复测记录](./AI_HANDOFF/evidence/plains-01/DHI8kKHS/skyship/stage/third/trace2.json)分别出现 3049 和 2939 毫秒的长帧。修复后 [远处水面](./src/plains/brook.js) 在 225 至 290 米平滑切换到现有天空缓存，近景保留动态镜像。桥上直达入口预编译沿途可见的材质。以下数据由本机 Edge 在 5553 上以正常帧时钟采集，显卡为 RTX 5060 Laptop，分辨率为 1440×810。[停步呼船](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/skyship/live/third/timing.json) 12 秒中位 6.1 毫秒，P95 为 10.3 毫秒，最大 36.5 毫秒。[呼船后快跑到门前](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/skyship/live/moving/timing.json) 21 秒最大 29.3 毫秒。两轮均没有超过 50 毫秒的帧。
+- 先用 `node tools/plains-build.mjs --stage` 验证，备份旧版目录后停掉本机 5553，运行 `node tools/plains-build.mjs` 并复原 `compare/`、观星和邀请函媒体。396 个旧展示文件逐一校验一致。预览与正式构建入口均为 `wIT00Ufh`，用 `node tools/serve.mjs dist-plains 5553 127.0.0.1` 启动。[HTTP 核对](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/http.json)包括 JS、CSS、两段旧视频、对比页和新实拍。媒体、自动证据和构建目录只在本地保留。
+- [专项检查脚本](./tools/plains-skyship.mjs)使用固定步进验证键鼠操作和取景，另用 `--timing` 记录实时表现。进入位置、命名、返回和重置的结果见[检查记录](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/verification/live.log)。
+- 用 [Git 暂存区独立构建](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/verification/isolated.json)复核了全部 27 个构建文件，与正在服务的文件一致。平原的源码和资源不依赖本地沙盒的未提交改动。[长桥采样](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/viaduct/live/report.json)覆盖门楼空地 8540 点、接缝 1662 点及桥面 2280 点，未发现缺面。另测[门楼实走](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/court/live/timing.json)、[送信观星](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/letter/live/report.json)及[起点到古道、折返与溪流](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/report.json)。水面近景在同机位同一时刻复核了六组画面，[结构相似度](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/verification/water-ssim.json)最低 0.999997，[溪岸及桥上对照](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/verification/water-check.jpg)左旧右新。
+- 首次运行全程检查时导航超过工具默认 30 秒，现由已有的游戏就绪条件判定，保留 90 秒超时。[复测](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/verification/repeat-0.txt)首屏约 30.9 秒，较长的冷启动仍是限制。观星计时脚本现自行建立新版本证据目录，避免首跑在写报告时失败。新实拍起初只能顺序播放，[本机预览服务](./tools/serve.mjs)补上 MP4 单区间读取后，[浏览器](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/skyship/playback.json)可直接跳转至 25.1 秒，[旧观星片](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/star/timing-direct.json)可跳到第 9 秒，[四个新旧视频](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/verification/ranges.json)的分段内容和磁盘字节一致。
+- **下一步等用户实机确认。** 观星、门楼通行、长桥原验收及 C3-C 状态不变。没有开放登船、学院室内或跨区航行，没有推进 C3-D，未发布到线上。

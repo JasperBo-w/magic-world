@@ -203,6 +203,7 @@ export function messenger(scene,perch,height){
     // Standalone review link, equivalent to finishing the first flight.
     preview(received=false){elapsed=settle;if(received){owned=true;answer=6;sound.prepare()}},
     canObserve(f){return atBridge(f)&&answer>=5.3&&owned&&!paper.open},
+    prepareChime:sound.prepare,
     chime(cue){sound.unlock();sound.play(cue)},
     get starName(){return starName},
     inscribe(name){

@@ -9,7 +9,16 @@
 
 ## 当前行动
 
-**5551 沙盒 · 六项基础法术特效升级（火焰/爆炸/风/龙卷风/斩击/陨石），构建 qAH4_nmG 已在 5551 运行，待用户实机确认**
+**2026-12-26　5553 西幻大世界 · 平原-09「晨星号的回礼」已接入星穹长桥，构建 `wIT00Ufh`，等用户实机确认。**
+
+- [直达桥中央](http://127.0.0.1:5553/?climb=midspan&third)按 **E**，停步看晨星号驶来。星灯落下后按 **W** 跟到学院，门上五处星纹依次亮起。到门前按住 **F** 看星盘，松开恢复。也可从[桥头接信](http://127.0.0.1:5553/?climb=bridge&letter&third)，为初星取名后再过桥，名字会刻到门上。[31 秒实拍](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/skyship/morning-star.mp4) · [路线](./AI_HANDOFF/GAMEPLAY_ROADMAP.md#plains-skyship) · [技术记录](./CODEX_HANDOFF.md#plains-skyship)。
+- 不接信、不命名也能呼船，不按 E 仍可照常过桥。走动、拖动或 Q 回望可接管视线，G 恢复沿路走。每次旅程回礼一次，R 或刷新清空。停服时运行 `node tools/serve.mjs dist-plains 5553 127.0.0.1`。
+- [呼船实时帧时间](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/skyship/live/third/timing.json) · [边跑边呼船](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/skyship/live/moving/timing.json) · [命名、过桥和星盘](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/skyship/live/named/report.json) · [原路线与门楼](./AI_HANDOFF/evidence/plains-01/wIT00Ufh/viaduct/live/report.json)。以上属于自动检查。
+- **下一步等用户走查呼船、星灯和门前回看。** 保留平原-07、平原-08 和 C3-C 的待确认状态。可走范围仍止于学院正门。本阶段没有开室内、整合沙盒、启动 C3-D 或发布线上。沙盒「风暴化龙」独立保留为本地预览，见[暂停记录](./CODEX_HANDOFF.md#stormwing-paused)。
+
+### 5551 沙盒 · 前次交接
+
+**六项基础法术特效升级（火焰/爆炸/风/龙卷风/斩击/陨石）历史构建 `qAH4_nmG`，待用户实机确认。2026-12-26 核对本机 5551 实际为 `Bn1URJ1o`。**
 
 - 2026-12-24 应用户要求升级原版基础法术特效（选中第 1/2/6 组：火焰 `1`、爆炸 `5`、风 `3`、龙卷风 `7`、斩击 `9`、陨石 `=`）。新增高对比度特效增强层 [src/spectacle.js](./src/spectacle.js)，接入 [src/spells.js](./src/spells.js)、[src/cleave.js](./src/cleave.js) 与 [src/main.js](./src/main.js) 启动着色器预热；只叠加视觉与轻震/屏幕折射冲击波，不改动伤害、判定、破坏和音频链路。见[技术记录](./CODEX_HANDOFF.md#sandbox-six-spells-vfx)。
 - 立即体验：[http://127.0.0.1:5551/?sandbox](http://127.0.0.1:5551/?sandbox)（按 `1` 火焰、`3` 风、`5` 爆炸、`7` 龙卷风、`9` 斩击、`=` 陨石；建议长按蓄满感受全段特效；停服时用 `node tools/serve.mjs dist 5551`）。

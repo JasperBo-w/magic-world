@@ -30,7 +30,9 @@ try{
   page.on('response',r=>{if(r.status()>=400)report.errors.push(r.url())});
   page.on('requestfailed',r=>report.errors.push(r.url()+' '+r.failure()?.errorText));
   const start=Date.now();
-  await page.goto(url);
+  // The first WebGL frame can outlast Playwright's 30 s navigation
+  // default. Keep the explicit game-ready check in charge of the deadline.
+  await page.goto(url,{waitUntil:'domcontentloaded',timeout:90000});
   await page.waitForFunction(()=>window.plains?.ready||document.querySelector('#load')?.textContent.includes('失败'),null,{timeout:90000});
   assert.ok(await page.evaluate(()=>window.plains?.ready));
   assert.equal(await page.evaluate(()=>document.querySelector('script[type=module]').src),url+'assets/index-'+build+'.js');
@@ -284,7 +286,7 @@ try{
       assert.ok(flow.centerMps>flow.bankMps&&flow.largestStep<.18&&flow.medianPathMetres>1);
       report.entries={};
       for(const [entry,x,z] of [['shore',4,-20.21],['bridge',-7.05,-26.61]]){
-        await page.goto(url+'?brook='+entry);
+        await page.goto(url+'?brook='+entry,{waitUntil:'domcontentloaded',timeout:90000});
         await page.waitForFunction(()=>window.plains?.ready,null,{timeout:90000});
         await page.waitForTimeout(350);
         const view=await page.evaluate(()=>{
